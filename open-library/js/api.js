@@ -1,44 +1,30 @@
-// Open Library & Internet Archive public API client (zero-spend, client-only)
+// Open Library & Internet Archive public API client + ToS-compliant Libby & WorldCat URL builders
+
+import { ALL_ABBEY_BOOKS } from './abbey-lists.js?v=13';
 
 const OL_BASE = 'https://openlibrary.org';
 const COVERS_BASE = 'https://covers.openlibrary.org/b/id';
+const ALLOWED_EXTERNAL_HOSTS = new Set([
+  'openlibrary.org',
+  'archive.org',
+  'libbyapp.com',
+  'search.worldcat.org'
+]);
+const WORK_KEY_PATTERN = /^\/(?:works|books|edition|authors)\/[A-Za-z0-9_-]{1,64}$/;
+const IA_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
+const COVER_ID_PATTERN = /^\d{1,12}$/;
+const LIBBY_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/;
+const ISBN_PATTERN = /^[0-9Xx-]{10,17}$/;
+const VALID_COVER_SIZES = new Set(['S', 'M', 'L']);
+
 const cache = new Map();
-const LS_PREFIX = 'ol_cache_v1_';
-const LS_TTL_MS = 1000 * 60 * 60 * 12; // 12-hour persistent cache for instant loads
-
-// Instant zero-latency fallback classics (real Open Library works + IA BookReader IDs) when Open Library is slow/throttled
-const INSTANT_CLASSICS = [
-  { key: '/works/OL66554W', title: 'Pride and Prejudice', authors: ['Jane Austen'], year: 1813, coverId: 8231990, iaId: 'prideprejudice00aust', access: 'public', editionCount: 900, subjects: ['Classics', 'Fiction'] },
-  { key: '/works/OL450063W', title: 'Frankenstein', authors: ['Mary Shelley'], year: 1818, coverId: 12752093, iaId: 'frankensteinormo00shel', access: 'public', editionCount: 750, subjects: ['Classics', 'Sci-Fi'] },
-  { key: '/works/OL85892W', title: 'Dracula', authors: ['Bram Stoker'], year: 1897, coverId: 12003329, iaId: 'dracula00stok', access: 'public', editionCount: 680, subjects: ['Classics', 'Horror'] },
-  { key: '/works/OL468431W', title: 'The Great Gatsby', authors: ['F. Scott Fitzgerald'], year: 1925, coverId: 8432047, iaId: 'greatgatsby00fitz_0', access: 'public', editionCount: 520, subjects: ['Classics'] },
-  { key: '/works/OL262421W', title: 'The Adventures of Sherlock Holmes', authors: ['Arthur Conan Doyle'], year: 1892, coverId: 8228691, iaId: 'adventuresofsher00doyl', access: 'public', editionCount: 610, subjects: ['Mystery', 'Classics'] },
-  { key: '/works/OL102749W', title: 'Moby-Dick', authors: ['Herman Melville'], year: 1851, coverId: 12645114, iaId: 'mobydickorwhale00melv', access: 'public', editionCount: 640, subjects: ['Classics', 'Adventure'] },
-  { key: '/works/OL52267W', title: 'The Time Machine', authors: ['H. G. Wells'], year: 1895, coverId: 12648655, iaId: 'timemachineinven00well', access: 'public', editionCount: 410, subjects: ['Sci-Fi', 'Classics'] },
-  { key: '/works/OL103123W', title: 'The Count of Monte Cristo', authors: ['Alexandre Dumas'], year: 1844, coverId: 12818862, iaId: 'countofmontecris00duma', access: 'public', editionCount: 500, subjects: ['Adventure', 'Classics'] },
-  { key: '/works/OL61982W', title: 'The Odyssey', authors: ['Homer'], year: -800, coverId: 8235116, iaId: 'odyssey00home', access: 'public', editionCount: 800, subjects: ['Classics', 'Poetry'] },
-  { key: '/works/OL138052W', title: "Alice's Adventures in Wonderland", authors: ['Lewis Carroll'], year: 1865, coverId: 10527843, iaId: 'alicesadventures00carr', access: 'public', editionCount: 720, subjects: ['Fantasy', 'Classics'] },
-  { key: '/works/OL1100007W', title: 'Twenty Thousand Leagues Under the Sea', authors: ['Jules Verne'], year: 1870, coverId: 8231856, iaId: 'twentythousandle00vern', access: 'public', editionCount: 450, subjects: ['Sci-Fi', 'Adventure'] },
-  { key: '/works/OL1225750W', title: 'The Art of War', authors: ['Sun Tzu'], year: -500, coverId: 11134312, iaId: 'artofwar00sunt', access: 'public', editionCount: 480, subjects: ['Philosophy', 'History'] }
-];
-
-function readPersistentCache(url) {
-  try {
-    const raw = localStorage.getItem(LS_PREFIX + url);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (parsed && parsed.ts && (Date.now() - parsed.ts < LS_TTL_MS)) return parsed.data;
-  } catch {}
-  return null;
-}
-
-function writePersistentCache(url, data) {
-  try {
-    localStorage.setItem(LS_PREFIX + url, JSON.stringify({ ts: Date.now(), data }));
-  } catch {}
-}
+const MAX_MEMORY_CACHE = 80;
+const LS_PREFIX = 'ol_cache_v2_';
+const LS_TTL_MS = 1000 * 60 * 60 * 12; // 12-hour persistent cache to respect Open Library rate limits
+const MAX_LS_CACHE_ENTRIES = 36;
 
 export const CURATED_SUBJECTS = [
+  { slug: 'starter_classics', label: 'Abbey Classics (Cached)', staticOnly: true },
   { slug: 'trending', label: 'Trending Today' },
   { slug: 'classic_literature', label: 'Classics' },
   { slug: 'science_fiction', label: 'Sci-Fi' },
@@ -51,16 +37,74 @@ export const CURATED_SUBJECTS = [
   { slug: 'poetry', label: 'Poetry' }
 ];
 
+function setMemoryCache(url, data) {
+  if (cache.size >= MAX_MEMORY_CACHE) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cache.set(url, data);
+}
+
+function prunePersistentCache() {
+  try {
+    const entries = [];
+    const now = Date.now();
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || (!k.startsWith(LS_PREFIX) && !k.startsWith('ol_cache_v1_'))) continue;
+      if (k.startsWith('ol_cache_v1_')) {
+        entries.push({ key: k, ts: 0, expired: true });
+        continue;
+      }
+      let ts = 0;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(k) || '');
+        ts = typeof parsed?.ts === 'number' ? parsed.ts : 0;
+      } catch {
+        ts = 0;
+      }
+      if (!ts || now - ts >= LS_TTL_MS) {
+        entries.push({ key: k, ts: 0, expired: true });
+      } else {
+        entries.push({ key: k, ts, expired: false });
+      }
+    }
+    for (const item of entries) {
+      if (item.expired) localStorage.removeItem(item.key);
+    }
+    const active = entries.filter((e) => !e.expired).sort((a, b) => a.ts - b.ts);
+    while (active.length >= MAX_LS_CACHE_ENTRIES) {
+      const victim = active.shift();
+      if (victim) localStorage.removeItem(victim.key);
+    }
+  } catch {}
+}
+
+function readPersistentCache(url) {
+  try {
+    const raw = localStorage.getItem(LS_PREFIX + url);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.ts === 'number' && Date.now() - parsed.ts < LS_TTL_MS) {
+      return parsed.data;
+    }
+    localStorage.removeItem(LS_PREFIX + url);
+  } catch {}
+  return null;
+}
+
+function writePersistentCache(url, data) {
+  try {
+    prunePersistentCache();
+    localStorage.setItem(LS_PREFIX + url, JSON.stringify({ ts: Date.now(), data }));
+  } catch {}
+}
+
 async function fetchJson(url, timeoutMs = 6500) {
   if (cache.has(url)) return cache.get(url);
   const persisted = readPersistentCache(url);
   if (persisted) {
-    cache.set(url, persisted);
-    // Quiet background refresh so subsequent visits stay fresh without blocking UI
-    fetch(url, { headers: { Accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((fresh) => { if (fresh) { cache.set(url, fresh); writePersistentCache(url, fresh); } })
-      .catch(() => {});
+    setMemoryCache(url, persisted);
     return persisted;
   }
   const ctrl = new AbortController();
@@ -72,7 +116,7 @@ async function fetchJson(url, timeoutMs = 6500) {
     });
     if (!res.ok) throw new Error(`Open Library returned HTTP ${res.status}`);
     const data = await res.json();
-    cache.set(url, data);
+    setMemoryCache(url, data);
     writePersistentCache(url, data);
     return data;
   } finally {
@@ -80,45 +124,132 @@ async function fetchJson(url, timeoutMs = 6500) {
   }
 }
 
-export function getCoverUrl(coverId, size = 'M') {
-  if (!coverId) return null;
-  return `${COVERS_BASE}/${coverId}-${size}.jpg`;
+export function sanitizeWorkKey(workKey) {
+  if (typeof workKey !== 'string') return '';
+  const trimmed = workKey.trim();
+  const clean = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return WORK_KEY_PATTERN.test(clean) ? clean : '';
 }
 
-export function getBookReaderUrl(iaId) {
-  if (!iaId) return null;
-  return `https://archive.org/embed/${encodeURIComponent(iaId)}`;
+export function sanitizeIaId(iaId) {
+  if (typeof iaId !== 'string') return null;
+  const trimmed = iaId.trim();
+  if (!trimmed || trimmed === '.' || trimmed === '..' || trimmed.includes('..')) return null;
+  return IA_ID_PATTERN.test(trimmed) ? trimmed : null;
+}
+
+export function sanitizeCoverId(coverId) {
+  if (coverId === null || coverId === undefined) return null;
+  const str = String(coverId).trim();
+  if (!COVER_ID_PATTERN.test(str)) return null;
+  const num = Number(str);
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
+}
+
+export function sanitizeIsbn(isbn) {
+  if (typeof isbn !== 'string') return null;
+  const trimmed = isbn.trim();
+  if (!ISBN_PATTERN.test(trimmed)) return null;
+  const digits = trimmed.replace(/-/g, '').toUpperCase();
+  return digits.length === 10 || digits.length === 13 ? digits : null;
+}
+
+export function sanitizeLibbySlug(rawInput) {
+  if (typeof rawInput !== 'string') return '';
+  let candidate = rawInput.trim().toLowerCase();
+  if (!candidate) return '';
+  // Allow users to paste a full libbyapp.com/library/<slug> URL cleanly
+  const match = candidate.match(/libbyapp\.com\/library\/([a-z0-9][a-z0-9-]{0,62})/);
+  if (match) {
+    candidate = match[1];
+  }
+  candidate = candidate.replace(/^\/+|\/+$/g, '');
+  return LIBBY_SLUG_PATTERN.test(candidate) ? candidate : '';
+}
+
+export function isSafeExternalUrl(urlString, expectedHost = null) {
+  if (typeof urlString !== 'string' || !urlString) return false;
+  try {
+    const parsed = new URL(urlString);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (expectedHost) {
+      return host === expectedHost;
+    }
+    return ALLOWED_EXTERNAL_HOSTS.has(host);
+  } catch {
+    return false;
+  }
+}
+
+export function getCoverUrl(coverId, size = 'M') {
+  const safeId = sanitizeCoverId(coverId);
+  if (!safeId) return null;
+  const safeSize = VALID_COVER_SIZES.has(size) ? size : 'M';
+  return `${COVERS_BASE}/${safeId}-${safeSize}.jpg`;
 }
 
 export function getArchiveDetailsUrl(iaId) {
-  if (!iaId) return null;
-  return `https://archive.org/details/${encodeURIComponent(iaId)}`;
+  const safeId = sanitizeIaId(iaId);
+  if (!safeId) return null;
+  return `https://archive.org/details/${encodeURIComponent(safeId)}`;
 }
 
 export function getOpenLibraryWorkUrl(workKey) {
-  if (!workKey) return OL_BASE;
-  const clean = workKey.startsWith('/') ? workKey : `/${workKey}`;
+  const clean = sanitizeWorkKey(workKey);
+  if (!clean) return OL_BASE;
   return `${OL_BASE}${clean}`;
 }
 
+export function getLibbySearchUrl(title, savedSlug = '') {
+  const cleanTitle = typeof title === 'string' && title.trim() ? title.trim().slice(0, 180) : '';
+  const encodedTitle = encodeURIComponent(cleanTitle || 'books');
+  const slug = sanitizeLibbySlug(savedSlug);
+  if (slug) {
+    return `https://libbyapp.com/library/${encodeURIComponent(slug)}/search/query-${encodedTitle}/page-1`;
+  }
+  return `https://libbyapp.com/search/locate/search/query-${encodedTitle}/page-1`;
+}
+
+export function getWorldCatSearchUrl(isbn, title) {
+  const safeIsbn = sanitizeIsbn(isbn);
+  const query = safeIsbn || (typeof title === 'string' && title.trim() ? title.trim().slice(0, 180) : 'books');
+  return `https://search.worldcat.org/search?q=${encodeURIComponent(query)}`;
+}
+
 function normalizeBook(raw) {
-  const workKey = raw.key || '';
-  const coverId = raw.cover_i || raw.cover_id || (Array.isArray(raw.covers) ? raw.covers[0] : null) || null;
+  const workKey = sanitizeWorkKey(raw.key || '');
+  const rawCoverId = raw.cover_i || raw.cover_id || (Array.isArray(raw.covers) ? raw.covers[0] : null) || null;
+  const coverId = sanitizeCoverId(rawCoverId);
   const authors = Array.isArray(raw.author_name)
-    ? raw.author_name
+    ? raw.author_name.filter((a) => typeof a === 'string' && a.trim())
     : Array.isArray(raw.authors)
-      ? raw.authors.map((a) => a.name).filter(Boolean)
+      ? raw.authors.map((a) => a?.name).filter((n) => typeof n === 'string' && n.trim())
       : [];
 
-  let iaId = null;
+  let rawIaId = null;
   if (Array.isArray(raw.ia) && raw.ia.length > 0) {
-    iaId = raw.ia[0];
+    rawIaId = raw.ia[0];
   } else if (typeof raw.ia === 'string') {
-    iaId = raw.ia;
+    rawIaId = raw.ia;
   } else if (raw.availability?.identifier) {
-    iaId = raw.availability.identifier;
+    rawIaId = raw.availability.identifier;
   } else if (raw.ia_collection_s && raw.lending_identifier_s) {
-    iaId = raw.lending_identifier_s;
+    rawIaId = raw.lending_identifier_s;
+  }
+  const iaId = sanitizeIaId(rawIaId);
+
+  let isbn = null;
+  if (Array.isArray(raw.isbn) && raw.isbn.length > 0) {
+    for (const candidate of raw.isbn) {
+      const valid = sanitizeIsbn(candidate);
+      if (valid) {
+        isbn = valid;
+        break;
+      }
+    }
+  } else if (typeof raw.isbn === 'string') {
+    isbn = sanitizeIsbn(raw.isbn);
   }
 
   let access = 'info';
@@ -141,14 +272,15 @@ function normalizeBook(raw) {
 
   return {
     key: workKey,
-    title: raw.title || 'Untitled Book',
+    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : 'Untitled Book',
     authors: authors.length ? authors : ['Unknown Author'],
-    year: raw.first_publish_year || null,
+    year: typeof raw.first_publish_year === 'number' && Number.isFinite(raw.first_publish_year) ? raw.first_publish_year : null,
+    isbn,
     coverId,
     iaId,
     access,
-    editionCount: raw.edition_count || null,
-    subjects: Array.isArray(raw.subject) ? raw.subject.slice(0, 8) : []
+    editionCount: typeof raw.edition_count === 'number' && Number.isFinite(raw.edition_count) ? raw.edition_count : null,
+    subjects: Array.isArray(raw.subject) ? raw.subject.filter((s) => typeof s === 'string').slice(0, 8) : []
   };
 }
 
@@ -157,21 +289,24 @@ export async function fetchTrending(limit = 18) {
   try {
     const data = await fetchJson(url, 4500);
     const works = Array.isArray(data.works) ? data.works : [];
-    return works.length ? works.map(normalizeBook) : INSTANT_CLASSICS;
+    return works.length ? works.map(normalizeBook) : ALL_ABBEY_BOOKS.slice(0, 12);
   } catch {
-    return INSTANT_CLASSICS;
+    return ALL_ABBEY_BOOKS.slice(0, 12);
   }
 }
 
 export async function fetchSubject(slug, limit = 18) {
+  if (slug === 'starter_classics') {
+    return ALL_ABBEY_BOOKS.slice(0, 12);
+  }
   if (slug === 'trending') return fetchTrending(limit);
   const url = `${OL_BASE}/subjects/${encodeURIComponent(slug)}.json?limit=${limit}`;
   try {
     const data = await fetchJson(url, 6000);
     const works = Array.isArray(data.works) ? data.works : [];
-    return works.length ? works.map(normalizeBook) : INSTANT_CLASSICS;
+    return works.length ? works.map(normalizeBook) : ALL_ABBEY_BOOKS.slice(0, 12);
   } catch {
-    return INSTANT_CLASSICS;
+    return ALL_ABBEY_BOOKS.slice(0, 12);
   }
 }
 
@@ -190,7 +325,7 @@ export async function searchBooks(query, { page = 1, limit = 24, accessFilter = 
     q: fullQuery,
     page: String(page),
     limit: String(limit),
-    fields: 'key,title,author_name,first_publish_year,cover_i,ia,ebook_access,public_scan_b,lending_edition_s,lending_identifier_s,edition_count,subject'
+    fields: 'key,title,author_name,first_publish_year,isbn,cover_i,ia,ebook_access,public_scan_b,lending_edition_s,lending_identifier_s,edition_count,subject'
   });
   if (sort) params.set('sort', sort);
 
@@ -204,7 +339,10 @@ export async function searchBooks(query, { page = 1, limit = 24, accessFilter = 
 }
 
 export async function fetchWorkDetails(workKey) {
-  const clean = workKey.startsWith('/') ? workKey : `/${workKey}`;
+  const clean = sanitizeWorkKey(workKey);
+  if (!clean) {
+    throw new Error('Invalid Open Library work key');
+  }
   const url = `${OL_BASE}${clean}.json`;
   const data = await fetchJson(url);
 

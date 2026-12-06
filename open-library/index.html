@@ -3,38 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0D0C0A" />
-  <meta name="description" content="A cross-device Progressive Web App for browsing, saving, and reading books from the Internet Archive's Open Library on phone, tablet, laptop, and TV." />
-  <title>Open Library Lounge — Greenthumb Abbey</title>
+  <meta name="theme-color" content="#F8F5EE" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://covers.openlibrary.org https://archive.org https://*.archive.org data:; connect-src 'self' https://openlibrary.org https://*.openlibrary.org https://archive.org https://*.archive.org; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+  />
+  <meta name="description" content="Open Library Lounge — a Cozy Abbey Reading Room for reading full public-domain classics in-app, curating a local bookshelf, and finding ebooks and print copies at your local public library via Libby and WorldCat." />
+  <title>Open Library Lounge — Abbey Reading Room</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="apple-touch-icon" href="./icons/icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=17" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Desktop / Tablet Sidebar Navigation -->
+    <!-- Desktop / Tablet Reading Room Sidebar -->
     <aside class="sidebar" aria-label="Primary navigation">
-      <a class="abbey-back-link" href="/" data-focusable="true">&larr; Greenthumb Abbey</a>
-
       <div class="brand">
-        <img src="./icons/icon.svg" alt="" class="brand-icon" width="36" height="36" />
+        <img src="./icons/icon.svg" alt="" class="brand-icon" width="38" height="38" />
         <div>
           <h1 class="brand-title">Open Library</h1>
-          <p class="brand-subtitle">Cross-Device Lounge</p>
+          <p class="brand-subtitle">Abbey Reading Room</p>
         </div>
       </div>
 
-      <nav class="nav-list">
-        <button class="nav-btn active" data-view="discover" data-focusable="true">
+      <nav class="nav-list" aria-label="Main sections">
+        <button type="button" class="nav-btn active" data-view="abbey" data-focusable="true">
+          <span class="nav-icon" aria-hidden="true">❖</span>
+          <span>Abbey Reading Lists</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="discover" data-focusable="true">
           <span class="nav-icon" aria-hidden="true">✦</span>
           <span>Discover</span>
         </button>
-        <button class="nav-btn" data-view="search" data-focusable="true">
+        <button type="button" class="nav-btn" data-view="search" data-focusable="true">
           <span class="nav-icon" aria-hidden="true">⌕</span>
-          <span>Search</span>
+          <span>Catalog Search</span>
         </button>
-        <button class="nav-btn" data-view="shelf" data-focusable="true">
+        <button type="button" class="nav-btn" data-view="shelf" data-focusable="true">
           <span class="nav-icon" aria-hidden="true">▤</span>
           <span>My Shelf</span>
           <span class="badge-count" id="sidebarShelfCount">0</span>
@@ -42,28 +48,36 @@
       </nav>
 
       <div class="sidebar-section">
-        <p class="sidebar-label">Quick Subjects</p>
+        <p class="sidebar-label">Public Library Bridge</p>
+        <button type="button" class="library-card-btn" id="btnLibbySettings" data-focusable="true">
+          <span class="library-card-heading">My Local Library (Libby)</span>
+          <span class="library-card-status" id="sidebarLibbyStatus">Not set · Global locator</span>
+        </button>
+      </div>
+
+      <div class="sidebar-section">
+        <p class="sidebar-label">Browse Subjects</p>
         <div class="subject-links" id="sidebarSubjects"></div>
       </div>
 
       <div class="sidebar-footer">
-        <button class="control-pill" id="btnInstallPwa" hidden data-focusable="true">
-          <span>⬇ Install App</span>
+        <button type="button" class="control-btn" id="btnInstallPwa" hidden data-focusable="true">
+          <span>Install App</span>
         </button>
-        <button class="control-pill" id="btnTvMode" aria-pressed="false" data-focusable="true" title="Toggle 10-foot TV & Remote Mode (T)">
-          <span>📺 TV Mode: <strong id="tvModeLabel">Off</strong></span>
+        <button type="button" class="control-btn" id="btnTheme" aria-pressed="false" data-focusable="true" title="Toggle Parchment / Candlelight dark theme">
+          <span>Theme: <strong id="themeLabel">Parchment</strong></span>
         </button>
-        <button class="control-pill" id="btnTheme" aria-pressed="false" data-focusable="true" title="Switch Dark / Paper theme">
-          <span>◐ Theme: <strong id="themeLabel">Evening</strong></span>
+        <button type="button" class="control-btn" id="btnTvMode" aria-pressed="false" data-focusable="true" title="Toggle 10-foot TV & Remote Mode (T)">
+          <span>TV Mode: <strong id="tvModeLabel">Off</strong></span>
         </button>
       </div>
     </aside>
 
-    <!-- Main Workspace -->
+    <!-- Main Reading Workspace -->
     <div class="main-column">
       <header class="topbar">
         <form class="search-bar" id="globalSearchForm" role="search">
-          <label for="searchInput" class="sr-only">Search books, authors, or subjects</label>
+          <label for="searchInput" class="sr-only">Search books, authors, ISBN, or subjects</label>
           <span class="search-icon" aria-hidden="true">⌕</span>
           <input
             type="search"
@@ -81,33 +95,60 @@
             <button type="button" class="seg-btn" data-access="public" data-focusable="true">Read Free</button>
             <button type="button" class="seg-btn" data-access="borrow" data-focusable="true">Borrow</button>
           </div>
-          <button class="icon-btn mobile-only" id="btnTvModeMobile" aria-label="Toggle TV Mode" title="TV Mode" data-focusable="true">📺</button>
-          <button class="icon-btn mobile-only" id="btnThemeMobile" aria-label="Switch Theme" title="Switch Theme" data-focusable="true">◐</button>
+          <button type="button" class="icon-btn mobile-only" id="btnLibbyMobile" aria-label="My Local Library (Libby)" title="My Local Library (Libby)" data-focusable="true">Lib</button>
+          <button type="button" class="icon-btn mobile-only" id="btnThemeMobile" aria-label="Toggle Candlelight Mode" title="Candlelight Mode" data-focusable="true">◐</button>
+          <button type="button" class="icon-btn mobile-only" id="btnTvModeMobile" aria-label="Toggle TV Mode" title="TV Mode" data-focusable="true">TV</button>
         </div>
       </header>
 
       <main class="content" id="mainContent" tabindex="-1">
-        <!-- DISCOVER VIEW -->
-        <section class="view active" id="view-discover" aria-labelledby="discoverHeading">
+        <!-- ABBEY READING LISTS VIEW (Default zero-API-call home screen) -->
+        <section class="view active" id="view-abbey" aria-labelledby="abbeyHeading">
           <div class="hero-banner">
             <div class="hero-text">
-              <p class="eyebrow">Internet Archive · Open Library</p>
-              <h2 id="discoverHeading">Millions of books, one calm lounge.</h2>
-              <p class="hero-copy">
-                Browse trending reads, filter for instant public-domain books, keep a local bookshelf, or switch to TV Mode for remote-friendly browsing.
-              </p>
-              <div class="hero-actions">
-                <button class="btn-primary" id="btnHeroReadable" data-focusable="true">Browse Free Readable Classics</button>
-                <button class="btn-secondary" id="btnHeroTv" data-focusable="true">Try TV / Remote Mode</button>
+              <div class="hero-row">
+                <div>
+                  <p class="eyebrow">Abbey Reading Room</p>
+                  <h2 id="abbeyHeading">Pick a book and start reading.</h2>
+                  <p class="hero-copy">
+                    Always free, with no account or fees. Read verified public-domain classics right here like a real book, or borrow modern titles free through your local public library.
+                  </p>
+                </div>
+                <div class="hero-actions">
+                  <button type="button" class="btn-secondary btn-compact" id="btnHeroLibby" data-focusable="true">My Local Library</button>
+                  <button type="button" class="btn-secondary btn-compact" id="btnHeroDiscover" data-focusable="true">Browse Catalog</button>
+                </div>
               </div>
             </div>
+          </div>
+
+          <div class="abbey-strip" id="abbeyListTabs" role="tablist" aria-label="Abbey Reading Lists"></div>
+
+          <div class="section-header">
+            <div>
+              <h3 id="abbeyListTitle">All Abbey Reading Lists</h3>
+              <p class="section-meta" id="abbeyListSubtitle">Pre-cached starter shelves ready for immediate browsing.</p>
+            </div>
+            <span class="section-meta tabular-nums" id="abbeyListMeta"></span>
+          </div>
+
+          <div class="book-grid" id="abbeyGrid" aria-live="polite"></div>
+        </section>
+
+        <!-- DISCOVER VIEW -->
+        <section class="view" id="view-discover" aria-labelledby="discoverHeading">
+          <div class="section-header">
+            <div>
+              <h2 id="discoverHeading">Discover Catalog</h2>
+              <p class="section-meta">Browse pre-cached classics immediately or select a subject to query Open Library live (cached locally for 12 hours).</p>
+            </div>
+            <span class="section-meta tabular-nums" id="discoverMeta"></span>
           </div>
 
           <div class="subject-strip" id="subjectChips" role="tablist" aria-label="Book subjects"></div>
 
           <div class="section-header">
-            <h3 id="discoverGridTitle">Trending Today</h3>
-            <span class="section-meta" id="discoverMeta"></span>
+            <h3 id="discoverGridTitle">Abbey Classics (Cached)</h3>
           </div>
 
           <div class="book-grid" id="discoverGrid" aria-live="polite"></div>
@@ -116,12 +157,14 @@
         <!-- SEARCH VIEW -->
         <section class="view" id="view-search" aria-labelledby="searchHeading">
           <div class="section-header">
-            <h2 id="searchHeading">Search Results</h2>
-            <span class="section-meta" id="searchMeta">Type a title, author, or topic above.</span>
+            <div>
+              <h2 id="searchHeading">Catalog Search</h2>
+              <p class="section-meta" id="searchMeta">Type a title, author, ISBN, or topic above.</p>
+            </div>
           </div>
           <div class="book-grid" id="searchGrid" aria-live="polite"></div>
           <div class="load-more-wrap" id="searchLoadMoreWrap" hidden>
-            <button class="btn-secondary" id="btnLoadMoreSearch" data-focusable="true">Load More Books</button>
+            <button type="button" class="btn-secondary" id="btnLoadMoreSearch" data-focusable="true">Load More Books</button>
           </div>
         </section>
 
@@ -130,10 +173,10 @@
           <div class="shelf-header-row">
             <div>
               <h2 id="shelfHeading">My Bookshelf</h2>
-              <p class="section-meta">Saved locally on this device. Export JSON anytime to sync across devices.</p>
+              <p class="section-meta">Saved locally on this device. Export JSON anytime to move your shelf between devices.</p>
             </div>
             <div class="shelf-io-actions">
-              <button class="btn-secondary btn-compact" id="btnExportShelf" data-focusable="true">Export JSON</button>
+              <button type="button" class="btn-secondary btn-compact" id="btnExportShelf" data-focusable="true">Export JSON</button>
               <label class="btn-secondary btn-compact file-btn" tabindex="0" data-focusable="true">
                 Import JSON
                 <input type="file" id="importShelfInput" accept="application/json,.json" hidden />
@@ -142,11 +185,11 @@
           </div>
 
           <div class="shelf-tabs" role="tablist" aria-label="Shelf categories">
-            <button class="tab-pill active" data-shelf="all" data-focusable="true">All Saved</button>
-            <button class="tab-pill" data-shelf="reading" data-focusable="true">Currently Reading</button>
-            <button class="tab-pill" data-shelf="want" data-focusable="true">Want to Read</button>
-            <button class="tab-pill" data-shelf="finished" data-focusable="true">Finished</button>
-            <button class="tab-pill" data-shelf="recent" data-focusable="true">Recently Viewed</button>
+            <button type="button" class="tab-btn active" data-shelf="all" data-focusable="true">All Saved</button>
+            <button type="button" class="tab-btn" data-shelf="reading" data-focusable="true">Currently Reading</button>
+            <button type="button" class="tab-btn" data-shelf="want" data-focusable="true">Want to Read</button>
+            <button type="button" class="tab-btn" data-shelf="finished" data-focusable="true">Finished</button>
+            <button type="button" class="tab-btn" data-shelf="recent" data-focusable="true">Recently Viewed</button>
           </div>
 
           <div class="book-grid" id="shelfGrid" aria-live="polite"></div>
@@ -154,26 +197,34 @@
       </main>
 
       <footer class="app-footer">
-        <span>Powered by the public <a href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a> &amp; <a href="https://archive.org" target="_blank" rel="noopener noreferrer">Internet Archive</a> APIs.</span>
-        <span class="footer-hint">Keys: <code>/</code> Search · <code>T</code> TV Mode · Arrow keys navigate · <code>Esc</code> Close</span>
+        <span>
+          100% free public reading room — no charges, accounts, or paywalls. In-app reading is strictly limited to verified public-domain works (such as Project Gutenberg via
+          <a href="https://archive.org" target="_blank" rel="noopener noreferrer">Internet Archive</a>).
+          All other titles link out to your local public library via
+          <a href="https://libbyapp.com" target="_blank" rel="noopener noreferrer">Libby</a>,
+          <a href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a>, and
+          <a href="https://search.worldcat.org" target="_blank" rel="noopener noreferrer">WorldCat</a>.
+          Not affiliated with OverDrive or Libby.
+        </span>
+        <span class="footer-hint">Keys: <code>/</code> Search · <code>T</code> TV Mode · <code>B</code> Big/Little Text · <code>R</code> Read Aloud · <code>Esc</code> Close</span>
       </footer>
     </div>
 
     <!-- Phone Bottom Navigation -->
     <nav class="bottom-nav" aria-label="Mobile navigation">
-      <a class="bottom-nav-btn" href="/" data-focusable="true">
-        <span aria-hidden="true">←</span>
+      <button type="button" class="bottom-nav-btn active" data-view="abbey" data-focusable="true">
+        <span aria-hidden="true">❖</span>
         <span>Abbey</span>
-      </a>
-      <button class="bottom-nav-btn active" data-view="discover" data-focusable="true">
+      </button>
+      <button type="button" class="bottom-nav-btn" data-view="discover" data-focusable="true">
         <span aria-hidden="true">✦</span>
         <span>Discover</span>
       </button>
-      <button class="bottom-nav-btn" data-view="search" data-focusable="true">
+      <button type="button" class="bottom-nav-btn" data-view="search" data-focusable="true">
         <span aria-hidden="true">⌕</span>
         <span>Search</span>
       </button>
-      <button class="bottom-nav-btn" data-view="shelf" data-focusable="true">
+      <button type="button" class="bottom-nav-btn" data-view="shelf" data-focusable="true">
         <span aria-hidden="true">▤</span>
         <span>Shelf</span>
       </button>
@@ -183,37 +234,150 @@
   <!-- BOOK DETAIL MODAL -->
   <div class="modal-backdrop" id="bookModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-card">
-      <button class="modal-close" id="btnCloseModal" aria-label="Close book details" data-focusable="true">✕</button>
+      <button type="button" class="modal-close" id="btnCloseModal" aria-label="Close book details" data-focusable="true">✕</button>
       <div class="modal-body" id="modalBody"></div>
     </div>
   </div>
 
-  <!-- FULLSCREEN IN-APP BOOKREADER OVERLAY -->
+  <!-- MY LOCAL LIBRARY (LIBBY) SETTINGS MODAL -->
+  <div class="modal-backdrop" id="libbyModal" hidden role="dialog" aria-modal="true" aria-labelledby="libbyModalTitle">
+    <div class="modal-card modal-card-narrow">
+      <button type="button" class="modal-close" id="btnCloseLibbyModal" aria-label="Close local library settings" data-focusable="true">✕</button>
+      <div class="libby-modal-content">
+        <p class="eyebrow">Public Library Bridge</p>
+        <h2 id="libbyModalTitle">My Local Library (Libby)</h2>
+        <p class="libby-intro">
+          Save your public library's public Libby URL slug so every <strong>Search in Libby</strong> button opens directly to your library's catalog in a new browser tab.
+        </p>
+
+        <form id="libbySlugForm" class="libby-form">
+          <label for="libbySlugInput" class="field-label">Public Libby Library Slug (Optional)</label>
+          <div class="slug-input-row">
+            <span class="slug-prefix" aria-hidden="true">libbyapp.com/library/</span>
+            <input
+              type="text"
+              id="libbySlugInput"
+              placeholder="e.g. aacpl, bcpl, nypl"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="120"
+              data-focusable="true"
+            />
+          </div>
+          <p class="field-hint">
+            Tip: You can type just the short code (like <code>aacpl</code> or <code>bcpl</code>) or paste your library's <code>libbyapp.com/library/...</code> URL. Leave blank to use Libby's global locator.
+          </p>
+          <div class="libby-form-actions">
+            <button type="submit" class="btn-primary" data-focusable="true">Save Library Slug</button>
+            <button type="button" class="btn-secondary" id="btnClearLibbySlug" data-focusable="true">Use Global Locator</button>
+          </div>
+        </form>
+
+        <div class="privacy-note">
+          <strong>Privacy &amp; Compliance Note:</strong> This lounge never asks for, stores, or transmits library card numbers or PINs. Only your optional public library slug is saved locally in this browser's storage. All Libby links open externally in a new tab or the official Libby app.
+        </div>
+
+        <div class="library-guide">
+          <h3>Need a Free Public Library Card?</h3>
+          <ol class="guide-steps">
+            <li>Visit your city or county public library website — most libraries offer free instant digital eCards to local residents.</li>
+            <li>Search for your library on the official Libby locator to confirm its short URL code.</li>
+            <li>Sign in directly inside the official Libby app or on <strong>libbyapp.com</strong> to borrow ebooks and audiobooks free with your card.</li>
+          </ol>
+          <a
+            class="btn-secondary btn-compact"
+            href="https://libbyapp.com/interview/locate-library/get-started"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-focusable="true"
+          >Find at Your Local Library on Libby ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NATIVE IN-APP OPEN-BOOK READER OVERLAY (Widescreen 2-Page Spread + Little/Big Text) -->
   <div class="reader-overlay" id="readerOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="readerTitle">
     <header class="reader-topbar">
       <div class="reader-title-wrap">
-        <button class="btn-secondary btn-compact" id="btnCloseReader" data-focusable="true">← Back</button>
-        <h2 class="reader-title" id="readerTitle">Book Reader</h2>
+        <button type="button" class="btn-secondary btn-compact" id="btnCloseReader" data-focusable="true">← Back</button>
+        <h2 class="reader-title" id="readerTitle">Abbey Reader</h2>
       </div>
       <div class="reader-actions">
-        <a class="btn-secondary btn-compact" id="readerExternalLink" href="#" target="_blank" rel="noopener noreferrer" data-focusable="true">Open on Archive.org ↗</a>
-        <button class="btn-secondary btn-compact" id="btnReaderFullscreen" data-focusable="true">⛶ Fullscreen</button>
+        <div class="segmented-filter reader-text-toggle" role="group" aria-label="Book text size">
+          <button type="button" class="seg-btn active" id="btnReaderTextLittle" data-text-mode="little" aria-pressed="true" data-focusable="true">Little Text</button>
+          <button type="button" class="seg-btn" id="btnReaderTextBig" data-text-mode="big" aria-pressed="false" data-focusable="true">Big Text</button>
+        </div>
+        <div class="reader-font-field">
+          <label for="readerFontSelect" class="sr-only">Reading font</label>
+          <select id="readerFontSelect" class="reader-font-select" aria-label="Reading font" data-focusable="true">
+            <option value="serif">Font: Serif</option>
+            <option value="sans">Font: Sans-Serif</option>
+          </select>
+        </div>
+        <button type="button" class="btn-secondary btn-compact reader-tts-toggle" id="btnReaderTts" aria-pressed="false" aria-expanded="false" aria-controls="readerTtsBar" data-focusable="true" hidden>Read Aloud</button>
+        <button type="button" class="btn-secondary btn-compact" id="btnReaderToc" aria-expanded="false" aria-controls="readerTocDrawer" data-focusable="true">Contents</button>
       </div>
     </header>
-    <div class="reader-stage">
-      <iframe
-        id="readerFrame"
-        title="Internet Archive BookReader"
-        allowfullscreen
-        loading="lazy"
-        referrerpolicy="no-referrer-when-downgrade"
-      ></iframe>
+    <div class="reader-progress-track" aria-hidden="true">
+      <div class="reader-progress-fill" id="readerProgressFill"></div>
     </div>
+    <div class="reader-tts-bar" id="readerTtsBar" hidden role="region" aria-label="Chapter audio narration controls">
+      <div class="reader-tts-playback">
+        <button type="button" class="btn-primary btn-compact" id="btnTtsPlayPause" data-focusable="true">Pause</button>
+        <button type="button" class="btn-secondary btn-compact" id="btnTtsStop" data-focusable="true">Stop</button>
+        <span class="reader-tts-status tabular-nums" id="ttsStatusText" aria-live="polite">Ready to read aloud</span>
+      </div>
+      <div class="reader-tts-settings">
+        <div class="reader-tts-field">
+          <label for="ttsRateSelect" class="reader-tts-label">Speed</label>
+          <select id="ttsRateSelect" class="reader-tts-select tabular-nums" data-focusable="true" aria-label="Narration playback speed"></select>
+        </div>
+        <div class="reader-tts-field reader-tts-field-voice">
+          <label for="ttsVoiceSelect" class="reader-tts-label">Voice</label>
+          <select id="ttsVoiceSelect" class="reader-tts-select reader-tts-voice-select" data-focusable="true" aria-label="Narration voice"></select>
+        </div>
+        <button type="button" class="btn-secondary btn-compact reader-tts-close" id="btnCloseReaderTts" aria-label="Close audio narration controls" data-focusable="true">✕</button>
+      </div>
+    </div>
+    <div class="reader-body-shell">
+      <aside class="reader-toc-drawer" id="readerTocDrawer" hidden aria-label="Table of Contents">
+        <div class="reader-toc-header">
+          <span class="reader-toc-heading">Contents</span>
+          <button type="button" class="btn-secondary btn-compact" id="btnCloseReaderToc" aria-label="Close Contents" data-focusable="true">✕</button>
+        </div>
+        <nav class="reader-toc-list" id="readerTocList"></nav>
+      </aside>
+      <div class="reader-page-stage" id="readerPageStage" tabindex="0">
+        <div class="reader-state-container" id="readerStateContainer" hidden></div>
+        <div class="book-binding-frame" id="bookBindingFrame">
+          <div class="book-spread" id="bookSpread" aria-live="polite">
+            <section class="book-page book-page-left" id="bookPageLeft" aria-label="Left page">
+              <div class="book-page-header" id="bookPageLeftHeader"></div>
+              <div class="book-page-body" id="bookPageLeftBody"></div>
+              <div class="book-page-footer tabular-nums" id="bookPageLeftFooter"></div>
+            </section>
+            <div class="book-spine" aria-hidden="true"></div>
+            <section class="book-page book-page-right" id="bookPageRight" aria-label="Right page">
+              <div class="book-page-header" id="bookPageRightHeader"></div>
+              <div class="book-page-body" id="bookPageRightBody"></div>
+              <div class="book-page-footer tabular-nums" id="bookPageRightFooter"></div>
+            </section>
+            <div class="book-turn-veil" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="reader-bottombar" id="readerBottomBar">
+      <button type="button" class="btn-secondary btn-compact" id="btnReaderPrev" data-focusable="true">← Previous</button>
+      <span class="reader-page-status tabular-nums" id="readerPageStatus"></span>
+      <button type="button" class="btn-primary btn-compact" id="btnReaderNext" data-focusable="true">Next →</button>
+    </footer>
   </div>
 
   <!-- TOAST NOTIFICATION -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./js/app.js?v=3"></script>
+  <script type="module" src="./js/app.js?v=17"></script>
 </body>
 </html>

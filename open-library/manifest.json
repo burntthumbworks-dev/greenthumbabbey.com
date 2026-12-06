@@ -1,11 +1,12 @@
 {
   "name": "Open Library Lounge",
-  "short_name": "Open Library",
-  "description": "Cross-device Progressive Web App for browsing, saving, and reading books from the Internet Archive's Open Library.",
+  "short_name": "Library Lounge",
+  "description": "Cozy Abbey Reading Room PWA for discovering public-domain books, saving a local shelf, and finding ebooks and physical copies through your local public library and Libby.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0D0C0A",
-  "theme_color": "#0D0C0A",
+  "background_color": "#F8F5EE",
+  "theme_color": "#1E3F2B",
   "orientation": "any",
   "icons": [
     {

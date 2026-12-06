@@ -1,14 +1,17 @@
-const CACHE_NAME = 'open-library-lounge-v5';
+const CACHE_NAME = 'open-library-lounge-v19';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=5',
+  './styles.css?v=17',
   './manifest.json',
   './icons/icon.svg',
-  './js/app.js?v=3',
-  './js/api.js?v=4',
-  './js/storage.js?v=3',
-  './js/tv-nav.js'
+  './js/abbey-lists.js?v=13',
+  './js/app.js?v=17',
+  './js/api.js?v=13',
+  './js/reader.js?v=14',
+  './js/storage.js?v=13',
+  './js/tts.js?v=1',
+  './js/tv-nav.js?v=13'
 ];
 
 self.addEventListener('install', (event) => {
@@ -42,12 +45,19 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(request)
       .then((response) => {
-        if (response && response.ok) {
+        if (response && response.ok && response.type === 'basic') {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }
         return response;
       })
-      .catch(() => caches.match(request))
+      .catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        if (request.mode === 'navigate') {
+          return caches.match('./index.html');
+        }
+        return Response.error();
+      })
   );
 });
