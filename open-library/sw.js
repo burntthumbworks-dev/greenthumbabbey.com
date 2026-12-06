@@ -1,12 +1,12 @@
-const CACHE_NAME = 'open-library-lounge-v4';
+const CACHE_NAME = 'open-library-lounge-v5';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=3',
+  './styles.css?v=5',
   './manifest.json',
   './icons/icon.svg',
   './js/app.js?v=3',
-  './js/api.js?v=3',
+  './js/api.js?v=4',
   './js/storage.js?v=3',
   './js/tv-nav.js'
 ];

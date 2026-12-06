@@ -3,442 +3,649 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Greenthumb Abbey</title>
-  <meta name="description" content="Greenthumb Abbey: prototypes, Steam Workshop mods for Project Zomboid and RimWorld, CK2 Wheel of Time overhaul, Open Library Lounge, and living-room contraptions.">
-  <meta name="theme-color" content="#E8DFCA">
+  <title>Greenthumb Abbey — Portals, Mods &amp; Cartography</title>
+  <meta name="description" content="Greenthumb Abbey: RetroMaster 3000 Family Portal, Open Library Lounge, Steam Workshop mods for Project Zomboid and RimWorld, and the in-progress CK2 Randland Atlas. Companion volume to Burnt Thumb Works.">
+  <meta property="og:title" content="Greenthumb Abbey — Portals, Mods &amp; Cartography">
+  <meta property="og:description" content="RetroMaster 3000 Family Portal, Open Library Lounge, Steam Workshop mods for Project Zomboid and RimWorld, and the work-in-progress CK2 Randland Atlas.">
+  <meta name="theme-color" content="#0D0C0A">
   <link rel="icon" href="assets/ga-coin.png" type="image/png">
-  <style>
-    :root {
-      --paper: #EAE0CA;
-      --paper-soft: #E2D5BA;
-      --ink: #1F1B15;
-      --ink-2: #4A4133;
-      --ink-3: #706350;
-      --moss: #23492E;
-      --moss-hi: #2E5F3C;
-      --brass: #8F6B24;
-      --rule: rgba(31, 27, 21, 0.14);
-      --font-serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
-      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      min-height: 100vh;
-      background: var(--paper);
-      color: var(--ink);
-      font-family: var(--font-serif);
-      line-height: 1.65;
-      -webkit-font-smoothing: antialiased;
-    }
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      background: url("assets/ornaments/heraldic-stag.png") center center / min(520px, 72vw) no-repeat;
-      opacity: 0.085;
-      mix-blend-mode: multiply;
-    }
-    header, main, footer { position: relative; z-index: 1; }
-    .sans { font-family: var(--font-sans); }
-    .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
-
-    /* Header */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: rgba(234, 224, 202, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--rule);
-    }
-    .header-in {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 0;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
-    .brand img { width: 38px; height: 38px; border-radius: 50%; }
-    .brand-name { font-size: 18px; font-weight: 700; letter-spacing: 0.01em; }
-    nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-    nav a {
-      text-decoration: none;
-      color: var(--ink-2);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      padding: 7px 12px;
-      border-radius: 999px;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-    nav a:hover { color: var(--ink); background: rgba(31, 27, 21, 0.07); }
-    nav a.portal-tab {
-      background: var(--moss);
-      color: #F6F1E4;
-      margin-left: 4px;
-    }
-    nav a.portal-tab:hover { background: var(--moss-hi); }
-
-    /* Hero: blown-up lion on the left, copy on the right */
-    .hero {
-      position: relative;
-      padding: 48px 0 44px;
-      display: grid;
-      grid-template-columns: 0.85fr 1.15fr;
-      gap: 32px;
-      align-items: center;
-      border-bottom: 1px solid var(--rule);
-    }
-    .hero h1 {
-      font-size: clamp(30px, 4vw, 44px);
-      line-height: 1.12;
-      font-weight: 700;
-      color: var(--ink);
-      margin-bottom: 14px;
-    }
-    .hero p {
-      font-size: 16px;
-      color: var(--ink-2);
-      max-width: 50ch;
-      margin-bottom: 22px;
-    }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-    .hero-lion {
-      display: flex;
-      justify-content: flex-start;
-      align-items: flex-start;
-    }
-    .hero-lion img {
-      width: min(100%, 400px);
-      height: auto;
-      display: block;
-      mix-blend-mode: multiply;
-    }
-
-    /* Buttons & Links */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 12px;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      padding: 10px 18px;
-      border-radius: 999px;
-      border: 1px solid var(--ink-2);
-      color: var(--ink);
-      transition: all 0.15s ease;
-    }
-    .btn:hover { background: var(--ink); color: var(--paper); }
-    .btn-moss {
-      background: var(--moss);
-      color: #F6F1E4;
-      border-color: var(--moss);
-    }
-    .btn-moss:hover { background: var(--moss-hi); border-color: var(--moss-hi); color: #fff; }
-    .text-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--moss);
-      text-decoration: none;
-      margin-top: 8px;
-    }
-    .text-link:hover { text-decoration: underline; }
-
-    /* Natural Editorial Sections (no cards) */
-    section.wing { padding: 48px 0; scroll-margin-top: 72px; border-bottom: 1px solid var(--rule); }
-    .wing-head {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 28px;
-    }
-    .wing-ornament {
-      width: 42px;
-      height: 42px;
-      object-fit: contain;
-      mix-blend-mode: multiply;
-    }
-    .wing-head h2 { font-size: 28px; color: var(--ink); line-height: 1.15; }
-    .wing-head .sub { font-size: 14px; color: var(--ink-3); }
-
-    /* Open flowing items */
-    .stream {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 32px 40px;
-    }
-    .entry {
-      padding-top: 14px;
-      border-top: 1px solid var(--rule);
-    }
-    .entry h3 { font-size: 20px; color: var(--ink); margin-bottom: 6px; line-height: 1.25; }
-    .entry p { font-size: 14px; color: var(--ink-2); margin-bottom: 12px; }
-    .entry ul { padding-left: 18px; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
-    .meta { font-size: 12px; color: var(--ink-3); }
-
-    /* Split showcases (CK2 & RetroMaster 3000) */
-    .split {
-      display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 32px;
-      align-items: center;
-    }
-    .split img {
-      width: 100%;
-      border-radius: 10px;
-      display: block;
-      box-shadow: 0 14px 32px rgba(31, 27, 21, 0.14);
-    }
-    .split h3 { font-size: 24px; color: var(--ink); margin-bottom: 10px; }
-    .split p { font-size: 15px; color: var(--ink-2); margin-bottom: 14px; }
-
-    footer {
-      padding: 32px 0 44px;
-      color: var(--ink-3);
-      font-size: 13px;
-    }
-    .footer-in { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
-    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
-    footer a { color: var(--moss); text-decoration: none; font-weight: 600; }
-    footer a:hover { text-decoration: underline; }
-
-    @media (max-width: 820px) {
-      .hero, .split { grid-template-columns: 1fr; }
-      .hero { padding: 32px 0; }
-    }
-  </style>
+  <link rel="stylesheet" href="css/grimoire.css">
 </head>
 <body>
-  <header>
-    <div class="wrap header-in">
-      <a class="brand" href="index.html">
-        <img src="assets/ga-coin.png" alt="Greenthumb Abbey Seal">
-        <span class="brand-name">Greenthumb Abbey</span>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- TOP HEADER: Crest Medallion · Center Nav · Raised 3D Index Button -->
+  <header class="codex-header">
+    <div class="wrap codex-header__bar">
+      <a class="codex-brand" href="index.html">
+        <span class="brand-medallion">
+          <img src="assets/ga-coin.png" alt="Greenthumb Abbey crest" width="38" height="38" referrerpolicy="no-referrer">
+        </span>
+        <span>Greenthumb Abbey</span>
       </a>
-      <nav class="sans" aria-label="Primary">
-        <a href="#lab">Lab</a>
-        <a href="#zomboid">Zomboid</a>
-        <a href="#rimworld">RimWorld</a>
-        <a href="#ck2">CK2</a>
-        <a href="#open-library">Open Library</a>
-        <a class="portal-tab" href="https://play.greenthumbabbey.com">&#128274; Family Portal</a>
+
+      <nav class="codex-nav" aria-label="Primary">
+        <a href="#portals">Family Portal</a>
+        <a href="/open-library/">Open Library</a>
+        <a href="zomboid-mods.html">Zomboid</a>
+        <a href="rimworld-mods.html">RimWorld</a>
+        <a href="ck2-mods.html">CK2 Atlas</a>
       </nav>
+
+      <div class="codex-header__action">
+        <button type="button" class="plate-btn plate-btn--brass index-trigger" aria-expanded="false" aria-controls="indexDrawer" data-index-open>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 3.5h12M2 8h12M2 12.5h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+          </svg>
+          <span>Index</span>
+        </button>
+      </div>
+    </div>
+    <div class="reading-rule" aria-hidden="true">
+      <div class="reading-rule__fill" data-reading-fill></div>
     </div>
   </header>
 
-  <main class="wrap">
-    <section class="hero">
-      <div class="hero-lion">
-        <img src="assets/ornaments/heraldic-lion-rampant.png" alt="Heraldic Lion Rampant">
+  <!-- BOUND INDEX DRAWER -->
+  <div class="index-backdrop" id="indexBackdrop" hidden></div>
+  <aside class="index-drawer" id="indexDrawer" hidden role="dialog" aria-modal="true" aria-label="Greenthumb Abbey Index">
+    <div class="index-drawer__head">
+      <div class="index-drawer__crest">
+        <span class="brand-medallion" style="width:36px;height:36px;">
+          <img src="assets/ga-coin.png" alt="" width="32" height="32" referrerpolicy="no-referrer">
+        </span>
+        <span>Greenthumb Abbey</span>
       </div>
-      <div>
-        <h1>Experiments, Mods &amp; Midnight Contraptions</h1>
-        <p class="sans">
-          Curated by <strong>His Grace the Duke of Errol a Dude of Greenthumb Abbey</strong> &mdash;
-          where rough ideas, playable prototypes, Steam Workshop mods, books, and living-room tinkering live before anything graduates to the studio.
+      <button type="button" class="plate-btn plate-btn--bronze" data-index-close aria-label="Close Index">Close</button>
+    </div>
+
+    <nav class="index-drawer__list" aria-label="Manuscript index">
+      <a class="plate-btn plate-btn--bronze index-drawer__link is-active" href="index.html">
+        <img class="crest-mini" src="assets/ga-coin.png" alt="" width="18" height="18" referrerpolicy="no-referrer">
+        <span>Home</span>
+      </a>
+      <a class="plate-btn plate-btn--crimson index-drawer__link" href="https://play.greenthumbabbey.com" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14V7a5 5 0 0 1 10 0v7M1.5 14h13" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8.5" r="1.2" fill="currentColor"/></svg>
+        <span>Family Portal</span>
+      </a>
+      <a class="plate-btn plate-btn--bronze index-drawer__link" href="https://burntthumbworks.com/apps/retromaster-3000/" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4.5" width="12" height="7" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 6.5v3M4 8h3" stroke="currentColor" stroke-width="1.2"/><circle cx="10.5" cy="7.2" r="0.8" fill="currentColor"/><circle cx="11.8" cy="8.8" r="0.8" fill="currentColor"/></svg>
+        <span>RetroMaster 3000</span>
+      </a>
+      <a class="plate-btn plate-btn--bronze index-drawer__link" href="/open-library/">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5c2 0 4 .5 6 1.8 2-1.3 4-1.8 6-1.8v9.5c-2 0-4 .5-6 1.5-2-1-4-1.5-6-1.5V3.5z" fill="none" stroke="currentColor" stroke-width="1.2"/><line x1="8" y1="5.3" x2="8" y2="14.5" stroke="currentColor" stroke-width="1.1"/></svg>
+        <span>Open Library Lounge</span>
+      </a>
+      <a class="plate-btn plate-btn--bronze index-drawer__link" href="zomboid-mods.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13M5 11.5h6M6.5 3.5L8 1.5l1.5 2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+        <span>Project Zomboid Page</span>
+      </a>
+      <a class="plate-btn plate-btn--bronze index-drawer__link" href="rimworld-mods.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="1.8" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M8 2v4.2M8 9.8V14M2 8h4.2M9.8 8H14" stroke="currentColor" stroke-width="1"/></svg>
+        <span>RimWorld Page</span>
+      </a>
+      <a class="plate-btn plate-btn--bronze index-drawer__link" href="ck2-mods.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 9.8,6.2 15,8 9.8,9.8 8,15 6.2,9.8 1,8 6.2,6.2" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/></svg>
+        <span>CK2 Atlas Page (WIP)</span>
+      </a>
+
+      <div class="index-drawer__rule" aria-hidden="true"></div>
+
+      <a class="plate-btn plate-btn--brass index-drawer__link" href="https://burntthumbworks.com/" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1.5 13.5,8 8,14.5 2.5,8" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg>
+        <span>Burnt Thumb Works &rarr;</span>
+      </a>
+    </nav>
+
+    <div class="index-drawer__steward">
+      Stewarded by <strong>His Grace, The Duke of Errol, The Dude of Greenthumb Abbey</strong>. Companion volume to <a href="https://burntthumbworks.com/" target="_blank" rel="noopener noreferrer">Burnt Thumb Works</a>.
+    </div>
+  </aside>
+
+  <main id="main" class="wrap codex-main">
+    <!-- OPEN PAGE INTRO (not double-boxed, continuous antique-brass left rule) -->
+    <section class="open-intro" aria-label="Introduction">
+      <div class="brass-rail">
+        <h1 class="display-title">Portals, Workshop Mods &amp; Cartography</h1>
+
+        <p class="drop-cap prose-measure">
+          Welcome to Greenthumb Abbey&mdash;home of the private <strong>RetroMaster 3000</strong> family game portal, the public <strong>Open Library Lounge</strong>, Steam Workshop mods for Project Zomboid and RimWorld, and an early cartography preview of the Crusader Kings II Randland Atlas.<sup class="margin-mark">&dagger;</sup> Stewarded by <strong>His Grace, The Duke of Errol, The Dude of Greenthumb Abbey</strong> as the companion house to <a href="https://burntthumbworks.com/" target="_blank" rel="noopener noreferrer">Burnt Thumb Works</a>.
         </p>
-        <div class="hero-actions sans">
-          <a class="btn btn-moss" href="#lab">Explore the Lab &rarr;</a>
-          <a class="btn" href="https://burntthumbworks.com/" target="_blank" rel="noopener">Burnt Thumb Works &rarr;</a>
+
+        <div class="intro-actions btn-grid btn-grid--3">
+          <a class="plate-btn plate-btn--crimson" href="https://play.greenthumbabbey.com" target="_blank" rel="noopener noreferrer">Family Portal</a>
+          <a class="plate-btn plate-btn--brass" href="https://burntthumbworks.com/apps/retromaster-3000/" target="_blank" rel="noopener noreferrer">RetroMaster 3000</a>
+          <a class="plate-btn plate-btn--bronze" href="/open-library/">Open Library</a>
         </div>
+
+        <dl class="intro-summary" aria-label="Abbey destinations">
+          <dt>Family Portal</dt>
+          <dd>play.greenthumbabbey.com</dd>
+          <dt>RetroMaster 3000</dt>
+          <dd>burntthumbworks.com/apps/retromaster-3000/</dd>
+          <dt>Open Library</dt>
+          <dd>Public Lounge &middot; /open-library/</dd>
+          <dt>Steam Workshop</dt>
+          <dd>3 Zomboid &middot; 4 RimWorld (+1 Testing)</dd>
+          <dt>CK2 Randland Atlas</dt>
+          <dd>Work in Progress &middot; 3072&times;2048 Preview</dd>
+        </dl>
       </div>
+
+      <!-- RETROMASTER 3000 FRONTISPIECE -->
+      <figure class="frontispiece-frame">
+        <a
+          class="portal-frontispiece"
+          href="https://burntthumbworks.com/apps/retromaster-3000/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Read about RetroMaster 3000 on Burnt Thumb Works"
+        >
+          <span class="portal-emblem-ring">
+            <img src="assets/retromaster-logo.png" alt="RetroMaster 3000 emblem" width="198" height="198" referrerpolicy="no-referrer">
+          </span>
+
+          <span class="portal-frontispiece__title">RetroMaster 3000</span>
+          <span class="portal-frontispiece__note">LIVING-ROOM RETRO ARCADE</span>
+        </a>
+        <figcaption class="frontispiece-caption">
+          <span>About RetroMaster 3000</span>
+          <span class="mono">burntthumbworks.com &rarr;</span>
+        </figcaption>
+      </figure>
     </section>
 
-    <!-- THE LAB -->
-    <section class="wing" id="lab">
-      <div class="wing-head">
-        <div>
-          <h2>The Lab &amp; Prototypes</h2>
-          <div class="sub sans">Early builds, app concepts, coloring books, and fiction in the works</div>
+    <!-- BOUND MANUSCRIPT TOME (Double-Ruled Hairline Brass Borders & Corner Brass Clasps) -->
+    <div class="tome-frame">
+      <!-- Beveled corner brass clasps -->
+      <svg class="brass-clasp brass-clasp--tl" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M1 23V1h22M1 7h6V1" fill="none" stroke="currentColor" stroke-width="1.35"/>
+        <circle cx="4.5" cy="4.5" r="1.4" fill="currentColor"/>
+      </svg>
+      <svg class="brass-clasp brass-clasp--tr" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M1 23V1h22M1 7h6V1" fill="none" stroke="currentColor" stroke-width="1.35"/>
+        <circle cx="4.5" cy="4.5" r="1.4" fill="currentColor"/>
+      </svg>
+      <svg class="brass-clasp brass-clasp--bl" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M1 23V1h22M1 7h6V1" fill="none" stroke="currentColor" stroke-width="1.35"/>
+        <circle cx="4.5" cy="4.5" r="1.4" fill="currentColor"/>
+      </svg>
+      <svg class="brass-clasp brass-clasp--br" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M1 23V1h22M1 7h6V1" fill="none" stroke="currentColor" stroke-width="1.35"/>
+        <circle cx="4.5" cy="4.5" r="1.4" fill="currentColor"/>
+      </svg>
+
+      <!-- Equal-Width Raised 3D Section Tab Bar with Miniature Custom SVG Emblems -->
+      <div class="section-ribbon" role="region" aria-label="Sections">
+        <div class="section-tabs" role="tablist" aria-label="Abbey sections">
+          <button type="button" class="plate-btn plate-btn--bronze is-active" role="tab" aria-selected="true" data-section-tab="portals">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14V7a5 5 0 0 1 10 0v7M1.5 14h13" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8.5" r="1.1" fill="currentColor"/></svg>
+            <span>Portals</span>
+          </button>
+          <button type="button" class="plate-btn plate-btn--bronze" role="tab" aria-selected="false" data-section-tab="zomboid">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13M5 11.5h6M6.5 3.5L8 1.5l1.5 2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+            <span>Zomboid</span>
+          </button>
+          <button type="button" class="plate-btn plate-btn--bronze" role="tab" aria-selected="false" data-section-tab="rimworld">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="1.8" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M8 2v4.2M8 9.8V14M2 8h4.2M9.8 8H14" stroke="currentColor" stroke-width="1"/></svg>
+            <span>RimWorld</span>
+          </button>
+          <button type="button" class="plate-btn plate-btn--bronze" role="tab" aria-selected="false" data-section-tab="ck2">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 9.8,6.2 15,8 9.8,9.8 8,15 6.2,9.8 1,8 6.2,6.2" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/></svg>
+            <span>CK2 Atlas</span>
+          </button>
         </div>
       </div>
 
-      <div class="stream">
-        <article class="entry">
-          <h3>Fowl Play <span class="meta sans">(Graduated to Burnt Thumb Works)</span></h3>
-          <p>Gritty public-domain Brothers Grimm kart combat &amp; battle arena &mdash; featuring a 100vh cockpit lobby with integrated garage, 17 folklore riders, 1.36&times; animal-drawn wagons &amp; carriages, 12 non-circular technical spline circuits with canopy tunnels, and 6 crenellated multi-level arenas.</p>
-          <a class="btn btn-moss sans" href="https://burntthumbworks.com/games/fowl-play/play/" target="_blank" rel="noopener">Play Beta &rarr;</a>
-        </article>
+      <!-- ====================================================================
+           SECTION 1 · ABBEY PORTALS (RETROMASTER 3000 · OPEN LIBRARY · BURNT THUMB WORKS)
+           ==================================================================== -->
+      <section class="tome-section" id="portals" data-tome-section data-latin-name="Janua Domus · Portae et Bibliotheca">
+        <div class="leaf-spread">
+          <div class="leaf-main brass-rail">
+            <h2 class="section-heading">Abbey Portals &amp; Companion House</h2>
+            <p class="drop-cap prose-measure">
+              Three doors open outward from Greenthumb Abbey: the <strong>Family Portal</strong> and <strong>RetroMaster 3000</strong> overview, the public <strong>Open Library Lounge</strong> right inside this site, and the bridge over to <strong>Burnt Thumb Works</strong>.<sup class="margin-mark">&dagger;</sup>
+            </p>
 
-        <article class="entry">
-          <h3>Scarward</h3>
-          <p>Set in the world of <em>The Hook and the Skein</em>. Hold the Scar borderlands against Vrakoni and Hooked Ones as the Rust rises.</p>
-          <a class="btn btn-moss sans" href="https://burntthumbworks.com/games/scarward/play/" target="_blank" rel="noopener">Play prototype &rarr;</a>
-        </article>
+            <div class="codex-ledger" role="list" aria-label="Abbey portals">
+              <!-- FAMILY PORTAL & RETROMASTER 3000 -->
+              <article class="ledger-entry" role="listitem">
+                <div class="portal-entry__row">
+                  <div class="portal-entry__badge" aria-hidden="true">
+                    <img src="assets/retromaster-logo.png" alt="" width="70" height="70" referrerpolicy="no-referrer">
+                  </div>
+                  <div class="portal-entry__body">
+                    <div class="ledger-entry__head">
+                      <h3 class="ledger-entry__title">Family Portal &amp; RetroMaster 3000</h3>
+                      <span class="ledger-entry__meta"><span class="id-ref">play.greenthumbabbey.com</span> &middot; burntthumbworks.com</span>
+                    </div>
+                    <p class="ledger-entry__desc">
+                      Classic living-room console arcade built for controllers, Android TV, Fire TV, and browser play. Jump straight into the <strong>Family Portal</strong> at <code>play.greenthumbabbey.com</code>, or visit the <strong>RetroMaster 3000</strong> page on Burnt Thumb Works to read about the project.
+                    </p>
+                    <div class="ledger-entry__actions btn-grid btn-grid--2" style="max-width:440px;">
+                      <a class="plate-btn plate-btn--crimson" href="https://play.greenthumbabbey.com" target="_blank" rel="noopener noreferrer">Family Portal</a>
+                      <a class="plate-btn plate-btn--brass" href="https://burntthumbworks.com/apps/retromaster-3000/" target="_blank" rel="noopener noreferrer">About RetroMaster 3000 &rarr;</a>
+                    </div>
+                  </div>
+                </div>
+              </article>
 
-        <article class="entry">
-          <h3>Garden Sage</h3>
-          <p>An early garden-bed and planting-schedule notebook concept for tracking seed trays, raised beds, and crop notes.</p>
-          <a class="btn sans" href="https://burntthumbworks.com/apps/garden-sage/demo/" target="_blank" rel="noopener">Try concept slice &rarr;</a>
-        </article>
+              <!-- OPEN LIBRARY LOUNGE -->
+              <article class="ledger-entry" role="listitem">
+                <div class="portal-entry__row">
+                  <div class="portal-entry__badge portal-entry__badge--sigil" aria-hidden="true">
+                    <svg viewBox="0 0 36 36">
+                      <path d="M5 8c4.5 0 9 1.2 13 4 4-2.8 8.5-4 13-4v20c-4.5 0-9 1.2-13 3.5-4-2.3-8.5-3.5-13-3.5V8z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                      <line x1="18" y1="12" x2="18" y2="31.5" stroke="currentColor" stroke-width="1.4"/>
+                      <line x1="9" y1="14" x2="14.5" y2="15.5" stroke="currentColor" stroke-width="1.1" opacity="0.7"/>
+                      <line x1="9" y1="18.5" x2="14.5" y2="20" stroke="currentColor" stroke-width="1.1" opacity="0.7"/>
+                      <line x1="27" y1="14" x2="21.5" y2="15.5" stroke="currentColor" stroke-width="1.1" opacity="0.7"/>
+                      <line x1="27" y1="18.5" x2="21.5" y2="20" stroke="currentColor" stroke-width="1.1" opacity="0.7"/>
+                    </svg>
+                  </div>
+                  <div class="portal-entry__body">
+                    <div class="ledger-entry__head">
+                      <h3 class="ledger-entry__title">Open Library Lounge</h3>
+                      <span class="ledger-entry__meta"><span class="id-ref">Public Access</span> &middot; /open-library/</span>
+                    </div>
+                    <p class="ledger-entry__desc">
+                      Free, open reading and browsing lounge built for desktop, tablet, and TV navigation&mdash;search public-domain volumes, keep your local shelf, and browse right from the Abbey without signing in.
+                    </p>
+                    <div class="ledger-entry__actions btn-grid" style="max-width:240px;">
+                      <a class="plate-btn plate-btn--brass" href="/open-library/">Enter Open Library &rarr;</a>
+                    </div>
+                  </div>
+                </div>
+              </article>
 
-        <article class="entry">
-          <h3>Pantry Panda</h3>
-          <p>A kitchen and pantry inventory experiment built to see what dinner comes together from what is already on the shelf.</p>
-          <a class="btn sans" href="https://burntthumbworks.com/apps/pantry-panda/demo/" target="_blank" rel="noopener">Try concept slice &rarr;</a>
-        </article>
-
-        <article class="entry">
-          <h3>Coloring Books &amp; Original Novels</h3>
-          <p>Illustrated KDP coloring-book editions and upcoming original fiction projects currently taking shape on the Abbey workbench.</p>
-        </article>
-
-        <article class="entry">
-          <h3>Pok&eacute;Vault</h3>
-          <p>Trading card scanning and cataloging system with webcam OCR, barcode gun support, QR phone companion, and Collect / Sell / Trade tracking.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- PROJECT ZOMBOID -->
-    <section class="wing" id="zomboid">
-      <div class="wing-head">
-        <div>
-          <h2>Project Zomboid Mods</h2>
-          <div class="sub sans">Build 41 &amp; Build 42 on Steam Workshop</div>
-        </div>
-      </div>
-
-      <div class="stream">
-        <article class="entry">
-          <h3>There Can Be Only One: The Knox Gathering</h3>
-          <p>Highlander meets Project Zomboid. Awaken Immortality on First Death or pick from 6 Premade Highlanders, with multiplayer <em>The Buzz</em> radar, PvP beheading, and Holy Ground sanctuaries.</p>
-          <a class="btn sans" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3838755002" target="_blank" rel="noopener">Steam Workshop #3838755002 &rarr;</a>
-        </article>
-
-        <article class="entry">
-          <h3>The Breaking: First Age Collapse</h3>
-          <p>Grounded, zero-magic 4-phase apocalypse imagining the July 1993 Knox Event as the start of the Breaking of the World—escalating from normal 1993 Knox into sprinters, permanent shutoffs, and endless night.</p>
-          <a class="btn sans" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3841679897" target="_blank" rel="noopener">Steam Workshop #3841679897 &rarr;</a>
-        </article>
-
-        <article class="entry">
-          <h3>Divine Cheats &amp; Vehicle Suite</h3>
-          <p>Right-click sandbox utility and vehicle spawner/repair suite built for rapid mod testing and chaotic solo runs.</p>
-          <a class="btn sans" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3838755214" target="_blank" rel="noopener">Steam Workshop #3838755214 &rarr;</a>
-        </article>
-      </div>
-    </section>
-
-    <!-- RIMWORLD -->
-    <section class="wing" id="rimworld">
-      <div class="wing-head">
-        <div>
-          <h2>RimWorld Mods</h2>
-          <div class="sub sans">The Wheel of Time Overhaul Suite &amp; Arthurian Chaos</div>
-        </div>
-      </div>
-
-      <div class="stream">
-        <article class="entry">
-          <h3>Wheel of Time: Core</h3>
-          <p>Core metaphysical framework bringing the One Power (<em>Saidin</em> &amp; <em>Saidar</em>), Taint, <em>Angreal</em>, and canonical Randland 3D globe geography to RimWorld.</p>
-          <a class="btn sans" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3841678752" target="_blank" rel="noopener">Steam Workshop #3841678752 &rarr;</a>
-        </article>
-
-        <article class="entry">
-          <h3>Wheel of Time: Nations &amp; Towers</h3>
-          <p>Adds the White Tower, Black Tower, Andor, Two Rivers, Aiel, Children of the Light, Ogier <em>Stedding</em>, and Seanchan Royalty Empire.</p>
-          <a class="btn sans" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3841678913" target="_blank" rel="noopener">Steam Workshop #3841678913 &rarr;</a>
-        </article>
-
-        <article class="entry">
-          <h3>Wheel of Time: The Shadow &amp; The Blight</h3>
-          <p>Standalone Shadowspawn threat mod unleashing 5 Trolloc tribes, Myrddraal, Draghkar, Darkhounds, Gray Men, and Gholam.</p>
-          <a class="btn sans" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3841678962" target="_blank" rel="noopener">Steam Workshop #3841678962 &rarr;</a>
-        </article>
-
-        <article class="entry">
-          <h3>Wheel of Time: Visual &amp; UI Makeover</h3>
-          <p>Custom WoT apparel, Heron-marked blades, White Tower &amp; Stedding architecture, and colored One Power weave VFX.</p>
-          <a class="btn sans" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3841679116" target="_blank" rel="noopener">Steam Workshop #3841679116 &rarr;</a>
-        </article>
-
-        <article class="entry">
-          <h3>An American in Camelot</h3>
-          <p>Anachronistic scenario locking NPC factions into medieval Arthurian tech while your colony brings questionable modern bravado.</p>
-          <span class="meta sans">In active testing</span>
-        </article>
-      </div>
-    </section>
-
-    <!-- CRUSADER KINGS II -->
-    <section class="wing" id="ck2">
-      <div class="wing-head">
-        <div>
-          <h2>Crusader Kings II Total Conversion</h2>
-          <div class="sub sans">CK2 3.3.5 &middot; ~780 Provinces &middot; 3072&times;2048 Randland Atlas</div>
-        </div>
-      </div>
-
-      <div class="split">
-        <div>
-          <h3>The Wheel of Time &mdash; CK2 Total Conversion</h3>
-          <p>
-            Built strictly on native CK2 3.3.5 primitives with a compiled <code>3072&times;2048</code> Randland map (19 navigable major rivers), playable non-dynastic orders (White Tower, Black Tower, Aiel Clan Holds, Sea Folk), 3-layer One Power &amp; <em>Saidin</em> Taint, and multi-theater <em>Tarmon Gai&rsquo;don</em>.
-          </p>
-        </div>
-        <img src="assets/wot-ck2-atlas.png" alt="Compiled Wheel of Time CK2 Randland Physical Atlas">
-      </div>
-    </section>
-
-    <!-- OPEN LIBRARY LOUNGE -->
-    <section class="wing" id="open-library">
-      <div class="wing-head">
-        <div>
-          <h2>Open Library Lounge</h2>
-          <div class="sub sans">Cross-Device Book Reader PWA</div>
-        </div>
-      </div>
-
-      <p style="max-width: 65ch; color: var(--ink-2); margin-bottom: 16px;">
-        A zero-spend Progressive Web App for browsing, saving, and reading open-access books from Open Library—with an in-app BookReader, personal bookshelves, and 10-foot TV Mode (<code>T</code>).
-      </p>
-      <a class="btn btn-moss sans" href="open-library/">Open Library Lounge &rarr;</a>
-    </section>
-
-    <!-- RETROMASTER 3000 FAMILY PORTAL -->
-    <section class="wing" id="contraptions" style="border-bottom: none;">
-      <div class="split">
-        <div>
-          <h3>RetroMaster 3000 &mdash; Family Portal</h3>
-          <p>
-            Our living-room instance of the self-hosted Matrix 3D console hub &amp; LAN arcade (<code>70ac6b9</code>+) for PC, Fire TV, and Android TV &mdash; featuring a standalone frameless desktop window, non-blocking whole-PC &amp; multi-drive ROM/BIOS auto-scanner, built-in Home Portal (<code>/portal</code>) with offline ISO-18004 QR pairing, wireless phone gamepad (<code>/controller</code>), native Fire TV / Google TV Wi-Fi ADB APK push, roaming <code>.srm</code> battery saves &amp; save states, 4-player Bluetooth controller mapping, and optional BYO-Supabase cloud sync (<code>supabase-schema.sql</code>).
-          </p>
-          <div class="hero-actions sans">
-            <a class="btn btn-moss" href="https://play.greenthumbabbey.com">&#128274; Open Family Portal &rarr;</a>
-            <a class="btn" href="https://burntthumbworks.com/apps/retromaster-3000/" target="_blank" rel="noopener">Standalone Edition &rarr;</a>
+              <!-- BURNT THUMB WORKS BRIDGE -->
+              <article class="ledger-entry" role="listitem">
+                <div class="portal-entry__row">
+                  <div class="portal-entry__badge portal-entry__badge--sigil" aria-hidden="true">
+                    <svg viewBox="0 0 36 36">
+                      <polygon points="18,4 31,18 18,32 5,18" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                      <polygon points="18,9.5 25.5,18 18,26.5 10.5,18" fill="none" stroke="#C94632" stroke-width="1.2"/>
+                      <circle cx="18" cy="18" r="2.8" fill="currentColor"/>
+                    </svg>
+                  </div>
+                  <div class="portal-entry__body">
+                    <div class="ledger-entry__head">
+                      <h3 class="ledger-entry__title">Burnt Thumb Works</h3>
+                      <span class="ledger-entry__meta"><span class="id-ref">Companion Studio</span> &middot; burntthumbworks.com</span>
+                    </div>
+                    <p class="ledger-entry__desc">
+                      Cross over to the sister house at <strong>Burnt Thumb Works</strong> for the companion grimoire, studio projects, and wider catalog stewarded under the same hand.
+                    </p>
+                    <div class="ledger-entry__actions btn-grid" style="max-width:240px;">
+                      <a class="plate-btn plate-btn--brass" href="https://burntthumbworks.com/" target="_blank" rel="noopener noreferrer">Burnt Thumb Works &rarr;</a>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
           </div>
-          <p class="meta sans" style="margin-top: 12px;">Locked behind Cloudflare Access for authorized family accounts.</p>
+
+          <aside class="leaf-margin" aria-label="Portal notes">
+            <svg class="margin-sigil" width="74" height="74" viewBox="0 0 74 74" aria-hidden="true">
+              <circle cx="37" cy="37" r="32" fill="none" stroke="currentColor" stroke-width="0.95" opacity="0.7"/>
+              <path d="M22 54V33a15 15 0 0 1 30 0v21M16 54h42" fill="none" stroke="currentColor" stroke-width="1.45"/>
+              <path d="M28 54V35a9 9 0 0 1 18 0v19" fill="none" stroke="#C94632" stroke-width="1.15"/>
+              <circle cx="37" cy="35" r="2.5" fill="#EAE1CE"/>
+            </svg>
+
+            <p class="margin-gloss">
+              <sup class="margin-mark">&dagger;</sup> Use <strong>Family Portal</strong> to sign in at <strong>play.greenthumbabbey.com</strong>, or open the <strong>RetroMaster 3000</strong> page on Burnt Thumb Works for details. The <strong>Open Library</strong> and all Steam Workshop mods remain open to everyone.
+            </p>
+
+            <dl class="margin-spec-list">
+              <dt>Family Portal</dt><dd>play.greenthumbabbey.com</dd>
+              <dt>RetroMaster 3000</dt><dd>About Page</dd>
+              <dt>Open Library</dt><dd>/open-library/</dd>
+            </dl>
+          </aside>
         </div>
-        <img src="assets/retromaster-cover.png" alt="RetroMaster 3000 3D arcade dashboard">
-      </div>
-    </section>
+      </section>
+
+      <!-- ====================================================================
+           SECTION 2 · PROJECT ZOMBOID MODS
+           ==================================================================== -->
+      <section class="tome-section" id="zomboid" data-tome-section data-latin-name="Liber Knox · De Fine Primi Aevi">
+        <div class="leaf-spread">
+          <div class="leaf-main brass-rail">
+            <h2 class="section-heading">Project Zomboid Mods</h2>
+            <p class="drop-cap prose-measure">
+              Three dual-tree Steam Workshop releases crafted for 1993 Knox Country.<sup class="margin-mark">&dagger;</sup> Every release maintains Build 41 and Build 42 Lua parity, spanning Immortal duels, a four-phase societal collapse, and a sandbox testing suite.
+            </p>
+
+            <div class="codex-ledger" role="list" aria-label="Project Zomboid Steam Workshop mods">
+              <article class="ledger-entry" role="listitem">
+                <div class="ledger-entry__head">
+                  <h3 class="ledger-entry__title">There Can Be Only One: The Knox Gathering</h3>
+                  <span class="ledger-entry__meta"><span class="id-ref">Workshop #3838755002</span> &middot; Build 41 &amp; 42</span>
+                </div>
+                <p class="ledger-entry__desc">
+                  Highlander meets Project Zomboid. Awaken Immortality on First Death or choose from 6 Premade Highlanders, complete with multiplayer <em>The Buzz</em> radar, PvP blade beheading, Quickening surges, and Holy Ground sanctuaries.
+                </p>
+                <div class="ledger-entry__actions btn-grid btn-grid--2" style="max-width:440px;">
+                  <a class="plate-btn plate-btn--crimson" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3838755002" target="_blank" rel="noopener noreferrer">Workshop #3838755002</a>
+                  <button type="button" class="plate-btn plate-btn--bronze" data-copy-id="3838755002">Copy ID</button>
+                </div>
+              </article>
+
+              <article class="ledger-entry" role="listitem">
+                <div class="ledger-entry__head">
+                  <h3 class="ledger-entry__title">The Breaking: First Age Collapse</h3>
+                  <span class="ledger-entry__meta"><span class="id-ref">Workshop #3841679897</span> &middot; Build 41 &amp; 42</span>
+                </div>
+                <p class="ledger-entry__desc">
+                  Grounded, zero-magic four-phase apocalypse imagining the July 1993 Knox Event as the start of the Breaking of the World&mdash;escalating into sprinters, permanent grid shutoffs, blighted dusk, and endless night.
+                </p>
+                <div class="ledger-entry__actions btn-grid btn-grid--2" style="max-width:440px;">
+                  <a class="plate-btn plate-btn--crimson" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3841679897" target="_blank" rel="noopener noreferrer">Workshop #3841679897</a>
+                  <button type="button" class="plate-btn plate-btn--bronze" data-copy-id="3841679897">Copy ID</button>
+                </div>
+              </article>
+
+              <article class="ledger-entry" role="listitem">
+                <div class="ledger-entry__head">
+                  <h3 class="ledger-entry__title">Divine Cheats &amp; Vehicle Suite</h3>
+                  <span class="ledger-entry__meta"><span class="id-ref">Workshop #3838755214</span> &middot; Build 41 &amp; 42</span>
+                </div>
+                <p class="ledger-entry__desc">
+                  Zero-dependency right-click sandbox utility and vehicle spawner/repair suite built for rapid mod testing, scenario staging, and chaotic solo runs without collision or noclip breakage.
+                </p>
+                <div class="ledger-entry__actions btn-grid btn-grid--2" style="max-width:440px;">
+                  <a class="plate-btn plate-btn--crimson" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3838755214" target="_blank" rel="noopener noreferrer">Workshop #3838755214</a>
+                  <button type="button" class="plate-btn plate-btn--bronze" data-copy-id="3838755214">Copy ID</button>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <aside class="leaf-margin" aria-label="Project Zomboid margin notes">
+            <svg class="margin-sigil" width="74" height="74" viewBox="0 0 74 74" aria-hidden="true">
+              <circle cx="37" cy="37" r="32" fill="none" stroke="currentColor" stroke-width="0.95" opacity="0.72"/>
+              <circle cx="37" cy="37" r="24" fill="none" stroke="#9E2F1E" stroke-width="0.95" stroke-dasharray="3 3"/>
+              <line x1="37" y1="9" x2="37" y2="65" stroke="currentColor" stroke-width="1.45"/>
+              <path d="M27 49h20M33 55h8" stroke="currentColor" stroke-width="1.2"/>
+              <polygon points="37,13 41,23 37,20 33,23" fill="#C94632"/>
+              <circle cx="37" cy="37" r="3" fill="#EAE1CE"/>
+            </svg>
+
+            <p class="margin-gloss">
+              <sup class="margin-mark">&dagger;</sup> All three Knox releases ship dual-tree Lua structures so servers on <strong>Build 41</strong> and solo testers on <strong>Build 42</strong> subscribe to a single Workshop ID.
+            </p>
+
+            <dl class="margin-spec-list">
+              <dt>Knox Gathering</dt><dd>#3838755002</dd>
+              <dt>The Breaking</dt><dd>#3841679897</dd>
+              <dt>Divine Cheats</dt><dd>#3838755214</dd>
+            </dl>
+
+            <a class="plate-btn plate-btn--brass margin-cta" href="zomboid-mods.html">Project Zomboid Page &rarr;</a>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SECTION 3 · RIMWORLD MODS
+           ==================================================================== -->
+      <section class="tome-section" id="rimworld" data-tome-section data-latin-name="Liber Rotae et Turrium">
+        <div class="leaf-spread">
+          <div class="leaf-main brass-rail">
+            <h2 class="section-heading">RimWorld Mods</h2>
+            <p class="drop-cap prose-measure">
+              A four-part <em>Wheel of Time</em> overhaul compiled for RimWorld 1.6 and 1.7&mdash;from gendered One Power channeling and canonical Randland globe projection to Seanchan Royalty, standalone Shadowspawn, and custom architectural regalia<sup class="margin-mark">&sect;</sup>&mdash;paired with an Arthurian anachronism scenario currently in testing.
+            </p>
+
+            <div class="codex-ledger" role="list" aria-label="RimWorld mods">
+              <article class="ledger-entry" role="listitem">
+                <div class="ledger-entry__head">
+                  <h3 class="ledger-entry__title">Wheel of Time: Core</h3>
+                  <span class="ledger-entry__meta"><span class="id-ref">Workshop #3841678752</span> &middot; RimWorld 1.6 &amp; 1.7</span>
+                </div>
+                <p class="ledger-entry__desc">
+                  Core metaphysical framework bringing the One Power (<em>Saidin</em> &amp; <em>Saidar</em>), Taint progression, gendered <em>angreal</em>, and an Azimuthal Equidistant 3D Randland globe with 47 canonical cities and 12 rivers.
+                </p>
+                <div class="ledger-entry__actions btn-grid btn-grid--2" style="max-width:440px;">
+                  <a class="plate-btn plate-btn--crimson" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3841678752" target="_blank" rel="noopener noreferrer">Workshop #3841678752</a>
+                  <button type="button" class="plate-btn plate-btn--bronze" data-copy-id="3841678752">Copy ID</button>
+                </div>
+              </article>
+
+              <article class="ledger-entry" role="listitem">
+                <div class="ledger-entry__head">
+                  <h3 class="ledger-entry__title">Nations &amp; Towers</h3>
+                  <span class="ledger-entry__meta"><span class="id-ref">Workshop #3841678913</span> &middot; Factions &amp; Royalty</span>
+                </div>
+                <p class="ledger-entry__desc">
+                  Adds the White Tower, Black Tower, Andor, Two Rivers, Aiel, Children of the Light, and Ogier <em>Stedding</em> while converting the Royalty Empire into the Seanchan Imperial Return with Blood titles and <em>damane</em> sky-bolts.
+                </p>
+                <div class="ledger-entry__actions btn-grid btn-grid--2" style="max-width:440px;">
+                  <a class="plate-btn plate-btn--crimson" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3841678913" target="_blank" rel="noopener noreferrer">Workshop #3841678913</a>
+                  <button type="button" class="plate-btn plate-btn--bronze" data-copy-id="3841678913">Copy ID</button>
+                </div>
+              </article>
+
+              <article class="ledger-entry" role="listitem">
+                <div class="ledger-entry__head">
+                  <h3 class="ledger-entry__title">The Shadow &amp; The Blight</h3>
+                  <span class="ledger-entry__meta"><span class="id-ref">Workshop #3841678962</span> &middot; Standalone Threat</span>
+                </div>
+                <p class="ledger-entry__desc">
+                  Standalone Shadowspawn overhaul unleashing 5 Trolloc beast-tribes, Shadow-Stepping Myrddraal, Draghkar, Darkhounds, stealth Gray Men, and weave-immune Gholam raids.
+                </p>
+                <div class="ledger-entry__actions btn-grid btn-grid--2" style="max-width:440px;">
+                  <a class="plate-btn plate-btn--crimson" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3841678962" target="_blank" rel="noopener noreferrer">Workshop #3841678962</a>
+                  <button type="button" class="plate-btn plate-btn--bronze" data-copy-id="3841678962">Copy ID</button>
+                </div>
+              </article>
+
+              <article class="ledger-entry" role="listitem">
+                <div class="ledger-entry__head">
+                  <h3 class="ledger-entry__title">Visual &amp; UI Makeover</h3>
+                  <span class="ledger-entry__meta"><span class="id-ref">Workshop #3841679116</span> &middot; Apparel, Architecture &amp; VFX</span>
+                </div>
+                <p class="ledger-entry__desc">
+                  Custom Wheel of Time apparel, Heron-marked blades, White Tower and Ogier <em>Stedding</em> architectural motifs, and distinct Five-Power weave visual effects.
+                </p>
+                <div class="ledger-entry__actions btn-grid btn-grid--2" style="max-width:440px;">
+                  <a class="plate-btn plate-btn--crimson" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3841679116" target="_blank" rel="noopener noreferrer">Workshop #3841679116</a>
+                  <button type="button" class="plate-btn plate-btn--bronze" data-copy-id="3841679116">Copy ID</button>
+                </div>
+              </article>
+
+              <article class="ledger-entry" role="listitem">
+                <div class="ledger-entry__head">
+                  <h3 class="ledger-entry__title">An American in Camelot</h3>
+                  <span class="ledger-entry__meta"><span class="status-testing">In Testing</span> &middot; Arthurian Scenario</span>
+                </div>
+                <p class="ledger-entry__desc">
+                  Anachronistic scenario locking surrounding NPC factions into medieval Arthurian technology while your displaced colony introduces modern engineering and questionable bravado. Currently in active playtesting ahead of Workshop release.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <aside class="leaf-margin" aria-label="RimWorld margin notes">
+            <svg class="margin-sigil" width="74" height="74" viewBox="0 0 74 74" aria-hidden="true">
+              <circle cx="37" cy="37" r="30" fill="none" stroke="currentColor" stroke-width="1.35"/>
+              <circle cx="37" cy="37" r="24" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.6"/>
+              <circle cx="37" cy="37" r="7" fill="none" stroke="#C94632" stroke-width="1.4"/>
+              <g stroke="currentColor" stroke-width="1.1">
+                <line x1="37" y1="7" x2="37" y2="30"/>
+                <line x1="60.5" y1="18.3" x2="42.5" y2="32.6"/>
+                <line x1="66.2" y1="43.7" x2="43.8" y2="38.6"/>
+                <line x1="50" y1="64" x2="40" y2="43.3"/>
+                <line x1="24" y1="64" x2="34" y2="43.3"/>
+                <line x1="7.8" y1="43.7" x2="30.2" y2="38.6"/>
+                <line x1="13.5" y1="18.3" x2="31.5" y2="32.6"/>
+              </g>
+              <circle cx="37" cy="37" r="2.2" fill="#EAE1CE"/>
+            </svg>
+
+            <p class="margin-gloss">
+              <sup class="margin-mark">&sect;</sup> Place <strong>Wheel of Time: Core</strong> first after Harmony, followed by <strong>Nations &amp; Towers</strong>, <strong>The Shadow &amp; The Blight</strong>, and <strong>Visual &amp; UI Makeover</strong> last for texture overrides.
+            </p>
+
+            <dl class="margin-spec-list">
+              <dt>Core</dt><dd>#3841678752</dd>
+              <dt>Nations &amp; Towers</dt><dd>#3841678913</dd>
+              <dt>Shadow &amp; Blight</dt><dd>#3841678962</dd>
+              <dt>Visual Makeover</dt><dd>#3841679116</dd>
+              <dt>Camelot</dt><dd>In Testing</dd>
+            </dl>
+
+            <a class="plate-btn plate-btn--brass margin-cta" href="rimworld-mods.html">RimWorld Page &rarr;</a>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SECTION 4 · CRUSADER KINGS II RANDLAND ATLAS (WORK IN PROGRESS PREVIEW)
+           ==================================================================== -->
+      <section class="tome-section" id="ck2" data-tome-section data-latin-name="Tabula Terrarum · Opus in Progressu">
+        <div class="leaf-spread">
+          <div class="leaf-main brass-rail">
+            <h2 class="section-heading">Crusader Kings II: Randland Atlas <span class="status-wip">&middot; Work in Progress</span></h2>
+            <p class="drop-cap prose-measure">
+              An ambitious Crusader Kings II 3.3.5 total conversion still in active development, anchored on a compiled <code>3072&times;2048</code> physical world atlas covering Seanchan, the Aryth Ocean, the Westlands, the Aiel Waste, and the Great Blight.<sup class="margin-mark">&dagger;</sup> The map and province layout (~780 provinces, 19 navigable rivers) are shared here as an early cartography preview while gameplay systems and events remain underway.
+            </p>
+
+            <div class="wip-note">
+              <strong>Work in Progress:</strong> This total conversion is not finished or publicly released yet. Explore the map pins below for a preview of the world map currently under construction.
+            </div>
+
+            <div class="atlas-plate-frame">
+              <div
+                class="atlas-viewport"
+                role="button"
+                tabindex="0"
+                aria-label="Inspect full 3072x2048 Randland Atlas preview"
+                data-plate-src="assets/wot-ck2-atlas.png"
+                data-plate-alt="Work-in-progress Wheel of Time Crusader Kings II 3.3.5 3072x2048 Randland World Atlas"
+                data-plate-title="The Wheel of Time — CK2 3.3.5 Randland Atlas (Work in Progress)"
+                data-plate-caption="Early 3072x2048 cartography preview covering Seanchan Empire, Aryth Ocean, Randland, Great Blight, Aiel Waste, and Sea Folk Isles (~780 provinces)."
+                data-plate-spec="CK2 3.3.5 · Work in Progress · 3072×2048 px"
+                data-plate-ground="fixed"
+              >
+                <img src="assets/wot-ck2-atlas.png" alt="Work-in-progress Wheel of Time CK2 3.3.5 3072x2048 Randland World Atlas" loading="lazy" referrerpolicy="no-referrer">
+
+                <button type="button" class="atlas-pin is-active" style="left:69%;top:38%;" aria-label="Tar Valon and River Erinin" aria-pressed="true" data-atlas-pin data-region="Tar Valon &amp; River Erinin" data-coords="69.0°E · 38.2°N" data-notes="Planned playable non-dynastic White Tower seat bisecting the navigable River Erinin beneath Dragonmount.">1</button>
+                <button type="button" class="atlas-pin" style="left:46%;top:51%;" aria-label="The Two Rivers" aria-pressed="false" data-atlas-pin data-region="The Two Rivers &amp; Western Andor" data-coords="46.0°E · 51.4°N" data-notes="Emond's Field, Watch Hill, and Deven Ride sheltered east of the Mountains of Mist along the Manetherendrelle.">2</button>
+                <button type="button" class="atlas-pin" style="left:14.5%;top:48%;" aria-label="Seanchan Empire" aria-pressed="false" data-atlas-pin data-region="Seanchan Empire &amp; Seandar" data-coords="14.5°E · 48.0°N" data-notes="Western twin continents across the Aryth Ocean ruled from the Crystal Throne in Seandar.">3</button>
+                <button type="button" class="atlas-pin" style="left:88%;top:47%;" aria-label="The Aiel Waste" aria-pressed="false" data-atlas-pin data-region="The Aiel Waste &amp; Rhuidean" data-coords="88.0°E · 47.0°N" data-notes="Arid eastern plateau beyond the Spine of the World, home to playable Aiel Clan Holds and Alcair Dal.">4</button>
+                <button type="button" class="atlas-pin" style="left:68.5%;top:8.5%;" aria-label="Shayol Ghul and Great Blight" aria-pressed="false" data-atlas-pin data-region="Shayol Ghul &amp; The Great Blight" data-coords="68.5°E · 8.5°N" data-notes="Northern corruption belt above Tarwin's Gap and Malkier; planned staging theater for multi-front Tarmon Gai'don.">5</button>
+              </div>
+            </div>
+
+            <div class="atlas-gazetteer" aria-live="polite">
+              <span class="atlas-gazetteer__title" data-gaz-title>Tar Valon &amp; River Erinin</span>
+              <span class="atlas-gazetteer__coords" data-gaz-coords>69.0°E &middot; 38.2°N</span>
+              <p class="atlas-gazetteer__desc" data-gaz-desc>Planned playable non-dynastic White Tower seat bisecting the navigable River Erinin beneath Dragonmount.</p>
+            </div>
+
+            <div class="atlas-specs" aria-label="Atlas specifications">
+              <div class="atlas-spec"><span class="atlas-spec__label">Status</span><span class="atlas-spec__value">In Progress</span></div>
+              <div class="atlas-spec"><span class="atlas-spec__label">Target Engine</span><span class="atlas-spec__value">CK2 3.3.5</span></div>
+              <div class="atlas-spec"><span class="atlas-spec__label">Provinces</span><span class="atlas-spec__value">~780</span></div>
+              <div class="atlas-spec"><span class="atlas-spec__label">Resolution</span><span class="atlas-spec__value">3072&times;2048</span></div>
+            </div>
+
+            <div class="atlas-actions btn-grid btn-grid--2">
+              <button
+                type="button"
+                class="plate-btn plate-btn--crimson"
+                data-plate-src="assets/wot-ck2-atlas.png"
+                data-plate-alt="Work-in-progress Wheel of Time Crusader Kings II 3.3.5 3072x2048 Randland World Atlas"
+                data-plate-title="The Wheel of Time — CK2 3.3.5 Randland Atlas (Work in Progress)"
+                data-plate-caption="Early 3072x2048 cartography preview covering Seanchan Empire, Aryth Ocean, Randland, Great Blight, Aiel Waste, and Sea Folk Isles (~780 provinces)."
+                data-plate-spec="CK2 3.3.5 · Work in Progress · 3072×2048 px"
+                data-plate-ground="fixed"
+              >Inspect Atlas Preview</button>
+              <a class="plate-btn plate-btn--brass" href="ck2-mods.html">CK2 Atlas Page &rarr;</a>
+            </div>
+          </div>
+
+          <aside class="leaf-margin" aria-label="CK2 Atlas margin notes">
+            <svg class="margin-sigil" width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
+              <circle cx="38" cy="38" r="33" fill="none" stroke="currentColor" stroke-width="0.95" opacity="0.68"/>
+              <circle cx="38" cy="38" r="27" fill="none" stroke="currentColor" stroke-width="0.6" stroke-dasharray="2 4"/>
+              <polygon points="38,5 43,33 38,38 33,33" fill="#C94632"/>
+              <polygon points="38,71 43,43 38,38 33,43" fill="currentColor" opacity="0.72"/>
+              <polygon points="71,38 43,33 38,38 43,43" fill="currentColor" opacity="0.72"/>
+              <polygon points="5,38 33,33 38,38 33,43" fill="currentColor" opacity="0.72"/>
+              <circle cx="38" cy="38" r="3.5" fill="#0D0C0A" stroke="#EAE1CE" stroke-width="1.2"/>
+            </svg>
+
+            <p class="margin-gloss">
+              <sup class="margin-mark">&dagger;</sup> Currently in active cartography and systems development&mdash;aimed at native CK2 3.3.5 primitives with playable <strong>White Tower</strong>, <strong>Black Tower</strong>, <strong>Aiel Clan Holds</strong>, and <strong>Sea Folk</strong> realms.
+            </p>
+
+            <p class="margin-gloss">
+              <sup class="margin-mark">&sect;</sup> Select numbered markers <strong>1&ndash;5</strong> on the map preview for regional notes, or zoom into the full 3072&times;2048 sheet.
+            </p>
+          </aside>
+        </div>
+      </section>
+    </div>
   </main>
 
-  <footer class="sans">
-    <div class="wrap footer-in">
-      <div>
-        <span>Curated by <strong>His Grace the Duke of Errol a Dude of Greenthumb Abbey</strong></span>
-        <div class="footer-links" style="margin-top: 8px;">
-          <a href="https://burntthumbworks.com/" target="_blank" rel="noopener">Burnt Thumb Works</a>
-          <a href="https://play.greenthumbabbey.com">Family Portal</a>
+  <!-- COLOPHON FOOTER: Left Brass Rule · Stewardship · Burnt Thumb Works · Latin Stamp -->
+  <footer class="codex-footer">
+    <div class="wrap">
+      <div class="colophon-top">
+        <div class="colophon-steward brass-rail">
+          <p>
+            Stewarded by <strong>His Grace, The Duke of Errol, The Dude of Greenthumb Abbey</strong>. Published as the companion portal and workshop volume to <a href="https://burntthumbworks.com/" target="_blank" rel="noopener noreferrer">Burnt Thumb Works</a> &middot; &copy; <span data-year>2026</span>.
+          </p>
+          <div class="colophon-companion btn-grid btn-grid--2">
+            <a class="plate-btn plate-btn--brass" href="https://burntthumbworks.com/" target="_blank" rel="noopener noreferrer">Burnt Thumb Works &rarr;</a>
+            <a class="plate-btn plate-btn--crimson" href="https://play.greenthumbabbey.com" target="_blank" rel="noopener noreferrer">Family Portal</a>
+          </div>
         </div>
+
+        <nav class="colophon-links-rail brass-rail" aria-label="Footer navigation">
+          <div class="colophon-nav-list">
+            <a href="https://play.greenthumbabbey.com" target="_blank" rel="noopener noreferrer">Family Portal</a>
+            <a href="https://burntthumbworks.com/apps/retromaster-3000/" target="_blank" rel="noopener noreferrer">RetroMaster 3000</a>
+            <a href="/open-library/">Open Library Lounge</a>
+            <a href="zomboid-mods.html">Project Zomboid Page</a>
+            <a href="rimworld-mods.html">RimWorld Page</a>
+            <a href="ck2-mods.html">CK2 Atlas Page (WIP)</a>
+          </div>
+        </nav>
       </div>
-      <img src="assets/ga-logo.png" alt="Greenthumb Abbey Crest" style="width: 190px; max-width: 100%; height: auto; mix-blend-mode: multiply; display: block;">
+
+      <div class="colophon-latin">
+        <span class="colophon-latin__stamp">MS. GTA-2026</span>
+        <span class="colophon-latin__name" data-latin-section>Janua Domus &middot; Portae et Bibliotheca</span>
+      </div>
     </div>
   </footer>
+
+  <!-- ARCHIVAL ATLAS LIGHTBOX MODAL -->
+  <div class="grimoire-modal" id="grimoireModal" hidden role="dialog" aria-modal="true" aria-labelledby="grimoireModalTitle">
+    <div class="grimoire-modal__panel">
+      <div class="grimoire-modal__head">
+        <h2 class="grimoire-modal__title" id="grimoireModalTitle">Atlas Preview</h2>
+        <div class="grimoire-modal__tools">
+          <button type="button" class="plate-btn plate-btn--bronze" data-modal-zoom>Zoom 1&times;</button>
+          <button type="button" class="plate-btn plate-btn--bronze" data-modal-ground hidden>Obsidian Ground</button>
+          <button type="button" class="plate-btn plate-btn--crimson" data-modal-close aria-label="Close atlas viewer">Close</button>
+        </div>
+      </div>
+      <div class="grimoire-modal__stage" id="grimoireModalStage">
+        <img id="grimoireModalImg" src="" alt="" referrerpolicy="no-referrer">
+      </div>
+      <div class="grimoire-modal__foot">
+        <span id="grimoireModalCaption"></span>
+        <span class="mono" id="grimoireModalSpec"></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/grimoire.js" defer></script>
 </body>
 </html>

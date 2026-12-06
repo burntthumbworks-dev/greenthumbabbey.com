@@ -1,0 +1,1464 @@
+/* ==========================================================================
+   GREENTHUMB ABBEY — DIGITAL GRIMOIRE STYLESHEET
+   Companion Volume to Burnt Thumb Works
+   Obsidian Leather (#0D0C0A) · Smoked Parchment (#EAE1CE)
+   Dimmed Parchment (#C4B9A3 / #968B76) · Antique Brass (#C69C46 / #DFB968)
+   Rubrication Crimson (#9E2F1E / #C94632)
+   Zero frameworks · Zero external CDNs · 375px to 3440px responsive
+   ========================================================================== */
+
+:root {
+  --obsidian: #0D0C0A;
+  --obsidian-deep: #080706;
+  --vellum-dark: #151310;
+  --vellum-raised: #1C1914;
+  --vellum-paper: #E8DEC8;
+  --vellum-ink: #1A1611;
+
+  --bone: #EAE1CE;
+  --parchment-mid: #C4B9A3;
+  --parchment-dim: #968B76;
+
+  --brass: #C69C46;
+  --brass-bright: #DFB968;
+  --brass-dark: #6B511C;
+  --brass-edge: #4A3711;
+  --brass-soft: rgba(198, 156, 70, 0.28);
+  --brass-mid: rgba(198, 156, 70, 0.5);
+  --brass-strong: rgba(223, 185, 104, 0.72);
+  --brass-wash: rgba(198, 156, 70, 0.08);
+
+  --rubric: #9E2F1E;
+  --rubric-lit: #C94632;
+  --rubric-dark: #5A180E;
+  --rubric-edge: #3E0F08;
+
+  --font-serif: "Spectral", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --font-blackletter: "Grenze Gotisch", "UnifrakturMaguntia", "Old English Text MT", "Spectral", Georgia, serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  --wrap-max: 1440px;
+  --gutter: clamp(1rem, 3.4vw, 2.75rem);
+  --rule-indent: clamp(1.1rem, 2.1vw, 1.85rem);
+  --ease-tactile: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  background-color: var(--obsidian);
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100vh;
+  overflow-x: clip;
+  background-color: var(--obsidian);
+  /* Full-bleed obsidian leather & smoked vellum grain up to 3440px */
+  background-image:
+    radial-gradient(ellipse 85% 45% at 50% 0%, rgba(198, 156, 70, 0.07), transparent 64%),
+    radial-gradient(ellipse 60% 40% at 10% 35%, rgba(158, 47, 30, 0.055), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 90% 78%, rgba(198, 156, 70, 0.045), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)' opacity='0.046'/%3E%3C/svg%3E");
+  color: var(--parchment-mid);
+  font-family: var(--font-serif);
+  font-size: clamp(1rem, 0.96rem + 0.16vw, 1.08rem);
+  line-height: 1.72;
+  letter-spacing: 0.008em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--rubric);
+  color: var(--bone);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+a {
+  color: var(--brass-bright);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: color 150ms var(--ease-tactile), border-color 150ms var(--ease-tactile);
+}
+
+a:hover {
+  color: var(--bone);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brass-bright);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 120;
+  background: var(--rubric);
+  color: var(--bone);
+  border: 1px solid var(--brass-bright);
+  padding: 10px 16px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--wrap-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* ==========================================================================
+   RAISED 3D BEVELED CAST-BRASS & LACQUERED-CRIMSON PLATES
+   Specular top highlight · Vertical lighting gradient · Solid 3D bottom lip
+   ========================================================================== */
+
+.plate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 13px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 1px;
+  position: relative;
+  transition:
+    transform 130ms var(--ease-tactile),
+    box-shadow 130ms var(--ease-tactile),
+    filter 130ms var(--ease-tactile),
+    color 130ms var(--ease-tactile);
+}
+
+/* Cast-Brass Beveled Plate */
+.plate-btn--brass {
+  color: #161108;
+  background: linear-gradient(180deg, #E7C77D 0%, #C69C46 54%, #A57C2D 100%);
+  border: 1px solid #DFB968;
+  border-bottom-color: #7D5E20;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 224, 0.65),
+    inset 0 -1px 0 rgba(74, 55, 17, 0.45),
+    0 3px 0 #5C4415,
+    0 5px 12px rgba(0, 0, 0, 0.55);
+}
+
+.plate-btn--brass:hover {
+  color: #0D0C0A;
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.78),
+    inset 0 -1px 0 rgba(74, 55, 17, 0.45),
+    0 4px 0 #5C4415,
+    0 8px 16px rgba(0, 0, 0, 0.65);
+}
+
+.plate-btn--brass:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 2px rgba(74, 55, 17, 0.55),
+    0 1px 0 #5C4415,
+    0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+/* Lacquered-Crimson Beveled Plate */
+.plate-btn--crimson {
+  color: var(--bone);
+  background: linear-gradient(180deg, #C94632 0%, #9E2F1E 54%, #7A2013 100%);
+  border: 1px solid #C69C46;
+  border-bottom-color: #5A180E;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 212, 196, 0.34),
+    inset 0 -1px 0 rgba(48, 10, 5, 0.55),
+    0 3px 0 #441008,
+    0 5px 12px rgba(0, 0, 0, 0.58);
+}
+
+.plate-btn--crimson:hover {
+  color: #FFF9EC;
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 210, 0.45),
+    inset 0 -1px 0 rgba(48, 10, 5, 0.55),
+    0 4px 0 #441008,
+    0 8px 16px rgba(0, 0, 0, 0.68);
+}
+
+.plate-btn--crimson:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 3px rgba(40, 8, 4, 0.65),
+    0 1px 0 #441008,
+    0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+/* Smoked-Bronze / Obsidian Recessed Beveled Plate (for secondary tabs & toggles) */
+.plate-btn--bronze {
+  color: var(--bone);
+  background: linear-gradient(180deg, #27221B 0%, #1A1712 58%, #13110D 100%);
+  border: 1px solid rgba(198, 156, 70, 0.52);
+  border-bottom-color: rgba(107, 81, 28, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(223, 185, 104, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 3px 0 #090806,
+    0 5px 10px rgba(0, 0, 0, 0.5);
+}
+
+.plate-btn--bronze:hover {
+  color: var(--brass-bright);
+  border-color: var(--brass-bright);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(223, 185, 104, 0.34),
+    0 4px 0 #090806,
+    0 7px 14px rgba(0, 0, 0, 0.6);
+}
+
+.plate-btn--bronze:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.7),
+    0 1px 0 #090806;
+}
+
+.plate-btn--bronze[aria-selected="true"],
+.plate-btn--bronze[aria-expanded="true"],
+.plate-btn--bronze.is-active {
+  color: #161108;
+  background: linear-gradient(180deg, #E7C77D 0%, #C69C46 56%, #A57C2D 100%);
+  border-color: #DFB968;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 224, 0.62),
+    0 3px 0 #5C4415,
+    0 5px 12px rgba(0, 0, 0, 0.55);
+}
+
+.plate-btn--bronze.is-copied {
+  color: var(--bone);
+  background: linear-gradient(180deg, #C94632 0%, #9E2F1E 56%, #7A2013 100%);
+  border-color: var(--brass-bright);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 212, 196, 0.34),
+    0 3px 0 #441008;
+}
+
+.plate-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Equal-width grid button rows — flush left AND flush right */
+.btn-grid {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.btn-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.btn-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.btn-grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.btn-grid--5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.btn-grid > * {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   TOP HEADER BAR — CREST MEDALLION · CENTER NAV · RAISED 3D INDEX BUTTON
+   ========================================================================== */
+
+.codex-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(13, 12, 10, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--brass-soft);
+}
+
+.codex-header__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(1rem, 2.5vw, 2rem);
+  min-height: 68px;
+  padding-block: 10px;
+}
+
+/* Zone 1: Actual Greenthumb Abbey crest in beveled brass medallion ring */
+.codex-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--bone);
+  text-decoration: none;
+  font-size: clamp(1.06rem, 0.96rem + 0.35vw, 1.26rem);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.codex-brand:hover {
+  color: var(--brass-bright);
+}
+
+.brand-medallion {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  padding: 2px;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, #DFB968 0%, #9E772B 52%, #5A4113 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 246, 214, 0.65),
+    0 2px 6px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(198, 156, 70, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-medallion img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #0D0C0A;
+  background: var(--vellum-paper);
+}
+
+/* Zone 2: Concise Center Navigation */
+.codex-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2.2vw, 2rem);
+}
+
+.codex-nav a {
+  color: var(--parchment-mid);
+  text-decoration: none;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding-block: 8px;
+  border-bottom: 1px solid transparent;
+  transition: color 150ms var(--ease-tactile), border-color 150ms var(--ease-tactile);
+}
+
+.codex-nav a:hover,
+.codex-nav a[aria-current="page"],
+.codex-nav a.is-active {
+  color: var(--bone);
+  border-bottom-color: var(--brass-bright);
+}
+
+/* Zone 3: Single Raised 3D "Index" Drawer Trigger */
+.codex-header__action {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.index-trigger {
+  min-width: 106px;
+}
+
+.reading-rule {
+  height: 2px;
+  width: 100%;
+  background: rgba(198, 156, 70, 0.12);
+  overflow: hidden;
+}
+
+.reading-rule__fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--rubric-lit) 0%, var(--brass-bright) 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+/* ==========================================================================
+   SLIDE-OVER BOUND INDEX DRAWER
+   ========================================================================== */
+
+.index-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(8, 7, 6, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+.index-backdrop[hidden] {
+  display: none;
+}
+
+.index-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 85;
+  width: min(100vw, 400px);
+  background: var(--vellum-dark);
+  border-left: 1px solid var(--brass-mid);
+  box-shadow:
+    inset 4px 0 0 var(--vellum-dark),
+    inset 5px 0 0 var(--brass-soft),
+    -18px 0 54px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px 26px;
+  overflow-y: auto;
+  transform: translateX(0);
+  transition: transform 200ms var(--ease-tactile);
+}
+
+.index-drawer[hidden] {
+  display: none;
+}
+
+.index-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--brass-soft);
+  margin-bottom: 20px;
+}
+
+.index-drawer__crest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--bone);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.index-drawer__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.index-drawer__link {
+  justify-content: flex-start;
+  padding: 10px 14px;
+  gap: 11px;
+  text-align: left;
+}
+
+.index-drawer__link img.crest-mini {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--brass-bright);
+  flex-shrink: 0;
+}
+
+.index-drawer__rule {
+  height: 1px;
+  background: var(--brass-soft);
+  margin: 8px 0 18px;
+}
+
+.index-drawer__steward {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--brass-soft);
+  font-size: 0.84rem;
+  color: var(--parchment-dim);
+  line-height: 1.55;
+}
+
+.index-drawer__steward strong {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   CONTINUOUS ANTIQUE-BRASS LEFT RULE & OPEN PAGE INTRO
+   ========================================================================== */
+
+.codex-main {
+  padding-block: clamp(1.75rem, 3.6vw, 3.25rem) clamp(2.75rem, 5vw, 4.5rem);
+}
+
+/* Open Page Intro (not double-boxed) with continuous vertical antique-brass left line */
+.open-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(270px, 0.82fr);
+  gap: clamp(2rem, 4.5vw, 4rem);
+  align-items: center;
+  margin-bottom: clamp(2.25rem, 4.5vw, 3.5rem);
+}
+
+.open-intro--single {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 960px;
+}
+
+/* Continuous vertical antique-brass line down left-aligned text leaves */
+.brass-rail {
+  position: relative;
+  border-left: 1px solid var(--brass-mid);
+  padding-left: var(--rule-indent);
+}
+
+.brass-rail::before,
+.brass-rail::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  width: 5px;
+  height: 5px;
+  background: var(--brass);
+  transform: rotate(45deg);
+}
+
+.brass-rail::before {
+  top: 0;
+}
+
+.brass-rail::after {
+  bottom: 0;
+}
+
+.display-title {
+  font-size: clamp(2.15rem, 3.8vw, 3.5rem);
+  line-height: 1.08;
+  font-weight: 600;
+  color: var(--bone);
+  text-wrap: balance;
+  margin-bottom: 18px;
+}
+
+.section-heading {
+  font-size: clamp(1.6rem, 2.5vw, 2.25rem);
+  line-height: 1.15;
+  font-weight: 600;
+  color: var(--bone);
+  text-wrap: balance;
+  margin-bottom: 14px;
+}
+
+.prose-measure {
+  max-width: 64ch;
+}
+
+/* Illuminated Blackletter Drop-Cap Initial (Grenze Gotisch) */
+.drop-cap::first-letter {
+  float: left;
+  font-family: var(--font-blackletter);
+  font-size: 4.1rem;
+  line-height: 0.78;
+  font-weight: 700;
+  color: var(--bone);
+  background: linear-gradient(180deg, #B93A26 0%, #9E2F1E 60%, #751F12 100%);
+  border: 1px solid var(--brass-bright);
+  padding: 0.44rem 0.62rem 0.36rem;
+  margin: 0.16rem 0.82rem 0.14rem 0;
+  box-shadow:
+    inset 0 0 0 3px #9E2F1E,
+    inset 0 0 0 4px rgba(223, 185, 104, 0.55),
+    0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* Clean rubricated inline margin superscript marks — NO border boxes */
+.margin-mark {
+  font-family: var(--font-serif);
+  font-size: 0.76em;
+  font-weight: 700;
+  color: var(--rubric-lit);
+  vertical-align: super;
+  line-height: 0;
+  margin-left: 2px;
+  border: none;
+  padding: 0;
+  background: none;
+}
+
+.intro-actions {
+  margin-top: 24px;
+  max-width: 560px;
+}
+
+.intro-summary {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--brass-soft);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 20px;
+  max-width: 560px;
+  font-size: 0.84rem;
+}
+
+.intro-summary dt {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--parchment-dim);
+}
+
+.intro-summary dd {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--bone);
+  text-align: right;
+}
+
+/* RetroMaster 3000 Portal Frontispiece */
+.frontispiece-frame {
+  position: relative;
+  padding: clamp(14px, 2.2vw, 22px);
+  background: var(--vellum-dark);
+  border: 1px solid var(--brass-mid);
+  box-shadow:
+    inset 0 0 0 4px var(--vellum-dark),
+    inset 0 0 0 5px var(--brass-soft),
+    0 20px 54px rgba(0, 0, 0, 0.62);
+}
+
+.portal-frontispiece {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: clamp(24px, 3.6vw, 38px) clamp(18px, 3vw, 28px);
+  background:
+    radial-gradient(circle at 50% 44%, rgba(74, 152, 42, 0.14), transparent 62%),
+    radial-gradient(circle at 50% 50%, rgba(198, 156, 70, 0.08), rgba(8, 7, 6, 0.96) 78%),
+    var(--obsidian-deep);
+  border: 1px solid var(--brass);
+  text-decoration: none;
+  aspect-ratio: 4 / 3.9;
+  transition: border-color 160ms var(--ease-tactile), filter 160ms var(--ease-tactile);
+}
+
+.portal-frontispiece:hover {
+  border-color: var(--brass-bright);
+  filter: brightness(1.06);
+}
+
+.portal-emblem-ring {
+  position: relative;
+  width: clamp(148px, 18vw, 198px);
+  height: clamp(148px, 18vw, 198px);
+  border-radius: 50%;
+  padding: 5px;
+  background: linear-gradient(145deg, #DFB968 0%, #9E772B 52%, #5A4113 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 248, 224, 0.65),
+    0 12px 32px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(198, 156, 70, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.portal-emblem-ring img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #0D0C0A;
+  background: #050705;
+}
+
+.portal-frontispiece__title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.22rem, 1.7vw, 1.5rem);
+  font-weight: 600;
+  color: var(--bone);
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+
+.portal-frontispiece__note {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--brass-bright);
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.frontispiece-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding-top: 11px;
+  font-size: 0.82rem;
+  color: var(--parchment-dim);
+  font-style: italic;
+}
+
+.frontispiece-caption .mono {
+  font-style: normal;
+  font-size: 0.72rem;
+  color: var(--brass);
+}
+
+/* ==========================================================================
+   BOUND MANUSCRIPT TOME WITH DOUBLE-RULED BRASS BORDERS & CORNER CLASPS
+   ========================================================================== */
+
+.tome-frame {
+  position: relative;
+  background: var(--vellum-dark);
+  border: 1px solid var(--brass-mid);
+  box-shadow:
+    inset 0 0 0 5px var(--vellum-dark),
+    inset 0 0 0 6px var(--brass-soft),
+    0 24px 64px rgba(0, 0, 0, 0.68);
+}
+
+/* Corner Brass Clasps (beveled brass pins & corner brackets) */
+.brass-clasp {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  z-index: 3;
+  color: var(--brass-bright);
+}
+
+.brass-clasp--tl { top: 8px; left: 8px; }
+.brass-clasp--tr { top: 8px; right: 8px; transform: scaleX(-1); }
+.brass-clasp--bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
+.brass-clasp--br { bottom: 8px; right: 8px; transform: scale(-1); }
+
+/* Equal-width Raised 3D Section Tab Bar with Miniature Custom SVG Emblems */
+.section-ribbon {
+  padding: 18px clamp(1.25rem, 3vw, 3rem);
+  border-bottom: 1px solid var(--brass-soft);
+  background: rgba(8, 7, 6, 0.48);
+}
+
+.section-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Bound Manuscript Sections */
+.tome-section {
+  padding: clamp(2rem, 4vw, 3.5rem) clamp(1.25rem, 3.2vw, 3rem);
+  border-bottom: 1px solid var(--brass-soft);
+  scroll-margin-top: 84px;
+  transition: opacity 180ms var(--ease-tactile), transform 180ms var(--ease-tactile);
+}
+
+.tome-section:last-of-type {
+  border-bottom: none;
+}
+
+.tome-section.is-pulsing {
+  animation: leafSettle 220ms var(--ease-tactile);
+}
+
+@keyframes leafSettle {
+  from {
+    opacity: 0.72;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Asymmetric Manuscript Spread (Main Left-Ruled Column + Quiet Right Margin) */
+.leaf-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 290px);
+  gap: clamp(1.75rem, 4vw, 3.5rem);
+  align-items: start;
+}
+
+.leaf-main {
+  min-width: 0;
+}
+
+.leaf-margin {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-top: 6px;
+}
+
+.margin-sigil {
+  color: var(--brass);
+}
+
+.margin-gloss {
+  font-size: 0.88rem;
+  line-height: 1.62;
+  color: var(--parchment-dim);
+}
+
+.margin-gloss strong {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+.margin-spec-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(198, 156, 70, 0.2);
+}
+
+.margin-spec-list dt {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--parchment-dim);
+}
+
+.margin-spec-list dd {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--bone);
+  text-align: right;
+}
+
+.margin-cta {
+  width: 100%;
+}
+
+/* ==========================================================================
+   SCRIPTORIUM REGISTER (MOD LEDGER ROWS FLUSH TO LEFT BRASS LINE)
+   ========================================================================== */
+
+.codex-ledger {
+  margin-top: 1.75rem;
+  border-top: 1px solid var(--brass-mid);
+  border-bottom: 1px solid var(--brass-mid);
+}
+
+.ledger-entry {
+  padding-block: clamp(1.1rem, 2.2vw, 1.55rem);
+  border-bottom: 1px solid var(--brass-soft);
+}
+
+.ledger-entry:last-child {
+  border-bottom: none;
+}
+
+.ledger-entry__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 6px;
+}
+
+.ledger-entry__title {
+  font-size: clamp(1.15rem, 1.55vw, 1.38rem);
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--bone);
+}
+
+.ledger-entry__meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--parchment-dim);
+  white-space: nowrap;
+}
+
+.ledger-entry__meta .id-ref {
+  color: var(--brass-bright);
+}
+
+.ledger-entry__meta .status-testing {
+  color: var(--rubric-lit);
+}
+
+.ledger-entry__desc {
+  color: var(--parchment-mid);
+  font-size: 0.96rem;
+  max-width: 64ch;
+  margin-bottom: 14px;
+}
+
+/* Equal-width action button bar strictly flush to left brass line */
+.ledger-entry__actions {
+  max-width: 560px;
+}
+
+.ledger-entry__dossier {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(198, 156, 70, 0.25);
+}
+
+.ledger-entry__dossier[hidden] {
+  display: none;
+}
+
+.dossier-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 10px 24px;
+  font-size: 0.91rem;
+  color: var(--parchment-dim);
+}
+
+.dossier-list li {
+  position: relative;
+  padding-left: 16px;
+}
+
+.dossier-list li::before {
+  content: "§";
+  position: absolute;
+  left: 0;
+  color: var(--rubric-lit);
+}
+
+.dossier-list strong {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   CRUSADER KINGS II RANDLAND ATLAS PLATE
+   ========================================================================== */
+
+.atlas-plate-frame {
+  position: relative;
+  background: var(--obsidian-deep);
+  border: 1px solid var(--brass-mid);
+  padding: 12px;
+  margin-top: 1.5rem;
+}
+
+.atlas-viewport {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--brass-soft);
+  background: #0B1420;
+  cursor: zoom-in;
+}
+
+.atlas-viewport img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.atlas-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #27221B 0%, #12100C 100%);
+  border: 1.5px solid var(--brass-bright);
+  color: var(--bone);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  transition: transform 140ms var(--ease-tactile), background 140ms var(--ease-tactile);
+}
+
+.atlas-pin:hover,
+.atlas-pin.is-active {
+  background: linear-gradient(180deg, #C94632 0%, #9E2F1E 100%);
+  border-color: var(--bone);
+  transform: translate(-50%, -50%) scale(1.18);
+  z-index: 3;
+}
+
+.atlas-gazetteer {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: rgba(8, 7, 6, 0.55);
+  border: 1px solid var(--brass-soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 18px;
+}
+
+.atlas-gazetteer__title {
+  color: var(--bone);
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.atlas-gazetteer__coords {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--brass-bright);
+}
+
+.atlas-gazetteer__desc {
+  width: 100%;
+  font-size: 0.9rem;
+  color: var(--parchment-mid);
+}
+
+.atlas-specs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--brass-soft);
+  border-bottom: 1px solid var(--brass-soft);
+  margin-top: 16px;
+}
+
+.atlas-spec {
+  padding: 13px 14px;
+  border-right: 1px solid var(--brass-soft);
+}
+
+.atlas-spec:last-child {
+  border-right: none;
+}
+
+.atlas-spec__label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--parchment-dim);
+  margin-bottom: 4px;
+}
+
+.atlas-spec__value {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  color: var(--bone);
+}
+
+.atlas-actions {
+  margin-top: 16px;
+  max-width: 480px;
+}
+
+/* ==========================================================================
+   ABBEY PORTALS (RETROMASTER 3000 · OPEN LIBRARY · BURNT THUMB WORKS)
+   ========================================================================== */
+
+.portal-entry__row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.portal-entry__badge {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(145deg, #DFB968 0%, #9E772B 52%, #5A4113 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 246, 214, 0.55),
+    0 6px 16px rgba(0, 0, 0, 0.68);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.portal-entry__badge img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #0D0C0A;
+  background: #050705;
+}
+
+.portal-entry__badge--sigil {
+  background: linear-gradient(180deg, #27221B 0%, #13110D 100%);
+  border: 1px solid var(--brass-mid);
+  border-radius: 1px;
+  color: var(--brass-bright);
+}
+
+.portal-entry__badge--sigil svg {
+  width: 34px;
+  height: 34px;
+}
+
+.portal-entry__body {
+  min-width: 0;
+}
+
+.status-wip {
+  color: var(--rubric-lit);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.wip-note {
+  margin-top: 12px;
+  padding: 12px 15px;
+  background: rgba(158, 47, 30, 0.12);
+  border: 1px solid rgba(201, 70, 50, 0.45);
+  border-left: 3px solid var(--rubric-lit);
+  font-size: 0.9rem;
+  color: var(--parchment-mid);
+  max-width: 64ch;
+}
+
+.wip-note strong {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   COLOPHON FOOTER — LEFT BRASS RULE, STEWARDSHIP, BURNT THUMB WORKS & LATIN STAMP
+   ========================================================================== */
+
+.codex-footer {
+  border-top: 1px solid var(--brass-mid);
+  background: rgba(8, 7, 6, 0.72);
+  padding: clamp(2rem, 4vw, 3rem) 0 clamp(2.25rem, 4.5vw, 3.25rem);
+}
+
+.colophon-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: clamp(1.75rem, 4vw, 3.5rem);
+  align-items: start;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--brass-soft);
+}
+
+.colophon-steward p {
+  color: var(--parchment-mid);
+  font-size: 0.92rem;
+  max-width: 58ch;
+  margin-bottom: 14px;
+}
+
+.colophon-steward strong {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+.colophon-companion {
+  max-width: 440px;
+}
+
+.colophon-links-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.colophon-nav-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.colophon-nav-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  text-decoration: none;
+  color: var(--parchment-mid);
+}
+
+.colophon-nav-list a:hover {
+  color: var(--brass-bright);
+}
+
+/* Bottom Manuscript Catalog Stamp + Authentic Latin Section Name */
+.colophon-latin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding-top: 16px;
+  font-size: 0.82rem;
+  color: var(--parchment-dim);
+}
+
+.colophon-latin__stamp {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--brass);
+  letter-spacing: 0.06em;
+}
+
+.colophon-latin__name {
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--parchment-mid);
+}
+
+/* ==========================================================================
+   ARCHIVAL LIGHTBOX MODAL
+   ========================================================================== */
+
+.grimoire-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(8, 7, 6, 0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 3vw, 28px);
+}
+
+.grimoire-modal[hidden] {
+  display: none;
+}
+
+.grimoire-modal__panel {
+  width: min(100%, 1240px);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--vellum-dark);
+  border: 1px solid var(--brass-mid);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.82);
+}
+
+.grimoire-modal__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--brass-soft);
+}
+
+.grimoire-modal__title {
+  font-size: 1.12rem;
+  color: var(--bone);
+  font-weight: 600;
+}
+
+.grimoire-modal__tools {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(112px, 1fr);
+  gap: 8px;
+}
+
+.grimoire-modal__tools [hidden] {
+  display: none;
+}
+
+.grimoire-modal__stage {
+  position: relative;
+  overflow: auto;
+  flex: 1;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--obsidian-deep);
+}
+
+.grimoire-modal__stage.is-vellum {
+  background: var(--vellum-paper);
+}
+
+.grimoire-modal__stage img {
+  max-width: 100%;
+  max-height: 70vh;
+  transform-origin: center center;
+  transition: transform 180ms var(--ease-tactile);
+}
+
+.grimoire-modal__stage.is-vellum img {
+  mix-blend-mode: multiply;
+}
+
+.grimoire-modal__foot {
+  padding: 12px 20px;
+  border-top: 1px solid var(--brass-soft);
+  font-size: 0.85rem;
+  color: var(--parchment-dim);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS (375px MOBILE TO 3440px ULTRA-WIDE)
+   ========================================================================== */
+
+@media (max-width: 1040px) {
+  .open-intro,
+  .leaf-spread,
+  .colophon-top {
+    grid-template-columns: 1fr;
+  }
+
+  .leaf-margin {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--brass-soft);
+  }
+
+  .atlas-specs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .atlas-spec:nth-child(2) {
+    border-right: none;
+  }
+
+  .atlas-spec:nth-child(1),
+  .atlas-spec:nth-child(2) {
+    border-bottom: 1px solid var(--brass-soft);
+  }
+}
+
+@media (max-width: 860px) {
+  .codex-nav {
+    display: none;
+  }
+
+  .section-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .portal-entry__row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .btn-grid--3 {
+    grid-template-columns: 1fr;
+  }
+
+  .btn-grid--2 {
+    grid-template-columns: 1fr;
+  }
+
+  .colophon-nav-list {
+    grid-template-columns: 1fr;
+  }
+
+  .atlas-specs {
+    grid-template-columns: 1fr;
+  }
+
+  .atlas-spec {
+    border-right: none;
+    border-bottom: 1px solid var(--brass-soft);
+  }
+
+  .atlas-spec:last-child {
+    border-bottom: none;
+  }
+
+  .grimoire-modal__tools {
+    grid-auto-flow: row;
+    grid-auto-columns: 1fr;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

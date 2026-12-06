@@ -4,8 +4,8 @@
   "description": "Cross-device Progressive Web App for browsing, saving, and reading books from the Internet Archive's Open Library.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#111216",
-  "theme_color": "#111216",
+  "background_color": "#0D0C0A",
+  "theme_color": "#0D0C0A",
   "orientation": "any",
   "icons": [
     {
