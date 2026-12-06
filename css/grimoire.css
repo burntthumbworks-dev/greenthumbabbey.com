@@ -1154,14 +1154,11 @@ a:hover {
   background: #050705;
 }
 
-.portal-entry__row--video {
-  grid-template-columns: 160px minmax(0, 1fr);
-}
-
 .portal-entry__badge--video {
-  width: 160px;
-  height: 90px;
+  width: 76px;
+  height: 76px;
   border-radius: 10px;
+  background: #060b08;
 }
 
 .portal-entry__badge--video video {
@@ -1169,9 +1166,9 @@ a:hover {
   width: 100%;
   height: 100%;
   border-radius: 7px;
-  object-fit: cover;
+  object-fit: contain;
   border: 1px solid #0D0C0A;
-  background: #050705;
+  background: #060b08;
 }
 
 .portal-entry__badge--sigil {
