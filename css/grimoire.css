@@ -1154,6 +1154,26 @@ a:hover {
   background: #050705;
 }
 
+.portal-entry__row--video {
+  grid-template-columns: 160px minmax(0, 1fr);
+}
+
+.portal-entry__badge--video {
+  width: 160px;
+  height: 90px;
+  border-radius: 10px;
+}
+
+.portal-entry__badge--video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+  object-fit: cover;
+  border: 1px solid #0D0C0A;
+  background: #050705;
+}
+
 .portal-entry__badge--sigil {
   background: linear-gradient(180deg, #27221B 0%, #13110D 100%);
   border: 1px solid var(--brass-mid);
