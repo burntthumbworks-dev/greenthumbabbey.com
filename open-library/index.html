@@ -9,13 +9,15 @@
     content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://covers.openlibrary.org https://archive.org https://*.archive.org data:; connect-src 'self' https://openlibrary.org https://*.openlibrary.org https://archive.org https://*.archive.org; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
   />
   <meta name="description" content="Open Library Lounge — a Cozy Abbey Reading Room for reading full public-domain classics in-app, curating a local bookshelf, and finding ebooks and print copies at your local public library via Libby and WorldCat." />
-  <title>Open Library Lounge — Abbey Reading Room</title>
-  <link rel="manifest" href="./manifest.json" />
+  <title>Open Library Lounge — Web Demo</title>
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="apple-touch-icon" href="./icons/icon.svg" />
   <link rel="stylesheet" href="./styles.css?v=17" />
 </head>
 <body>
+  <div style="background:#2c241b;color:#f8f5ee;padding:6px 14px;font:600 12px/1.3 system-ui,sans-serif;text-align:center;">
+    WEB DEMO — Online reading preview only. Shelf changes reset on refresh and offline install is disabled.
+  </div>
   <div class="app-shell">
     <!-- Desktop / Tablet Reading Room Sidebar -->
     <aside class="sidebar" aria-label="Primary navigation">
@@ -378,6 +380,6 @@
   <!-- TOAST NOTIFICATION -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./js/app.js?v=17"></script>
+  <script src="./app.min.js?v=18"></script>
 </body>
 </html>
