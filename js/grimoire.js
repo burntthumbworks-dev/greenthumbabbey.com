@@ -288,6 +288,18 @@
     }
     activateFolio(initialIdx, { animate: false, save: false, play: isMainReader || hashMatched });
 
+    window.addEventListener("hashchange", function () {
+      var nextHash = (window.location.hash || "").replace(/^#/, "");
+      if (!nextHash) return;
+      for (var h = 0; h < panels.length; h++) {
+        if (panels[h].getAttribute("data-folio-slug") === nextHash) {
+          activateFolio(h, { animate: true, save: true, scrollIntoView: true });
+          closeToc();
+          break;
+        }
+      }
+    });
+
     // Lower readers start their clip only once they scroll into view
     if (!isMainReader && "IntersectionObserver" in window) {
       new IntersectionObserver(function (entries) {
