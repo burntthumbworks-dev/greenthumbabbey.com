@@ -3,81 +3,139 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Page Not Found — Greenthumb Abbey</title>
-  <meta name="robots" content="noindex">
+  <title>Page not found — Greenthumb Abbey</title>
+  <meta name="description" content="This page could not be found.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Page not found — Greenthumb Abbey">
+  <meta property="og:description" content="This page could not be found.">
+  <meta property="og:url" content="https://greenthumbabbey.com/404.html">
+  <meta property="og:site_name" content="Greenthumb Abbey">
+  <link rel="canonical" href="https://greenthumbabbey.com/404.html">
   <meta name="theme-color" content="#0D0C0A">
   <link rel="icon" href="/assets/ga-coin.png" type="image/png">
   <link rel="stylesheet" href="/css/grimoire.css">
 </head>
 <body>
-  <header class="codex-header">
-    <div class="wrap codex-header__bar">
-      <a class="codex-brand" href="/index.html">
-        <span class="brand-medallion">
-          <img src="/assets/ga-coin.png" alt="Greenthumb Abbey crest" width="38" height="38" referrerpolicy="no-referrer">
-        </span>
-        <span>Greenthumb Abbey</span>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="grimoire-header">
+    <div class="grimoire-header__inner">
+      <a class="grimoire-brand" href="/index.html" aria-label="Greenthumb Abbey home">
+        <img class="grimoire-brand__logo" src="/assets/ga-coin.png" alt="" width="40" height="40" decoding="async">
+        <span class="grimoire-brand__name" translate="no">Greenthumb Abbey</span>
       </a>
-      <nav class="codex-nav" aria-label="Primary">
-        <a href="/index.html#portals">Family Portal</a>
-        <a href="/open-library/">Open Library</a>
-        <a href="/zomboid-mods.html">Zomboid</a>
-        <a href="/rimworld-mods.html">RimWorld</a>
-        <a href="/ck2-mods.html">CK2 Atlas</a>
+
+      <nav class="grimoire-nav" id="grimoire-nav" aria-label="Primary navigation">
+        <a class="grimoire-nav__link" href="/index.html">Home</a>
+        <a class="grimoire-nav__link" href="/projects.html">Projects</a>
+        <a class="grimoire-nav__link" href="/mods.html">Mods</a>
+        <a class="grimoire-nav__link" href="/home-lab.html">Home Lab</a>
       </nav>
-      <div class="codex-header__action">
-        <a class="plate-btn plate-btn--brass index-trigger" href="/index.html">Home</a>
+
+      <div class="grimoire-header__action">
+        <button class="index-trigger" type="button" data-toc-open aria-haspopup="dialog" aria-expanded="false" aria-controls="folio-index-drawer">
+          <svg class="index-trigger__glyph" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="15" height="15" stroke="currentColor" stroke-width="1.2"/>
+            <line x1="6.5" y1="2.5" x2="6.5" y2="17.5" stroke="currentColor" stroke-width="1.1"/>
+            <line x1="9.5" y1="7" x2="14.5" y2="7" stroke="currentColor" stroke-width="1.1"/>
+            <line x1="9.5" y1="10" x2="14.5" y2="10" stroke="currentColor" stroke-width="1.1"/>
+            <line x1="9.5" y1="13" x2="13" y2="13" stroke="currentColor" stroke-width="1.1"/>
+          </svg>
+          <span class="index-trigger__label">Index</span>
+        </button>
+        <button class="mobile-nav-btn" type="button" data-mobile-nav-toggle aria-label="Open navigation" aria-controls="grimoire-nav" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <line x1="3" y1="5.5" x2="17" y2="5.5" stroke="currentColor" stroke-width="1.4"/>
+            <line x1="3" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.4"/>
+            <line x1="3" y1="14.5" x2="17" y2="14.5" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+        </button>
       </div>
     </div>
   </header>
 
-  <main class="wrap codex-main">
-    <section class="open-intro open-intro--single">
-      <div class="brass-rail">
-        <h1 class="display-title">This page is absent from the binding.</h1>
-        <p class="drop-cap prose-measure">
-          The page you sought has been archived, moved, or never inked into this edition. Return home to launch the RetroMaster 3000 Family Portal, browse the Open Library Lounge, explore our Project Zomboid and RimWorld Workshop mods, or cross over to Burnt Thumb Works.
-        </p>
-        <div class="intro-actions btn-grid btn-grid--3">
-          <a class="plate-btn plate-btn--crimson" href="/index.html">Home</a>
-          <a class="plate-btn plate-btn--brass" href="/open-library/">Open Library</a>
-          <a class="plate-btn plate-btn--bronze" href="https://burntthumbworks.com/" target="_blank" rel="noopener noreferrer">Burnt Thumb Works</a>
-        </div>
+  <div class="toc-backdrop" id="folio-index-drawer" hidden>
+    <aside class="toc-drawer" role="dialog" aria-modal="true" aria-labelledby="toc-title">
+      <div class="toc-drawer__head">
+        <h2 class="toc-drawer__title" id="toc-title">Index</h2>
+        <button class="toc-close" type="button" data-toc-close aria-label="Close Index">Close</button>
       </div>
-    </section>
+      <ul class="toc-list">
+        <li><a class="toc-link" href="/index.html"><span class="toc-link__num">I</span><span class="toc-link__name">Home</span><span class="toc-link__meta">The Abbey</span></a></li>
+        <li><a class="toc-link" href="/projects.html"><span class="toc-link__num">II</span><span class="toc-link__name">Projects</span><span class="toc-link__meta">2 works</span></a></li>
+        <li><a class="toc-link" href="/mods.html"><span class="toc-link__num">III</span><span class="toc-link__name">Mods</span><span class="toc-link__meta">7 released</span></a></li>
+        <li><a class="toc-link" href="/home-lab.html"><span class="toc-link__num">IV</span><span class="toc-link__name">Home Lab</span><span class="toc-link__meta">The setup</span></a></li>
+      </ul>
+      <p class="toc-section-label">Works</p>
+      <ul class="toc-list">
+        <li><a class="toc-link" href="/projects.html#projects-reader"><span class="toc-link__num">i</span><span class="toc-link__name">Open Library Lounge</span><span class="toc-link__meta">Reading room</span></a></li>
+        <li><a class="toc-link" href="/projects.html#projects-reader"><span class="toc-link__num">ii</span><span class="toc-link__name">Family Portal</span><span class="toc-link__meta">Family only</span></a></li>
+        <li><a class="toc-link" href="/zomboid-mods.html"><span class="toc-link__num">iii</span><span class="toc-link__name">Project Zomboid Mods</span><span class="toc-link__meta">3 mods</span></a></li>
+        <li><a class="toc-link" href="/rimworld-mods.html"><span class="toc-link__num">iv</span><span class="toc-link__name">RimWorld Mods</span><span class="toc-link__meta">4 mods</span></a></li>
+      </ul>
+      <p class="toc-section-label">Companion House</p>
+      <ul class="toc-list">
+        <li>
+          <a class="toc-link" href="https://burntthumbworks.com/" target="_blank" rel="noopener">
+            <span class="toc-link__num" aria-hidden="true"><svg class="toc-link__glyph" viewBox="0 0 20 20" fill="none"><polygon points="10,2.5 17.5,10 10,17.5 2.5,10" stroke="currentColor" stroke-width="1.2"/><circle cx="10" cy="10" r="2.2" fill="#9E2F1E"/></svg></span>
+            <span class="toc-link__name" translate="no">Burnt Thumb Works</span>
+            <span class="toc-link__meta">Visit ↗</span>
+          </a>
+        </li>
+      </ul>
+    </aside>
+  </div>
+
+  <main id="main" class="grimoire-main">
+    <div class="ornament-divider ornament-divider--bleed" aria-hidden="true"></div>
+    <div class="tome-shell tome-page">
+      <section class="open-intro" aria-labelledby="nf-title">
+        <div class="brass-rail">
+          <h1 class="tome-h1" id="nf-title">This page isn't here.</h1>
+          <p class="tome-subtitle">It may have moved, or it was never part of the site.</p>
+          <div class="folio-actions">
+            <a class="tome-btn tome-btn--primary" href="/index.html">Home</a>
+            <a class="tome-btn tome-btn--secondary" href="/projects.html">Open Library</a>
+            <a class="tome-btn tome-btn--secondary" href="https://burntthumbworks.com/" target="_blank" rel="noopener">Burnt Thumb Works ↗</a>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
-  <footer class="codex-footer">
-    <div class="wrap">
-      <div class="colophon-top">
-        <div class="colophon-steward brass-rail">
-          <p>
-            Stewarded by <strong>His Grace, The Duke of Errol, The Dude of Greenthumb Abbey</strong>. Companion volume to <a href="https://burntthumbworks.com/" target="_blank" rel="noopener noreferrer">Burnt Thumb Works</a> &middot; &copy; <span data-year>2026</span>.
-          </p>
-          <div class="colophon-companion btn-grid btn-grid--2">
-            <a class="plate-btn plate-btn--brass" href="https://burntthumbworks.com/" target="_blank" rel="noopener noreferrer">Burnt Thumb Works &rarr;</a>
-            <a class="plate-btn plate-btn--crimson" href="https://play.greenthumbabbey.com" target="_blank" rel="noopener noreferrer">Family Portal</a>
+  <footer class="grimoire-footer">
+    <div class="tome-shell">
+      <div class="grimoire-footer__grid">
+        <div>
+          <p class="colophon-title" translate="no">Greenthumb Abbey</p>
+          <p class="colophon-text">Projects, game mods and the home lab behind them, stewarded by His Grace, The Duke of Errol, The Dude of Greenthumb Abbey. Companion house to <a href="https://burntthumbworks.com/" target="_blank" rel="noopener" translate="no">Burnt Thumb Works</a>.</p>
+          <div class="colophon-abbey">
+            <a class="tome-btn tome-btn--quiet tome-btn--sm" href="https://burntthumbworks.com/" target="_blank" rel="noopener">Visit Burnt Thumb Works ↗</a>
           </div>
         </div>
-        <nav class="colophon-links-rail brass-rail" aria-label="Footer navigation">
-          <div class="colophon-nav-list">
-            <a href="/index.html">Home</a>
-            <a href="https://play.greenthumbabbey.com" target="_blank" rel="noopener noreferrer">Family Portal</a>
-            <a href="https://burntthumbworks.com/apps/retromaster-3000/" target="_blank" rel="noopener noreferrer">RetroMaster 3000</a>
-            <a href="/open-library/">Open Library Lounge</a>
-            <a href="/zomboid-mods.html">Project Zomboid Page</a>
-            <a href="/rimworld-mods.html">RimWorld Page</a>
-            <a href="/ck2-mods.html">CK2 Atlas Page (WIP)</a>
-          </div>
-        </nav>
+        <div>
+          <h2 class="footer-heading">Projects</h2>
+          <ul class="footer-links">
+            <li><a href="/projects.html">Open Library Lounge</a></li>
+            <li><a href="/projects.html">Family Portal</a></li>
+            <li><a href="/home-lab.html">Home Lab</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="footer-heading">Mods</h2>
+          <ul class="footer-links">
+            <li><a href="/zomboid-mods.html">Project Zomboid</a></li>
+            <li><a href="/rimworld-mods.html">RimWorld</a></li>
+          </ul>
+        </div>
       </div>
-      <div class="colophon-latin">
-        <span class="colophon-latin__stamp">MS. GTA-2026</span>
-        <span class="colophon-latin__name">Pagina Vacua &middot; 404</span>
+      <div class="grimoire-footer__bar">
+        <span>© <span data-year>2026</span> <span translate="no">Greenthumb Abbey</span></span>
+        <span><a href="https://burntthumbworks.com/" target="_blank" rel="noopener" translate="no">Burnt Thumb Works</a> · <a href="https://greenthumbabbey.com/">greenthumbabbey.com</a></span>
       </div>
     </div>
   </footer>
 
-  <script src="/js/grimoire.js" defer></script>
+  <script src="/js/grimoire.js"></script>
 </body>
 </html>
