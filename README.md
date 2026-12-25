@@ -12,8 +12,9 @@ This is the public portfolio, mods, and odd-projects lane of Burnt Thumb Works. 
 - `projects.html` — Projects catalog
 - `mods.html` — Mods hub (`ck2-mods.html`, `rimworld-mods.html`, `zomboid-mods.html`)
 - `home-lab.html` — Home Lab projects
+- `abbey-commons/` — The Abbey Commons pixel courtyard, resident shelves, Abbey Wall & Guestbook (synced from `burntthumbworks-dev/abbey-commons`)
 - `open-library/` — Abbey Reading Room / Open Library static app
-- `404.html`, `robots.txt`, `sitemap.xml`, `CNAME`
+- `404.html`, `robots.txt`, `sitemap.xml`, `llms.txt`, `_headers`, `CNAME`
 
 ## Local preview
 
