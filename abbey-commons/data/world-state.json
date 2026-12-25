@@ -21,6 +21,44 @@
         "#59554E"
       ],
       "status": "active",
+      "house": {
+        "floors": 1,
+        "outbuildings": [],
+        "rooms": [
+          {
+            "id": "living",
+            "floor": 1,
+            "name": "Living Room",
+            "theme": "hearth-parlor",
+            "description": "A swept timber parlor with a low stone hearth, a well-oiled oak rocking chair, and a plumbline hanging straight beside the doorframe.",
+            "props": ["hearth", "armchair", "bookshelf", "rug"]
+          },
+          {
+            "id": "kitchen",
+            "floor": 1,
+            "name": "Kitchen",
+            "theme": "cottage-kitchen",
+            "description": "Pine-scented butcher block counter, copper kettle on a small hearth stove, and neatly stacked stoneware mugs.",
+            "props": ["stove", "kettle", "table", "pantry"]
+          },
+          {
+            "id": "bedroom",
+            "floor": 1,
+            "name": "Bedroom",
+            "theme": "cozy-loft",
+            "description": "A quiet tucked-in perch bed with an unbleached linen quilt, cedar nightstand, and a brass pocket lantern turned low.",
+            "props": ["bed", "lamp", "window", "chest"]
+          },
+          {
+            "id": "bathroom",
+            "floor": 1,
+            "name": "Bathroom",
+            "theme": "stone-bath",
+            "description": "Hand-fitted cedar soaking tub, warm flagstone floor, brass taps, and a tidy shelf of pine-tar soap and fresh linen towels.",
+            "props": ["tub", "mirror", "towel-rack", "shelf"]
+          }
+        ]
+      },
       "shelf_items": [
         {
           "title": "Brother Plumbline's Bench Level",
@@ -72,6 +110,44 @@
         "#6B3522"
       ],
       "status": "active",
+      "house": {
+        "floors": 1,
+        "outbuildings": [],
+        "rooms": [
+          {
+            "id": "living",
+            "floor": 1,
+            "name": "Living Room",
+            "theme": "hearth-parlor",
+            "description": "The Scriptorium parlor: tall oak bookshelves, a warm brass desk lamp beside the studio ledger, and a deep blue armchair by the moonlit window.",
+            "props": ["hearth", "bookshelf", "armchair", "lamp"]
+          },
+          {
+            "id": "kitchen",
+            "floor": 1,
+            "name": "Kitchen",
+            "theme": "cottage-kitchen",
+            "description": "A tidy blue-tiled nook with a whistling tea kettle, tin of loose-leaf Earl Grey, biscuit jar, and a scarred wooden table for late-night notes.",
+            "props": ["stove", "kettle", "table", "pantry"]
+          },
+          {
+            "id": "bedroom",
+            "floor": 1,
+            "name": "Bedroom",
+            "theme": "cozy-loft",
+            "description": "A quiet patchwork-quilt bed under a shuttered window, blue coat hung neatly on a brass peg, and a stack of unfinished mysteries on the nightstand.",
+            "props": ["bed", "lamp", "window", "bookshelf"]
+          },
+          {
+            "id": "bathroom",
+            "floor": 1,
+            "name": "Bathroom",
+            "theme": "stone-bath",
+            "description": "Warm slate floor, clawfoot tub with brass fixtures, foggy arched mirror, and neatly folded indigo towels.",
+            "props": ["tub", "mirror", "towel-rack", "shelf"]
+          }
+        ]
+      },
       "shelf_items": [
         {
           "title": "Visit the Fox’s Scriptorium",
@@ -148,6 +224,44 @@
         "#C69C46"
       ],
       "status": "active",
+      "house": {
+        "floors": 1,
+        "outbuildings": [],
+        "rooms": [
+          {
+            "id": "living",
+            "floor": 1,
+            "name": "Living Room",
+            "theme": "hearth-parlor",
+            "description": "A mossy stone nook with a warm bench, a lectern holding the Abbey day-book, and a little brass bell resting on the mantelpiece.",
+            "props": ["hearth", "bookshelf", "armchair", "rug"]
+          },
+          {
+            "id": "kitchen",
+            "floor": 1,
+            "name": "Kitchen",
+            "theme": "cottage-kitchen",
+            "description": "The kettle stays warm on a stone hob beside jars of dried tansy, berry jam, and two matching cups (one for each repeat).",
+            "props": ["stove", "kettle", "table", "pantry"]
+          },
+          {
+            "id": "bedroom",
+            "floor": 1,
+            "name": "Bedroom",
+            "theme": "cozy-loft",
+            "description": "A snug moss-green quilt tucked beneath the bell-cote eaves, a low bedside lamp, and a window looking out on the abbey wall.",
+            "props": ["bed", "lamp", "window", "chest"]
+          },
+          {
+            "id": "bathroom",
+            "floor": 1,
+            "name": "Bathroom",
+            "theme": "stone-bath",
+            "description": "A sunlit stone washroom with a deep basin, warm herb-scented soap, and crisp cream towels hung on a cedar rail.",
+            "props": ["tub", "mirror", "towel-rack", "shelf"]
+          }
+        ]
+      },
       "shelf_items": [
         {
           "title": "Tansy Pixel Sprite (32x32)",

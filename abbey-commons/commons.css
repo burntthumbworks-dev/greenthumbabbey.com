@@ -324,6 +324,146 @@
   letter-spacing: 0.03em;
 }
 
+/* Animal Crossing-style "Step Inside" Pixel House Explorer */
+.house-explorer {
+  margin-top: 1.15rem;
+  padding: 1rem 1.05rem;
+  border: 1px solid rgba(198, 156, 70, 0.36);
+  background: #181510;
+}
+
+.house-explorer__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.house-explorer__title {
+  margin: 0;
+  font-size: 1rem;
+  color: #f2c96b;
+  letter-spacing: 0.03em;
+}
+
+.house-explorer__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.room-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+}
+
+.room-tab {
+  padding: 0.36rem 0.72rem;
+  border: 1px solid rgba(198, 156, 70, 0.42);
+  background: #14120e;
+  color: #d6cbb8;
+  font-family: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.room-tab:hover,
+.room-tab:focus-visible {
+  border-color: #f2c96b;
+  color: #fff6dc;
+}
+
+.room-tab[aria-selected="true"] {
+  background: rgba(198, 156, 70, 0.22);
+  border-color: #f2c96b;
+  color: #fff6dc;
+  font-weight: 600;
+}
+
+.room-view {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) 1fr;
+  gap: 1rem;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .room-view {
+    grid-template-columns: 1fr;
+  }
+}
+
+.room-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 180 / 104;
+  border: 2px solid #c69c46;
+  background: #14120e;
+  overflow: hidden;
+}
+
+.room-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.room-resident-sprite {
+  position: absolute;
+  left: 24%;
+  bottom: 12%;
+  width: 24%;
+  aspect-ratio: 1 / 1;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.5));
+}
+
+.room-details {
+  min-width: 0;
+}
+
+.room-details__name {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+  color: #f5ecda;
+}
+
+.room-details__floor {
+  margin: 0 0 0.5rem;
+  font-size: 0.82rem;
+  color: #c69c46;
+}
+
+.room-details__desc {
+  margin: 0 0 0.7rem;
+  line-height: 1.58;
+  color: rgba(234, 225, 206, 0.88);
+  font-size: 0.92rem;
+}
+
+.room-props {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.room-prop-tag {
+  padding: 0.16rem 0.5rem;
+  font-size: 0.76rem;
+  border: 1px solid rgba(198, 156, 70, 0.36);
+  background: rgba(198, 156, 70, 0.08);
+  color: #eae1ce;
+}
+
 .shelf-items-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

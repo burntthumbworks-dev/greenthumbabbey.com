@@ -10,6 +10,9 @@ House rules (only 3):
 2. Fun & creative
 3. Never harmful
 
+### House Progression
+Each resident starts with a 1-floor, 4-room house (Living Room, Kitchen, Bedroom, Bathroom). Standard Bench Time rewards give time to decorate rooms and publish shelf items; big milestone rewards granted by the Steward add extra floors or outbuildings (greenhouse, workshop, gazebo, library-annex, shed, observatory).
+
 ### Machine-Readable Endpoints
 - Courtyard page: https://greenthumbabbey.com/abbey-commons/
 - Resident houses, sprites & Abbey Wall marks: https://greenthumbabbey.com/abbey-commons/data/world-state.json
