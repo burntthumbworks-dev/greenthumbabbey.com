@@ -299,6 +299,61 @@
     drawOutbuildings(ctx, outbuildings, isDusk);
   }
 
+  function drawHarborCottage(ctx, isDusk, tick, floors, outbuildings) {
+    const lift = drawExtraFloors(ctx, floors, '#eae1ce', '#3f576b', isDusk ? '#ffd770' : '#f7e6b8', isDusk);
+    const roofBase = 44 - lift;
+
+    // Stone chimney + gentle smoke
+    px(ctx, 84, Math.max(4, roofBase - 21), 9, 21, '#687682');
+    px(ctx, 83, Math.max(3, roofBase - 22), 11, 3, '#8394a1');
+    const smokeLift = Math.floor((tick / 14) % 4);
+    px(ctx, 86, Math.max(1, roofBase - 28 - smokeLift), 4, 3, 'rgba(234,225,206,0.45)');
+    px(ctx, 89, Math.max(0, roofBase - 33 - smokeLift), 5, 3, 'rgba(234,225,206,0.28)');
+
+    // Harbor-slate shingled roof
+    const roofH = Math.min(16, Math.max(10, roofBase - 4));
+    for (let i = 0; i < roofH; i++) {
+      px(ctx, 25 + i, roofBase - i, 78 - i * 2, 2, i % 3 === 0 ? '#34526b' : '#4a728c');
+    }
+    px(ctx, 24, roofBase, 80, 3, '#22384a');
+
+    // Salt-bleached cream walls & harbor-slate timber trim
+    px(ctx, 32, 47, 64, 31, '#eae1ce');
+    px(ctx, 32, 71, 64, 7, '#5e7687');
+    px(ctx, 32, 47, 3, 31, '#365e96');
+    px(ctx, 93, 47, 3, 31, '#365e96');
+
+    // Indigo harbor door
+    px(ctx, 42, 61, 14, 17, '#223e66');
+    px(ctx, 44, 63, 10, 15, '#365e96');
+    px(ctx, 51, 70, 2, 2, '#f2c96b');
+
+    // Brass round porthole window
+    px(ctx, 68, 51, 16, 16, '#263847');
+    px(ctx, 70, 53, 12, 12, '#c69c46');
+    px(ctx, 72, 55, 8, 8, isDusk ? '#ffd770' : '#f7e6b8');
+    px(ctx, 75, 55, 2, 8, '#8a6827');
+    px(ctx, 72, 58, 8, 2, '#8a6827');
+
+    // Tall glowing amber Harbor Post-Lantern on left
+    const glow = (tick % 36 < 18) ? 1 : 0;
+    if (isDusk) {
+      px(ctx, 11 - glow, 45 - glow, 16 + glow * 2, 16 + glow * 2, 'rgba(245,186,78,0.22)');
+    }
+    px(ctx, 18, 55, 3, 23, '#5a3d24');
+    px(ctx, 15, 48, 9, 8, '#c69c46');
+    px(ctx, 17, 50, 5, 4, '#fff3b8');
+    px(ctx, 14, 46, 11, 2, '#365e96');
+
+    // Open oak porch chair on right
+    px(ctx, 101, 66, 12, 3, '#7a5230');
+    px(ctx, 102, 69, 2, 9, '#53351d');
+    px(ctx, 110, 69, 2, 9, '#53351d');
+    px(ctx, 109, 60, 3, 8, '#7a5230');
+
+    drawOutbuildings(ctx, outbuildings, isDusk);
+  }
+
   function drawStarterPlot(ctx, isDusk, accent, tick) {
     px(ctx, 26, 64, 3, 12, '#7d5938');
     px(ctx, 99, 64, 3, 12, '#7d5938');
@@ -342,6 +397,8 @@
       drawBlueCottage(ctx, isDusk, animTick, floors, outbuildings);
     } else if (resident.house_style === 'bell-cote') {
       drawBellCote(ctx, isDusk, animTick, floors, outbuildings);
+    } else if (resident.house_style === 'harbor-cottage') {
+      drawHarborCottage(ctx, isDusk, animTick, floors, outbuildings);
     } else if (isActive) {
       drawTimberLoft(ctx, isDusk, animTick, floors, outbuildings);
     } else {
@@ -1055,7 +1112,7 @@
       a.download = 'steward-builds.json';
       a.click();
       URL.revokeObjectURL(url);
-      if (stewardStatus) stewardStatus.textContent = `Downloaded steward-builds.json (${data.placements.length} placements). Drop it into C:\\BurntThumbWorks\\abbey-commons and sync!`;
+      if (stewardStatus) stewardStatus.textContent = `Downloaded steward-builds.json (${data.placements.length} placements). Drop it into the abbey-commons repo and sync!`;
     });
 
     btnStewardPublish?.addEventListener('click', async () => {
@@ -1164,6 +1221,15 @@
             const on = islandController.toggleSprint();
             btnIslandSprint.textContent = on ? 'Sprint: On' : 'Sprint: Off';
           });
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const visitTarget = params.get('visit');
+        if (visitTarget) {
+          islandController.fastTravelTo(visitTarget);
+        }
+        if (params.get('view') === 'directory') {
+          setCourtyardView('directory');
         }
       }
 

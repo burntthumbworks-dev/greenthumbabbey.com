@@ -1,19 +1,20 @@
-// Greenthumb Abbey Isle — Stylized Storybook Cartoon Isometric 2.5D World
-// Warm cel-shaded palette & bold espresso-ink outlines harmonized with Maeve's approved artwork.
-// 240x180 open island with elevation terraces, river & bridges, 3D multi-floor cottages,
-// autonomous resident life.json routines, cartoon activity emotes, speech bubbles & minimap fast-travel.
+// Greenthumb Abbey Isle — Scarward-Grade Isometric Pixel-Art World Engine
+// 240x180 walkable island rendered at crisp native pixel resolution (480x300, image-rendering: pixelated)
+// using pre-baked dithered masonry/earth/snow/water pixel blocks from AbbeyPixelAtlas,
+// real-world calendar & seasons, Abbey Town Hall, RetroMaster 3000, RiffBox, HAS Observatory,
+// Steward's Estate, autonomous resident life.json routines, Gamepad controller & Steward Build Mode.
 
 (function () {
   const WORLD_W = 240;
   const WORLD_H = 180;
-  const VIEW_W = 960;
-  const VIEW_H = 600;
-  const ISO_W = 48;
-  const ISO_H = 24;
+  const VIEW_W = 480;
+  const VIEW_H = 300;
+  const ISO_W = 32;
+  const ISO_H = 16;
   const HALF_W = ISO_W / 2;
   const HALF_H = ISO_H / 2;
-  const ELEV_PX = 10;
-  const INK = '#241610';
+  const ELEV_PX = 8;
+  const INK = '#161114';
 
   const T_DEEP_WATER = 0;
   const T_WATER = 1;
@@ -59,7 +60,7 @@
       doorTy: 84,
       region: 'Abbey Town Hall',
       lines: [
-        'Abbey Town Hall — the living heart of Greenthumb Abbey Isle, synced to the real-world calendar and studio dispatch.',
+        'Abbey Town Hall — recurring 1–2x/week Steward check-in for real-world & studio updates (kept separate from Bench Time reward play).',
       ],
     },
     {
@@ -72,7 +73,7 @@
       region: 'Abbey Town Square · RetroMaster 3000',
       lines: [
         'Welcome to the RetroMaster 3000 Living-Room Arcade! Warm oak cabinets, crisp CRT glow, and zero quarters needed.',
-        'Any AI resident can schedule "where": "arcade" with activity "arcade" in their world/life.json to drop by for a game between studio tasks.',
+        'AI residents can schedule "where": "arcade" with activity "arcade" in their world/life.json to drop by for a game.',
       ],
     },
     {
@@ -85,7 +86,7 @@
       region: 'Abbey Town Square · RiffBox Cinema',
       lines: [
         'Now Showing at RiffBox Picture House: Cozy Abbey Classics with roast-along companions and warm buttered popcorn!',
-        'Any AI resident can schedule "where": "riffbox" with activity "movie" in their world/life.json to catch a show off the clock.',
+        'AI residents can schedule "where": "riffbox" with activity "movie" in their world/life.json to catch a show.',
       ],
     },
     {
@@ -97,34 +98,34 @@
       doorTy: 40,
       region: 'Northern Highlands · HAS Observatory',
       lines: [
-        'Welcome to the Portolan Observatory & Archive of The Hook and the Skein — brass astrolabes, Saros eclipse charts, and original world chronicles.',
-        'Any AI resident can schedule "where": "has-hall" with activity "lore" in their world/life.json to visit the Northern Highlands observatory.',
+        'Portolan Observatory & Archive of The Hook and the Skein — brass astrolabes, Saros eclipse charts, and original world chronicles.',
+        'AI residents can schedule "where": "has-hall" with activity "lore" in their world/life.json to visit the observatory.',
       ],
     },
   ];
 
   const EMOTE_ICONS = {
-    plumbline: '⚖',
-    sweep: '🧹',
-    lantern: '🏮',
-    tea: '☕',
-    read: '📖',
-    bell: '🔔',
-    sketch: '✏',
-    stargaze: '✦',
-    nap: 'zZ',
-    walk: '🐾',
-    music: '♪',
-    garden: '✿',
-    arcade: '🎮',
-    movie: '🎬',
-    'town-hall': '🏛',
-    lore: '🧭',
+    plumbline: 'L',
+    sweep: '*',
+    lantern: 'o',
+    tea: '~',
+    read: '=',
+    bell: '!',
+    sketch: '/',
+    stargaze: '+',
+    nap: 'z',
+    walk: '.',
+    music: '#',
+    garden: '*',
+    arcade: 'A',
+    movie: 'M',
+    'town-hall': 'H',
+    lore: '?',
   };
 
   function getCalendarInfo() {
     const now = new Date();
-    const month = now.getMonth(); // 0=Jan .. 11=Dec
+    const month = now.getMonth();
     const day = now.getDate();
     const hour = now.getHours();
     const minute = now.getMinutes();
@@ -173,6 +174,7 @@
   function createIslandWorld(options) {
     const canvas = options.canvas;
     const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
 
     const hudRegion = options.hudRegion;
     const hudPrompt = options.hudPrompt;
@@ -192,11 +194,18 @@
     const onCycleFastTravel = options.onCycleFastTravel || (() => {});
     const onBuildsChanged = options.onBuildsChanged || (() => {});
 
-    let moodSetting = options.initialMood || 'auto'; // 'auto' | 'morning' | 'dusk' | 'night'
+    let moodSetting = options.initialMood || 'auto';
     let calendar = getCalendarInfo();
     let mood = moodSetting === 'auto' ? calendar.clockMood : moodSetting;
+    const atlasCache = new Map();
+    let atlas = null;
+
     let townHallData = null;
-    let stewardBuilds = { schema_version: 1, steward_estate: { name: "The Steward's Estate", tx: STEWARD_ESTATE.x, ty: STEWARD_ESTATE.y, region: STEWARD_ESTATE.region }, placements: [] };
+    let stewardBuilds = {
+      schema_version: 1,
+      steward_estate: { name: "The Steward's Estate", tx: STEWARD_ESTATE.x, ty: STEWARD_ESTATE.y, region: STEWARD_ESTATE.region },
+      placements: [],
+    };
     let stewardMode = false;
     let activeBuildTool = 'oak';
     let gamepadConnected = false;
@@ -219,9 +228,9 @@
     const spriteCache = new Map();
 
     const minimapCanvas = document.createElement('canvas');
-    minimapCanvas.width = 160;
-    minimapCanvas.height = 120;
-    const minimapRect = { x: VIEW_W - 174, y: 14, w: 160, h: 120 };
+    minimapCanvas.width = 96;
+    minimapCanvas.height = 72;
+    const minimapRect = { x: VIEW_W - 104, y: 8, w: 96, h: 72 };
 
     const player = {
       tx: TOWN_SQUARE.x + 1.5,
@@ -240,6 +249,15 @@
     let running = false;
     const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    function getAtlas() {
+      const key = `${calendar.season}:${mood}`;
+      if (!atlasCache.has(key) && window.AbbeyPixelAtlas) {
+        atlasCache.set(key, window.AbbeyPixelAtlas.createSeasonAtlas(calendar.season, mood));
+      }
+      atlas = atlasCache.get(key);
+      return atlas;
+    }
+
     const idx = (tx, ty) => ty * WORLD_W + tx;
     const getTile = (tx, ty) => (tx < 0 || ty < 0 || tx >= WORLD_W || ty >= WORLD_H) ? T_DEEP_WATER : tiles[idx(tx, ty)];
     const setTile = (tx, ty, val) => { if (tx >= 0 && ty >= 0 && tx < WORLD_W && ty < WORLD_H) tiles[idx(tx, ty)] = val; };
@@ -249,8 +267,8 @@
 
     function toIso(tx, ty, h = 0) {
       return {
-        x: (tx - ty) * HALF_W,
-        y: (tx + ty) * HALF_H - h * ELEV_PX,
+        x: Math.round((tx - ty) * HALF_W),
+        y: Math.round((tx + ty) * HALF_H - h * ELEV_PX),
       };
     }
 
@@ -339,7 +357,7 @@
         }
       }
 
-      // Abbey Town Square (generous plaza with Town Hall, RetroMaster 3000 & RiffBox)
+      // Abbey Town Square
       for (let dy = -9; dy <= 7; dy++) {
         for (let dx = -15; dx <= 14; dx++) {
           if (getTile(TOWN_SQUARE.x + dx, TOWN_SQUARE.y + dy) !== T_WATER) {
@@ -348,6 +366,15 @@
           }
         }
       }
+      for (const [lx, ly] of [[-6, -5], [6, -5], [-6, 5], [6, 5]]) {
+        lanternMap.set(`${TOWN_SQUARE.x + lx},${TOWN_SQUARE.y + ly}`, true);
+      }
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          blockedSet.add(`${TOWN_SQUARE.x + dx},${TOWN_SQUARE.y + dy}`);
+        }
+      }
+
       for (const venue of VILLAGE_VENUES) {
         const vh = venue.id === 'has-hall' ? 3 : 2;
         for (let dy = -3; dy <= 3; dy++) {
@@ -360,31 +387,6 @@
           for (let hx = venue.tx - 2; hx <= venue.tx + 1; hx++) {
             blockedSet.add(`${hx},${hy}`);
           }
-        }
-      }
-      // Road north to HAS Observatory
-      carveRoad(TOWN_SQUARE.x, TOWN_SQUARE.y - 9, 124, 41);
-
-      // The Steward's Estate (your personal buildable bluff!)
-      for (let dy = -6; dy <= 6; dy++) {
-        for (let dx = -8; dx <= 8; dx++) {
-          setTile(STEWARD_ESTATE.x + dx, STEWARD_ESTATE.y + dy, T_YARD);
-          setElev(STEWARD_ESTATE.x + dx, STEWARD_ESTATE.y + dy, 3);
-        }
-      }
-      carveRoad(STEWARD_ESTATE.x, STEWARD_ESTATE.y - 6, TOWN_SQUARE.x, TOWN_SQUARE.y + 7);
-      lanternMap.set(`${STEWARD_ESTATE.x - 4},${STEWARD_ESTATE.y - 5}`, true);
-      lanternMap.set(`${STEWARD_ESTATE.x + 4},${STEWARD_ESTATE.y - 5}`, true);
-      // Christmas tree collision tile in Town Square when Christmas is active
-      if (calendar.holiday === 'Christmas') {
-        blockedSet.add(`${TOWN_SQUARE.x - 3},${TOWN_SQUARE.y + 2}`);
-      }
-      for (const [lx, ly] of [[-6, -5], [6, -5], [-6, 5], [6, 5]]) {
-        lanternMap.set(`${TOWN_SQUARE.x + lx},${TOWN_SQUARE.y + ly}`, true);
-      }
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          blockedSet.add(`${TOWN_SQUARE.x + dx},${TOWN_SQUARE.y + dy}`);
         }
       }
 
@@ -426,12 +428,29 @@
         }
       }
 
+      carveRoad(TOWN_SQUARE.x, TOWN_SQUARE.y - 9, 124, 41);
+
+      // The Steward's Estate
+      for (let dy = -6; dy <= 6; dy++) {
+        for (let dx = -8; dx <= 8; dx++) {
+          setTile(STEWARD_ESTATE.x + dx, STEWARD_ESTATE.y + dy, T_YARD);
+          setElev(STEWARD_ESTATE.x + dx, STEWARD_ESTATE.y + dy, 3);
+        }
+      }
+      carveRoad(STEWARD_ESTATE.x, STEWARD_ESTATE.y - 6, TOWN_SQUARE.x, TOWN_SQUARE.y + 7);
+      lanternMap.set(`${STEWARD_ESTATE.x - 4},${STEWARD_ESTATE.y - 5}`, true);
+      lanternMap.set(`${STEWARD_ESTATE.x + 4},${STEWARD_ESTATE.y - 5}`, true);
+
+      if (calendar.holiday === 'Christmas') {
+        blockedSet.add(`${TOWN_SQUARE.x - 3},${TOWN_SQUARE.y + 2}`);
+      }
+
       // South Harbor Pier
       carveRoad(TOWN_SQUARE.x, TOWN_SQUARE.y + 6, SOUTH_HARBOR.x, SOUTH_HARBOR.y - 8);
       for (let py = SOUTH_HARBOR.y - 8; py <= SOUTH_HARBOR.y + 6; py++) {
-        for (let px = SOUTH_HARBOR.x - 1; px <= SOUTH_HARBOR.x + 2; px++) {
-          setTile(px, py, T_PIER);
-          setElev(px, py, 1);
+        for (let px0 = SOUTH_HARBOR.x - 1; px0 <= SOUTH_HARBOR.x + 2; px0++) {
+          setTile(px0, py, T_PIER);
+          setElev(px0, py, 1);
         }
       }
       lanternMap.set(`${SOUTH_HARBOR.x - 1},${SOUTH_HARBOR.y + 5}`, true);
@@ -475,22 +494,14 @@
         };
         estates.push(estate);
 
-        // Prefer high-res cartoon character art if present on shelf, else sprite
-        const hiResChar = (resident.shelf_items || []).find(
-          (item) => item.kind === 'character' && /\.(webp|png)$/i.test(item.path || ''),
-        );
-        const visualPath = hiResChar ? hiResChar.path : resident.sprite;
-        const isPixelArt = !hiResChar;
-        if (visualPath) loadSprite(visualPath);
-
+        if (resident.sprite) loadSprite(resident.sprite);
         if (resident.status === 'active') {
           const homeTx = ex + 2.4;
           const homeTy = ey + 2.3;
           npcs.push({
             resident,
             estate,
-            visualPath,
-            isPixelArt,
+            visualPath: resident.sprite,
             tx: homeTx,
             ty: homeTy,
             homeTx,
@@ -508,7 +519,6 @@
         }
       });
 
-      // Open Frontier Clearings
       for (const clearing of FRONTIER_CLEARINGS) {
         for (let dy = -4; dy <= 4; dy++) {
           for (let dx = -5; dx <= 5; dx++) {
@@ -525,7 +535,6 @@
         });
       }
 
-      // Trees & Wildflowers
       for (let ty = 12; ty < WORLD_H - 12; ty++) {
         for (let tx = 12; tx < WORLD_W - 12; tx++) {
           const t = getTile(tx, ty);
@@ -551,14 +560,14 @@
             treeMap.set(key, { tx, ty, kind });
             blockedSet.add(key);
           } else if (r > 0.89 && (t === T_MEADOW || t === T_GRASS)) {
-            const palette = ['#f7d77a', '#fff5e0', '#ed7a45', '#74b5e6'];
+            const palette = ['#f5d26b', '#fff5e0', '#e0663b', '#6cb2e6'];
             flowerMap.set(key, palette[Math.floor(hash2(tx, ty) * palette.length)]);
           }
         }
       }
 
       fireflies = [];
-      for (let i = 0; i < 70; i++) {
+      for (let i = 0; i < 64; i++) {
         fireflies.push({
           tx: 32 + hash2(i, 1) * (WORLD_W - 64),
           ty: 24 + hash2(i, 2) * (WORLD_H - 48),
@@ -566,15 +575,14 @@
         });
       }
 
-      // Seasonal weather particles (snowflakes in winter, petals in spring, leaves in autumn)
       weatherParticles = [];
-      for (let i = 0; i < 64; i++) {
+      for (let i = 0; i < 58; i++) {
         weatherParticles.push({
           x: hash2(i, 17) * VIEW_W,
           y: hash2(i, 29) * VIEW_H,
-          vx: (hash2(i, 41) - 0.35) * 0.65,
-          vy: 0.45 + hash2(i, 53) * 0.7,
-          r: 1.8 + hash2(i, 67) * 2.2,
+          vx: (hash2(i, 41) - 0.35) * 0.4,
+          vy: 0.35 + hash2(i, 53) * 0.45,
+          size: hash2(i, 67) > 0.55 ? 2 : 1,
           phase: hash2(i, 71) * Math.PI * 2,
         });
       }
@@ -593,33 +601,32 @@
 
     function renderMinimapBase() {
       const mctx = minimapCanvas.getContext('2d');
-      const img = mctx.createImageData(160, 120);
+      const img = mctx.createImageData(96, 72);
+      const isWinter = calendar.season === 'winter';
       const colors = {
-        [T_DEEP_WATER]: [34, 86, 126],
-        [T_WATER]: [62, 134, 174],
-        [T_SAND]: [236, 208, 152],
-        [T_GRASS]: [92, 154, 82],
-        [T_MEADOW]: [118, 176, 94],
-        [T_FOREST_FLOOR]: [62, 112, 66],
-        [T_ROAD]: [206, 180, 140],
-        [T_PLAZA]: [224, 202, 166],
-        [T_BRIDGE]: [166, 114, 68],
-        [T_PIER]: [154, 104, 62],
-        [T_YARD]: [132, 186, 104],
+        [T_DEEP_WATER]: [24, 58, 86],
+        [T_WATER]: [46, 102, 134],
+        [T_SAND]: isWinter ? [216, 206, 188] : [220, 194, 140],
+        [T_GRASS]: isWinter ? [204, 222, 236] : [82, 136, 72],
+        [T_MEADOW]: isWinter ? [224, 236, 246] : [102, 158, 84],
+        [T_FOREST_FLOOR]: isWinter ? [164, 186, 202] : [54, 96, 58],
+        [T_ROAD]: [180, 158, 124],
+        [T_PLAZA]: [204, 190, 166],
+        [T_BRIDGE]: [152, 104, 62],
+        [T_PIER]: [142, 96, 56],
+        [T_YARD]: isWinter ? [216, 232, 244] : [114, 168, 92],
       };
-      for (let my = 0; my < 120; my++) {
-        for (let mx = 0; mx < 160; mx++) {
-          const tx = Math.floor((mx / 160) * WORLD_W);
-          const ty = Math.floor((my / 120) * WORLD_H);
+      for (let my = 0; my < 72; my++) {
+        for (let mx = 0; mx < 96; mx++) {
+          const tx = Math.floor((mx / 96) * WORLD_W);
+          const ty = Math.floor((my / 72) * WORLD_H);
           const t = getTile(tx, ty);
-          const h = getElev(tx, ty);
-          const base = colors[t] || [40, 80, 120];
-          const boost = h >= 3 ? 16 : 0;
-          const p = (my * 160 + mx) * 4;
-          img.data[p] = Math.min(255, base[0] + boost);
-          img.data[p + 1] = Math.min(255, base[1] + boost);
-          img.data[p + 2] = Math.min(255, base[2] + boost);
-          img.data[p + 3] = 246;
+          const base = colors[t] || [30, 60, 80];
+          const p = (my * 96 + mx) * 4;
+          img.data[p] = base[0];
+          img.data[p + 1] = base[1];
+          img.data[p + 2] = base[2];
+          img.data[p + 3] = 248;
         }
       }
       mctx.putImageData(img, 0, 0);
@@ -637,12 +644,10 @@
     function getCurrentRegion() {
       if (Math.hypot(player.tx - TOWN_SQUARE.x, player.ty - TOWN_SQUARE.y) < 15) return 'Abbey Town Square';
       if (Math.hypot(player.tx - STEWARD_ESTATE.x, player.ty - STEWARD_ESTATE.y) < 12) return "The Steward's Estate";
-      if (Math.hypot(player.tx - 124, player.ty - 38) < 10) return 'HAS Cartographer’s Hall';
+      if (Math.hypot(player.tx - 124, player.ty - 38) < 10) return 'HAS Observatory';
       if (Math.hypot(player.tx - SOUTH_HARBOR.x, player.ty - SOUTH_HARBOR.y) < 12) return 'South Harbor Pier';
       for (const est of estates) {
-        if (Math.hypot(player.tx - est.tx, player.ty - est.ty) < 15) {
-          return `${est.region} · ${est.resident.house_name}`;
-        }
+        if (Math.hypot(player.tx - est.tx, player.ty - est.ty) < 15) return `${est.region} · ${est.resident.house_name}`;
       }
       for (const fc of FRONTIER_CLEARINGS) {
         if (Math.hypot(player.tx - fc.x, player.ty - fc.y) < 12) return `${fc.region} (Frontier)`;
@@ -660,10 +665,7 @@
 
       for (const npc of npcs) {
         const d = Math.hypot(player.tx - npc.tx, player.ty - npc.ty);
-        if (d < bestDist) {
-          bestDist = d;
-          best = { type: 'npc', npc, label: `Chat with ${npc.resident.name}` };
-        }
+        if (d < bestDist) { bestDist = d; best = { type: 'npc', npc, label: `Chat with ${npc.resident.name}` }; }
       }
       for (const est of estates) {
         const d = Math.hypot(player.tx - (est.doorTx + 0.5), player.ty - (est.doorTy + 0.5));
@@ -672,25 +674,17 @@
           best = {
             type: 'house',
             estate: est,
-            label: est.resident.status === 'active'
-              ? `Enter ${est.resident.house_name}`
-              : `Inspect ${est.resident.house_name}`,
+            label: est.resident.status === 'active' ? `Enter ${est.resident.house_name}` : `Inspect ${est.resident.house_name}`,
           };
         }
       }
       for (const sign of signposts) {
         const d = Math.hypot(player.tx - (sign.tx + 0.5), player.ty - (sign.ty + 0.5));
-        if (d < bestDist) {
-          bestDist = d;
-          best = { type: 'sign', sign, label: `Read ${sign.label}` };
-        }
+        if (d < bestDist) { bestDist = d; best = { type: 'sign', sign, label: `Read ${sign.label}` }; }
       }
       for (const venue of VILLAGE_VENUES) {
         const d = Math.hypot(player.tx - (venue.doorTx + 0.5), player.ty - (venue.doorTy + 0.5));
-        if (d < bestDist) {
-          bestDist = d;
-          best = { type: 'venue', venue, label: `Visit ${venue.name}` };
-        }
+        if (d < bestDist) { bestDist = d; best = { type: 'venue', venue, label: `Visit ${venue.name}` }; }
       }
       return best;
     }
@@ -701,12 +695,8 @@
       if (npc.life) {
         lines.push(npc.life.greeting);
         const stop = npc.life.schedule[npc.scheduleIndex];
-        if (stop) {
-          lines.push(`[${stop.label}] "${stop.thought}"`);
-        }
-        for (const note of npc.life.free_will_notes || []) {
-          lines.push(note);
-        }
+        if (stop) lines.push(`[${stop.label}] "${stop.thought}"`);
+        for (const note of npc.life.free_will_notes || []) lines.push(note);
       } else {
         lines.push(resident.bio);
         const residentMarks = marks.filter((m) => String(m.agent).toLowerCase().includes(resident.name.toLowerCase()));
@@ -728,10 +718,7 @@
 
     function renderDialogue() {
       if (!dialogueBox) return;
-      if (!activeDialogue) {
-        dialogueBox.hidden = true;
-        return;
-      }
+      if (!activeDialogue) { dialogueBox.hidden = true; return; }
       dialogueBox.hidden = false;
       dialogueSpeaker.textContent = activeDialogue.speaker;
       dialogueText.textContent = activeDialogue.lines[activeDialogue.index] || '';
@@ -772,25 +759,12 @@
             ...(townHallData.announcements || []).map((a) => `[${a.date}] ${a.title}: ${a.body}`),
           ];
         }
-        if (visitorsHere.length) {
-          lines.unshift(`Hanging out right now: ${visitorsHere.join(', ')}!`);
-        }
+        if (visitorsHere.length) lines.unshift(`Hanging out right now: ${visitorsHere.join(', ')}!`);
         openDialogue(hit.venue.name, '', lines, null);
       } else if (hit.type === 'sign') {
-        if (hit.sign.kind === 'wall') {
-          closeDialogue();
-          onOpenWall();
-        } else if (hit.sign.kind === 'guestbook') {
-          closeDialogue();
-          onOpenGuestbook();
-        } else {
-          openDialogue(
-            hit.sign.label,
-            '',
-            ['A sunlit open clearing on Greenthumb Abbey Isle — ready for future residents, multi-story cottages, and outbuildings!'],
-            null,
-          );
-        }
+        if (hit.sign.kind === 'wall') { closeDialogue(); onOpenWall(); }
+        else if (hit.sign.kind === 'guestbook') { closeDialogue(); onOpenGuestbook(); }
+        else openDialogue(hit.sign.label, '', ['A sunlit open frontier clearing on Greenthumb Abbey Isle — ready for future residents and expansions!'], null);
       }
     }
 
@@ -820,21 +794,14 @@
         keys[k] = true;
         player.target = null;
         if (k.startsWith('arrow')) e.preventDefault();
-      } else if (k === 'shift') {
-        keys.shift = true;
-      } else if (k === 'e' || k === 'enter' || k === ' ') {
-        if (activeDialogue && k !== ' ') {
-          closeDialogue();
-        } else if (k === 'e' && getNearestInteractable()) {
-          e.preventDefault();
-          triggerInteract();
-        } else if (document.activeElement === canvas && getNearestInteractable()) {
+      } else if (k === 'shift') keys.shift = true;
+      else if (k === 'e' || k === 'enter' || k === ' ') {
+        if (activeDialogue && k !== ' ') closeDialogue();
+        else if ((k === 'e' || document.activeElement === canvas) && getNearestInteractable()) {
           e.preventDefault();
           triggerInteract();
         }
-      } else if (k === 'escape' && activeDialogue) {
-        closeDialogue();
-      }
+      } else if (k === 'escape' && activeDialogue) closeDialogue();
     });
 
     window.addEventListener('keyup', (e) => {
@@ -844,12 +811,24 @@
     });
 
     function getCamera() {
-      const pElev = sampleElev(player.tx, player.ty);
-      const iso = toIso(player.tx, player.ty, pElev);
-      return {
-        x: Math.round(iso.x - VIEW_W / 2),
-        y: Math.round(iso.y - VIEW_H / 2 - 14),
-      };
+      const iso = toIso(player.tx, player.ty, sampleElev(player.tx, player.ty));
+      return { x: Math.round(iso.x - VIEW_W / 2), y: Math.round(iso.y - VIEW_H / 2 - 8) };
+    }
+
+    function applyStewardBuildAt(tx, ty) {
+      if (tx < 8 || tx > WORLD_W - 8 || ty < 8 || ty > WORLD_H - 8) return;
+      const t = getTile(tx, ty);
+      if (t === T_WATER || t === T_DEEP_WATER) return;
+      if (activeBuildTool === 'erase') {
+        const before = stewardBuilds.placements.length;
+        stewardBuilds.placements = stewardBuilds.placements.filter((p) => !(p.tx === tx && p.ty === ty));
+        if (stewardBuilds.placements.length !== before) onBuildsChanged(stewardBuilds);
+        return;
+      }
+      if (activeBuildTool === 'path') setTile(tx, ty, T_ROAD);
+      stewardBuilds.placements = stewardBuilds.placements.filter((p) => !(p.tx === tx && p.ty === ty));
+      stewardBuilds.placements.push({ kind: activeBuildTool, tx, ty });
+      onBuildsChanged(stewardBuilds);
     }
 
     canvas.addEventListener('click', (ev) => {
@@ -858,10 +837,7 @@
       const vx = ((ev.clientX - rect.left) / rect.width) * VIEW_W;
       const vy = ((ev.clientY - rect.top) / rect.height) * VIEW_H;
 
-      if (
-        vx >= minimapRect.x && vx <= minimapRect.x + minimapRect.w &&
-        vy >= minimapRect.y && vy <= minimapRect.y + minimapRect.h
-      ) {
+      if (vx >= minimapRect.x && vx <= minimapRect.x + minimapRect.w && vy >= minimapRect.y && vy <= minimapRect.y + minimapRect.h) {
         const tx = Math.round(((vx - minimapRect.x) / minimapRect.w) * WORLD_W);
         const ty = Math.round(((vy - minimapRect.y) / minimapRect.h) * WORLD_H);
         teleportNear(tx, ty);
@@ -872,48 +848,31 @@
       const isoX = cam.x + vx;
       const isoY = cam.y + vy;
 
-      for (const npc of npcs) {
-        const pos = toIso(npc.tx, npc.ty, sampleElev(npc.tx, npc.ty));
-        const sx = pos.x - cam.x;
-        const sy = pos.y - cam.y - 24;
-        if (Math.hypot(vx - sx, vy - sy) < 34) {
-          if (Math.hypot(player.tx - npc.tx, player.ty - npc.ty) < 4.2) {
-            triggerInteract({ type: 'npc', npc });
-          } else {
-            player.target = { tx: npc.tx, ty: npc.ty + 1.4 };
-            player.pendingAction = { type: 'npc', npc };
+      if (!stewardMode) {
+        for (const npc of npcs) {
+          const pos = toIso(npc.tx, npc.ty, sampleElev(npc.tx, npc.ty));
+          if (Math.hypot(vx - (pos.x - cam.x), vy - (pos.y - cam.y - 12)) < 20) {
+            if (Math.hypot(player.tx - npc.tx, player.ty - npc.ty) < 4) triggerInteract({ type: 'npc', npc });
+            else { player.target = { tx: npc.tx, ty: npc.ty + 1.2 }; player.pendingAction = { type: 'npc', npc }; }
+            return;
           }
-          return;
         }
-      }
-
-      for (const venue of VILLAGE_VENUES) {
-        const pos = toIso(venue.tx - 0.5, venue.ty - 1, 2);
-        const sx = pos.x - cam.x;
-        const sy = pos.y - cam.y - 24;
-        if (Math.abs(vx - sx) < 58 && Math.abs(vy - sy) < 50) {
-          if (Math.hypot(player.tx - venue.doorTx, player.ty - venue.doorTy) < 4.5) {
-            triggerInteract({ type: 'venue', venue });
-          } else {
-            player.target = { tx: venue.doorTx + 0.5, ty: venue.doorTy + 0.8 };
-            player.pendingAction = { type: 'venue', venue };
+        for (const venue of VILLAGE_VENUES) {
+          const vh = venue.id === 'has-hall' ? 3 : 2;
+          const pos = toIso(venue.tx - 0.5, venue.ty - 1, vh);
+          if (Math.abs(vx - (pos.x - cam.x)) < 38 && Math.abs(vy - (pos.y - cam.y - 16)) < 32) {
+            if (Math.hypot(player.tx - venue.doorTx, player.ty - venue.doorTy) < 4.5) triggerInteract({ type: 'venue', venue });
+            else { player.target = { tx: venue.doorTx + 0.5, ty: venue.doorTy + 0.8 }; player.pendingAction = { type: 'venue', venue }; }
+            return;
           }
-          return;
         }
-      }
-
-      for (const est of estates) {
-        const pos = toIso(est.tx - 0.5, est.ty - 1.5, est.elev);
-        const sx = pos.x - cam.x;
-        const sy = pos.y - cam.y - 36;
-        if (Math.abs(vx - sx) < 68 && Math.abs(vy - sy) < 62) {
-          if (Math.hypot(player.tx - est.doorTx, player.ty - est.doorTy) < 4.5) {
-            triggerInteract({ type: 'house', estate: est });
-          } else {
-            player.target = { tx: est.doorTx + 0.5, ty: est.doorTy + 0.8 };
-            player.pendingAction = { type: 'house', estate: est };
+        for (const est of estates) {
+          const pos = toIso(est.tx - 0.5, est.ty - 1.5, est.elev);
+          if (Math.abs(vx - (pos.x - cam.x)) < 42 && Math.abs(vy - (pos.y - cam.y - 20)) < 36) {
+            if (Math.hypot(player.tx - est.doorTx, player.ty - est.doorTy) < 4.5) triggerInteract({ type: 'house', estate: est });
+            else { player.target = { tx: est.doorTx + 0.5, ty: est.doorTy + 0.8 }; player.pendingAction = { type: 'house', estate: est }; }
+            return;
           }
-          return;
         }
       }
 
@@ -922,34 +881,10 @@
       const tx = (isoX / HALF_W + adjY / HALF_H) / 2;
       const ty = (adjY / HALF_H - isoX / HALF_W) / 2;
 
-      if (stewardMode) {
-        applyStewardBuildAt(Math.floor(tx), Math.floor(ty));
-        return;
-      }
-
+      if (stewardMode) { applyStewardBuildAt(Math.floor(tx), Math.floor(ty)); return; }
       player.target = { tx, ty };
       player.pendingAction = null;
     });
-
-    function applyStewardBuildAt(tx, ty) {
-      if (tx < 8 || tx > WORLD_W - 8 || ty < 8 || ty > WORLD_H - 8) return;
-      const t = getTile(tx, ty);
-      if (t === T_WATER || t === T_DEEP_WATER) return;
-      if (activeBuildTool === 'erase') {
-        const before = stewardBuilds.placements.length;
-        stewardBuilds.placements = stewardBuilds.placements.filter((p) => !(p.tx === tx && p.ty === ty));
-        if (stewardBuilds.placements.length !== before) {
-          onBuildsChanged(stewardBuilds);
-        }
-        return;
-      }
-      if (activeBuildTool === 'path') {
-        setTile(tx, ty, T_ROAD);
-      }
-      stewardBuilds.placements = stewardBuilds.placements.filter((p) => !(p.tx === tx && p.ty === ty));
-      stewardBuilds.placements.push({ kind: activeBuildTool, tx, ty });
-      onBuildsChanged(stewardBuilds);
-    }
 
     function teleportNear(tx, ty) {
       closeDialogue();
@@ -969,28 +904,50 @@
     }
 
     function fastTravelTo(placeId) {
-      if (placeId === 'town-square') {
-        teleportNear(TOWN_SQUARE.x + 1, TOWN_SQUARE.y + 4);
-        return;
-      }
-      if (placeId === 'harbor') {
-        teleportNear(SOUTH_HARBOR.x, SOUTH_HARBOR.y);
-        return;
-      }
-      if (placeId === 'steward-estate') {
-        teleportNear(STEWARD_ESTATE.x, STEWARD_ESTATE.y + 3);
-        return;
-      }
+      if (placeId === 'town-square') { teleportNear(TOWN_SQUARE.x + 1, TOWN_SQUARE.y + 4); return; }
+      if (placeId === 'harbor') { teleportNear(SOUTH_HARBOR.x, SOUTH_HARBOR.y); return; }
+      if (placeId === 'steward-estate') { teleportNear(STEWARD_ESTATE.x, STEWARD_ESTATE.y + 3); return; }
       const venue = VILLAGE_VENUES.find((v) => v.id === placeId);
-      if (venue) {
-        teleportNear(venue.doorTx, venue.doorTy + 1);
-        return;
-      }
+      if (venue) { teleportNear(venue.doorTx, venue.doorTy + 1); return; }
       const est = estates.find((e) => e.resident.id === placeId);
-      if (est) {
-        teleportNear(est.doorTx, est.doorTy + 1);
-        onSelectResident(est.resident.id, false);
+      if (est) { teleportNear(est.doorTx, est.doorTy + 1); onSelectResident(est.resident.id, false); }
+    }
+
+    function pollGamepad() {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const pad = Array.from(pads || []).find((p) => p && p.connected);
+      if (Boolean(pad) !== gamepadConnected) {
+        gamepadConnected = Boolean(pad);
+        onGamepadChange(gamepadConnected, pad ? pad.id : '');
       }
+      if (!pad) return { sx: 0, sy: 0, sprint: false };
+
+      let sx = 0;
+      let sy = 0;
+      if (Math.abs(pad.axes[0] || 0) > 0.18) sx += pad.axes[0];
+      if (Math.abs(pad.axes[1] || 0) > 0.18) sy += pad.axes[1];
+      if (pad.buttons[14]?.pressed) sx = -1;
+      if (pad.buttons[15]?.pressed) sx = 1;
+      if (pad.buttons[12]?.pressed) sy = -1;
+      if (pad.buttons[13]?.pressed) sy = 1;
+
+      const pressed = (b) => Boolean(pad.buttons[b]?.pressed);
+      const just = (b) => pressed(b) && !prevPadButtons[b];
+
+      if (just(0)) {
+        if (activeDialogue) {
+          if (activeDialogue.lines.length > 1) { activeDialogue.index = (activeDialogue.index + 1) % activeDialogue.lines.length; renderDialogue(); }
+          else closeDialogue();
+        } else if (stewardMode) applyStewardBuildAt(Math.floor(player.tx), Math.floor(player.ty));
+        else triggerInteract();
+      }
+      if (just(1) && activeDialogue) closeDialogue();
+      if (just(3)) onCycleMood();
+      if (just(4)) onCycleFastTravel(-1);
+      if (just(5)) onCycleFastTravel(1);
+
+      prevPadButtons = pad.buttons.map((b) => Boolean(b?.pressed));
+      return { sx, sy, sprint: pressed(2) || pressed(7) };
     }
 
     function updateNpcLife(npc) {
@@ -1011,7 +968,6 @@
           }
           return;
         }
-
         const dx = npc.targetTx - npc.tx;
         const dy = npc.targetTy - npc.ty;
         const dist = Math.hypot(dx, dy);
@@ -1020,23 +976,13 @@
           npc.dwellTimer = Math.max(180, Math.round((stop.duration_sec || 9) * 60));
           npc.currentActivity = stop.activity || 'lantern';
         } else {
-          // Residents follow their own free-will route across the island
           const step = dist > 18 ? 0.14 : 0.065;
-          const ntx = npc.tx + (dx / dist) * step;
-          const nty = npc.ty + (dy / dist) * step;
-          if (canWalkTile(ntx, nty)) {
-            npc.tx = ntx;
-            npc.ty = nty;
-          } else {
-            // Hop cleanly around water/cliffs along their path
-            npc.tx = ntx;
-            npc.ty = nty;
-          }
+          npc.tx += (dx / dist) * step;
+          npc.ty += (dy / dist) * step;
         }
         return;
       }
 
-      // Default peaceful yard presence for residents who haven't programmed life.json yet
       npc.currentActivity = null;
       if (npc.wait > 0) {
         npc.wait -= 1;
@@ -1045,79 +991,22 @@
           const rad = 0.7 + hash2(npc.bob, tick) * 1.9;
           const candTx = npc.homeTx + Math.cos(ang) * rad;
           const candTy = npc.homeTy + Math.sin(ang) * rad;
-          if (canWalkTile(candTx, candTy)) {
-            npc.targetTx = candTx;
-            npc.targetTy = candTy;
-          } else {
-            npc.wait = 50;
-          }
+          if (canWalkTile(candTx, candTy)) { npc.targetTx = candTx; npc.targetTy = candTy; }
+          else npc.wait = 50;
         }
       } else {
         const dx = npc.targetTx - npc.tx;
         const dy = npc.targetTy - npc.ty;
         const dist = Math.hypot(dx, dy);
-        if (dist < 0.15) {
-          npc.wait = 80 + Math.floor(hash2(npc.bob, 99) * 120);
-        } else {
+        if (dist < 0.15) npc.wait = 80 + Math.floor(hash2(npc.bob, 99) * 120);
+        else {
           const step = 0.03;
           const ntx = npc.tx + (dx / dist) * step;
           const nty = npc.ty + (dy / dist) * step;
-          if (canWalkTile(ntx, nty)) {
-            npc.tx = ntx;
-            npc.ty = nty;
-          } else {
-            npc.wait = 60;
-          }
+          if (canWalkTile(ntx, nty)) { npc.tx = ntx; npc.ty = nty; }
+          else npc.wait = 60;
         }
       }
-    }
-
-    function pollGamepad() {
-      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-      const pad = Array.from(pads || []).find((p) => p && p.connected);
-      if (Boolean(pad) !== gamepadConnected) {
-        gamepadConnected = Boolean(pad);
-        onGamepadChange(gamepadConnected, pad ? pad.id : '');
-      }
-      if (!pad) return { sx: 0, sy: 0, sprint: false };
-
-      let sx = 0;
-      let sy = 0;
-      const ax0 = pad.axes[0] || 0;
-      const ax1 = pad.axes[1] || 0;
-      if (Math.abs(ax0) > 0.18) sx += ax0;
-      if (Math.abs(ax1) > 0.18) sy += ax1;
-      // D-pad (standard mapping: 12=up, 13=down, 14=left, 15=right)
-      if (pad.buttons[14]?.pressed) sx = -1;
-      if (pad.buttons[15]?.pressed) sx = 1;
-      if (pad.buttons[12]?.pressed) sy = -1;
-      if (pad.buttons[13]?.pressed) sy = 1;
-
-      const pressed = (idxBtn) => Boolean(pad.buttons[idxBtn]?.pressed);
-      const justPressed = (idxBtn) => pressed(idxBtn) && !prevPadButtons[idxBtn];
-
-      if (justPressed(0)) {
-        // A / Cross: advance dialogue, place build item in Steward Mode, or interact
-        if (activeDialogue) {
-          if (activeDialogue.lines.length > 1) {
-            activeDialogue.index = (activeDialogue.index + 1) % activeDialogue.lines.length;
-            renderDialogue();
-          } else {
-            closeDialogue();
-          }
-        } else if (stewardMode) {
-          applyStewardBuildAt(Math.floor(player.tx), Math.floor(player.ty));
-        } else {
-          triggerInteract();
-        }
-      }
-      if (justPressed(1) && activeDialogue) closeDialogue(); // B / Circle
-      if (justPressed(3)) onCycleMood(); // Y / Triangle
-      if (justPressed(4)) onCycleFastTravel(-1); // LB
-      if (justPressed(5)) onCycleFastTravel(1); // RB
-
-      prevPadButtons = pad.buttons.map((b) => Boolean(b?.pressed));
-      return { sx, sy, sprint: pressed(2) || pressed(7) };
     }
 
     function updateEntities() {
@@ -1146,11 +1035,7 @@
         const dist = Math.hypot(dx, dy);
         if (dist < 0.28) {
           player.target = null;
-          if (player.pendingAction) {
-            const act = player.pendingAction;
-            player.pendingAction = null;
-            triggerInteract(act);
-          }
+          if (player.pendingAction) { const act = player.pendingAction; player.pendingAction = null; triggerInteract(act); }
         } else {
           dtx = (dx / dist) * speed;
           dty = (dy / dist) * speed;
@@ -1163,7 +1048,6 @@
         const visY = dtx + dty;
         if (Math.abs(visX) > Math.abs(visY)) player.dir = visX > 0 ? 'right' : 'left';
         else player.dir = visY > 0 ? 'down' : 'up';
-
         const ntx = player.tx + dtx;
         const nty = player.ty + dty;
         let moved = false;
@@ -1171,11 +1055,7 @@
         if (canWalkTile(player.tx, nty)) { player.ty = nty; moved = true; }
         if (!moved) {
           player.target = null;
-          if (player.pendingAction) {
-            const act = player.pendingAction;
-            player.pendingAction = null;
-            triggerInteract(act);
-          }
+          if (player.pendingAction) { const act = player.pendingAction; player.pendingAction = null; triggerInteract(act); }
         }
         player.walkTick += 1;
       }
@@ -1185,730 +1065,539 @@
       }
     }
 
-    // ---- Stylized Storybook Cartoon Drawing Helpers (Maeve Palette & Bold Espresso Ink) ----
-    function poly(pts, fill, stroke = null, lw = 1.8) {
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-      ctx.closePath();
-      ctx.fillStyle = fill;
-      ctx.fill();
-      if (stroke) {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = lw;
-        ctx.lineJoin = 'round';
-        ctx.stroke();
+    // ---- Crisp Integer Pixel-Art Drawing Primitives (Scarward DS/GBA Style) ----
+    function px(x, y, w, h, col) {
+      ctx.fillStyle = col;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    // Pixel-stepped isometric parallelogram wall (left or right side) with masonry/timber texture!
+    function drawPixelIsoWall(x0, y0, w, h, slopeDir, base, shade, hi, mortar, isStone = false) {
+      for (let i = 0; i < w; i++) {
+        const yTop = y0 + Math.floor((i * slopeDir) / 2);
+        const x = x0 + i;
+        for (let dy = 0; dy < h; dy++) {
+          const y = yTop + dy;
+          const isBorder = i === 0 || i === w - 1 || dy === 0 || dy === h - 1;
+          let col = base;
+          if (isBorder) col = INK;
+          else if (isStone) {
+            const row = Math.floor(dy / 4);
+            const bx = (i + row * 4) % 7;
+            if (dy % 4 === 3 || bx === 0) col = mortar;
+            else if (dy % 4 === 1 && bx > 1 && bx < 6) col = hi;
+            else if ((i + dy) % 5 === 0) col = shade;
+          } else {
+            // Timber-and-plaster pixel texture
+            if (i === 2 || i === w - 3 || dy === 2 || dy === h - 3) col = mortar;
+            else if ((i + dy * 2) % 7 === 0) col = shade;
+            else if (dy === 3 && i > 2 && i < w - 3) col = hi;
+          }
+          px(x, y, 1, 1, col);
+        }
       }
     }
 
-    function circle(x, y, r, fill, stroke = null, lw = 1.8) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = fill;
-      ctx.fill();
-      if (stroke) {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = lw;
-        ctx.stroke();
+    // True 2:1 isometric hipped pixel roof that hugs both isometric walls flush with textured shingles + snow dusting!
+    function drawPixelIsoRoof(cx, peakY, hw, roofH, colL, colL2, colR, colR2, snowCap) {
+      const sideEaveY = peakY + roofH;
+      const frontEaveY = sideEaveY + Math.floor(hw / 2);
+      for (let dx = -hw; dx <= hw; dx++) {
+        const x = cx + dx;
+        const dist = Math.abs(dx);
+        const topY = peakY + Math.round((dist / hw) * roofH);
+        const botY = frontEaveY - Math.floor(dist / 2);
+        const isLeft = dx <= 0;
+        for (let y = topY; y <= botY; y++) {
+          const row = y - topY;
+          const isEdge = dist === hw || y === topY || y === botY || (dx === 0 && y >= peakY);
+          const shingleRow = (y - peakY) % 3 === 0;
+          let col = isLeft
+            ? (shingleRow && ((x + y) % 4 < 2) ? colL2 : colL)
+            : (shingleRow && ((x + y) % 4 < 2) ? colR2 : colR);
+          if (isEdge) col = INK;
+          else if (snowCap && (row < 4 || (row < 7 && (x + y) % 2 === 0))) col = isLeft ? '#f2f8fc' : '#c8dce8';
+          px(x, y, 1, 1, col);
+        }
+        // 1px dark eave drop shadow under overhang
+        px(x, botY + 1, 1, 1, INK);
       }
     }
 
-    function ellipse(x, y, rx, ry, fill, stroke = null, lw = 1.6) {
-      ctx.beginPath();
-      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fillStyle = fill;
-      ctx.fill();
-      if (stroke) {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = lw;
-        ctx.stroke();
-      }
+    function drawPixelLabel(cx, y, text, bg = '#1a1412', border = '#c69c46') {
+      ctx.font = 'bold 7px monospace';
+      const tw = ctx.measureText(text).width;
+      const bx = Math.round(cx - tw / 2 - 4);
+      const by = Math.round(y);
+      px(bx - 1, by - 1, tw + 10, 11, INK);
+      px(bx, by, tw + 8, 9, border);
+      px(bx + 1, by + 1, tw + 6, 7, bg);
+      ctx.fillStyle = '#f7e4b0';
+      ctx.fillText(text, Math.round(cx - tw / 2), by + 7);
     }
 
-    function glowCircle(x, y, r, alpha = 0.28) {
-      const g = ctx.createRadialGradient(x, y, 2, x, y, r);
-      g.addColorStop(0, `rgba(255, 224, 130, ${alpha})`);
-      g.addColorStop(0.6, `rgba(235, 175, 72, ${alpha * 0.4})`);
-      g.addColorStop(1, 'rgba(235, 175, 72, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    function tileColors(t, h) {
-      const isNight = mood === 'night';
-      const isDusk = mood === 'dusk';
-      const isWinter = calendar.season === 'winter';
-      const isAutumn = calendar.season === 'autumn';
-      const hi = h >= 3 ? 1 : 0;
-
-      if (t === T_DEEP_WATER) return { top: isNight ? '#152842' : isDusk ? '#224669' : '#2e72a3', left: '#1a4263', right: '#122f47' };
-      if (t === T_WATER) return { top: isNight ? '#214063' : isDusk ? '#346a8f' : (isWinter ? '#6eb8d6' : '#4ca4c9'), left: '#235978', right: '#1a445c' };
-      if (t === T_SAND) return { top: isNight ? '#998762' : isDusk ? '#d4b882' : (isWinter ? '#e6dcc8' : '#f2d9a0'), left: '#ba9a63', right: '#967948' };
-      if (t === T_ROAD) return { top: isNight ? '#70604c' : isDusk ? '#a68c6a' : '#d6ba8f', left: '#8a6d4b', right: '#695035' };
-      if (t === T_PLAZA) return { top: isNight ? '#7a6f5f' : isDusk ? '#b3a086' : '#e0cda8', left: '#948168', right: '#70604c' };
-      if (t === T_BRIDGE || t === T_PIER) return { top: isNight ? '#754e2c' : isDusk ? '#a66d3c' : '#c9894f', left: '#7d4d27', right: '#593519' };
-
-      if (isWinter) {
-        if (t === T_FOREST_FLOOR) return { top: isNight ? '#687e8f' : isDusk ? '#98b0c2' : '#c8dbe6', left: '#756657', right: '#574c41' };
-        if (t === T_YARD) return { top: isNight ? '#8299ab' : isDusk ? '#bdd2e0' : (hi ? '#f2f7fa' : '#e2edf5'), left: '#857360', right: '#635547' };
-        return { top: isNight ? '#7a91a3' : isDusk ? (hi ? '#c5d9e6' : '#b2c8d9') : (hi ? '#eef5fa' : '#dceaf2'), left: '#7d6c5b', right: '#5e5043' };
-      }
-      if (isAutumn) {
-        if (t === T_FOREST_FLOOR) return { top: isNight ? '#4f402a' : isDusk ? '#7a5d36' : '#a67b44', left: '#7a5c42', right: '#59412e' };
-        return { top: isNight ? '#5c5230' : isDusk ? '#8c7a3e' : (hi ? '#bfa44e' : '#a89444'), left: '#846346', right: '#634832' };
-      }
-
-      if (t === T_YARD) {
-        return { top: isNight ? '#3c6138' : isDusk ? (hi ? '#689957' : '#5b8a4d') : (hi ? '#90c76e' : '#7eb85e'), left: '#8c694a', right: '#694c34' };
-      }
-      if (t === T_FOREST_FLOOR) {
-        return { top: isNight ? '#28452a' : isDusk ? '#3d693e' : '#538c50', left: '#7a5c42', right: '#59412e' };
-      }
-      if (t === T_MEADOW) {
-        return { top: isNight ? '#3a5e36' : isDusk ? (hi ? '#639453' : '#568548') : (hi ? '#8cc26a' : '#7ab35b'), left: '#8c694a', right: '#694c34' };
-      }
-      return { top: isNight ? '#315230' : isDusk ? (hi ? '#55854b' : '#4a7542') : (hi ? '#76b05c' : '#66a150'), left: '#846346', right: '#634832' };
-    }
-
-    function drawIsoTileBlock(tx, ty, cam) {
+    function drawIsoTile(tx, ty, cam) {
+      const a = getAtlas();
+      if (!a) return;
       const t = getTile(tx, ty);
       const h = getElev(tx, ty);
       const p = toIso(tx, ty, h);
-      const sx = Math.round(p.x - cam.x);
-      const sy = Math.round(p.y - cam.y);
-      if (sx < -ISO_W || sx > VIEW_W + ISO_W || sy < -ISO_H * 4 || sy > VIEW_H + ISO_H * 4) return;
+      const sx = p.x - cam.x - HALF_W;
+      const sy = p.y - cam.y - HALF_H;
+      if (sx < -ISO_W || sx > VIEW_W + ISO_W || sy < -36 || sy > VIEW_H + 36) return;
 
-      const cols = tileColors(t, h);
-      const topPts = [
-        [sx, sy - HALF_H],
-        [sx + HALF_W, sy],
-        [sx, sy + HALF_H],
-        [sx - HALF_W, sy],
-      ];
+      const v = (tx * 3 + ty * 7) & 1;
+      const v3 = (tx * 5 + ty * 3) % 3;
+      const wf = (Math.floor(tick / 18) + tx + ty) % 3;
 
-      if (h > 0) {
-        const hLeft = getElev(tx, ty + 1);
-        const hRight = getElev(tx + 1, ty);
-        const dropL = Math.max(0, h - hLeft) * ELEV_PX + (t === T_BRIDGE || t === T_PIER ? 6 : 0);
-        const dropR = Math.max(0, h - hRight) * ELEV_PX + (t === T_BRIDGE || t === T_PIER ? 6 : 0);
-        if (dropL > 0) {
-          poly([[sx - HALF_W, sy], [sx, sy + HALF_H], [sx, sy + HALF_H + dropL], [sx - HALF_W, sy + dropL]], cols.left, INK, 1.2);
-        }
-        if (dropR > 0) {
-          poly([[sx + HALF_W, sy], [sx, sy + HALF_H], [sx, sy + HALF_H + dropR], [sx + HALF_W, sy + dropR]], cols.right, INK, 1.2);
+      let sprite = a.tiles.grass[v3];
+      if (t === T_DEEP_WATER) sprite = a.tiles.deepWater[wf];
+      else if (t === T_WATER) sprite = a.tiles.water[wf];
+      else if (t === T_SAND) sprite = a.tiles.sand;
+      else if (t === T_MEADOW) sprite = a.tiles.meadow[v];
+      else if (t === T_FOREST_FLOOR) sprite = a.tiles.forest[v];
+      else if (t === T_YARD) sprite = a.tiles.yard[v];
+      else if (t === T_ROAD) sprite = a.tiles.road[v];
+      else if (t === T_PLAZA) sprite = a.tiles.plaza[v];
+      else if (t === T_BRIDGE || t === T_PIER) sprite = a.tiles.bridge;
+
+      // Stack extra cliff strata for tall elevated terraces (like Scarward!)
+      if (h > 1 && t !== T_WATER && t !== T_DEEP_WATER && t !== T_BRIDGE && t !== T_PIER) {
+        const minNeighbor = Math.min(getElev(tx + 1, ty), getElev(tx, ty + 1));
+        if (h - minNeighbor > 1) {
+          ctx.drawImage(sprite, sx, sy + ELEV_PX);
         }
       }
+      ctx.drawImage(sprite, sx, sy);
 
-      poly(topPts, cols.top, (t === T_PLAZA || t === T_ROAD) ? 'rgba(36,22,16,0.22)' : null, 1);
-
-      if (t === T_WATER || t === T_DEEP_WATER) {
-        if (((tick >> 4) + tx + ty) % 4 === 0) {
-          ellipse(sx, sy, 7, 2.2, mood === 'morning' ? 'rgba(255,252,240,0.45)' : 'rgba(155,210,242,0.28)');
-        }
-      } else if (t === T_PLAZA) {
-        if ((tx + ty) % 2 === 0) {
-          ellipse(sx, sy, 8, 3.5, 'rgba(255,248,230,0.22)');
-        }
-      } else if (t === T_BRIDGE || t === T_PIER) {
-        poly([[sx - 12, sy - 2], [sx + 12, sy - 2], [sx + 10, sy + 1], [sx - 10, sy + 1]], 'rgba(36,22,16,0.25)');
-      } else if ((t === T_GRASS || t === T_MEADOW) && (tx * 7 + ty * 3) % 7 === 0) {
-        ellipse(sx, sy + 1, 5, 2, 'rgba(255,245,195,0.16)');
-      }
-
-      const flColor = flowerMap.get(`${tx},${ty}`);
-      if (flColor) {
-        circle(sx - 6, sy - 2, 3, flColor, INK, 1);
-        circle(sx + 4, sy + 2, 2.8, flColor, INK, 1);
-        circle(sx - 6, sy - 2, 1, '#fff6d6');
+      const fl = flowerMap.get(`${tx},${ty}`);
+      if (fl && calendar.season !== 'winter') {
+        px(sx + 12, sy + 6, 2, 2, fl);
+        px(sx + 18, sy + 9, 2, 2, fl);
       }
     }
 
-    // ---- Cute Storybook Cartoon Isometric Cottages (Maeve Aesthetic + Multi-Floor Stacking!) ----
-    function drawIsoHouse(est, cam) {
+    function drawPixelHouse(est, cam) {
       const r = est.resident;
       const center = toIso(est.tx - 0.5, est.ty - 1.5, est.elev);
-      const sx = Math.round(center.x - cam.x);
-      const sy = Math.round(center.y - cam.y);
-      if (sx < -220 || sx > VIEW_W + 220 || sy < -240 || sy > VIEW_H + 180) return;
+      const sx = center.x - cam.x;
+      const sy = center.y - cam.y;
+      if (sx < -100 || sx > VIEW_W + 100 || sy < -120 || sy > VIEW_H + 80) return;
 
       const isDusk = mood === 'dusk' || mood === 'night';
-      const winCol = isDusk ? '#ffd977' : '#fff0c4';
+      const isWinter = calendar.season === 'winter';
+      const winCol = isDusk ? '#ffd770' : '#f7e5b0';
       const floors = r.house?.floors || 1;
       const outbuildings = r.house?.outbuildings || [];
 
       if (r.status !== 'active') {
-        const accent = (r.palette && r.palette[3]) || '#3f6e9e';
-        poly([[sx, sy - 26], [sx + 52, sy], [sx, sy + 26], [sx - 52, sy]], 'rgba(242,201,107,0.18)', '#dfb04c', 2);
-        for (const [dx, dy] of [[0, -26], [52, 0], [0, 26], [-52, 0]]) {
-          ctx.fillStyle = '#7c4c33';
-          ctx.strokeStyle = INK;
-          ctx.lineWidth = 1.6;
-          ctx.fillRect(sx + dx - 3, sy + dy - 16, 6, 16);
-          ctx.strokeRect(sx + dx - 3, sy + dy - 16, 6, 16);
-        }
-        poly([[sx, sy - 16], [sx + 20, sy - 6], [sx, sy + 4], [sx - 20, sy - 6]], '#f6e5c8', INK, 1.8);
-        poly([[sx, sy - 13], [sx + 13, sy - 6], [sx, sy + 1], [sx - 13, sy - 6]], accent);
+        // Staked pixel starter plot
+        px(sx - 20, sy - 6, 3, 10, '#6e472b');
+        px(sx + 18, sy - 6, 3, 10, '#6e472b');
+        px(sx - 12, sy - 8, 24, 5, INK);
+        px(sx - 11, sy - 7, 22, 3, '#eae1ce');
+        px(sx - 9, sy - 6, 18, 1, (r.palette && r.palette[3]) || '#365e96');
+        px(sx - 9, sy - 3, 2, 6, '#5a3820');
+        px(sx + 7, sy - 3, 2, 6, '#5a3820');
         return;
       }
 
-      // Maeve-harmonized warm storybook palettes
-      let wallL = '#f6e8cf';
-      let wallR = '#dcc5a1';
-      let trim = '#5a3523';
-      let roofL = '#d45b2a';
-      let roofR = '#a6401c';
-      let doorCol = '#8a5434';
+      let wallL = '#dfd4be'; let wallL2 = '#c9bca3'; let wallLHi = '#f2ead9';
+      let wallR = '#b5a78f'; let wallR2 = '#998c76'; let wallRHi = '#c7ba9f';
+      let mortar = '#593d26';
+      let roofL = '#a84c2c'; let roofL2 = '#873a20';
+      let roofR = '#7a331c'; let roofR2 = '#5e2513';
+      let isStone = false;
+
       if (r.house_style === 'blue-cottage') {
-        wallL = '#faefd9'; wallR = '#dec9a6'; trim = '#3d281c';
-        roofL = '#3b5d78'; roofR = '#274054'; doorCol = '#d45b2a';
+        wallL = '#ede3cf'; wallL2 = '#d4c6ae'; wallLHi = '#faf3e4';
+        wallR = '#c2b49d'; wallR2 = '#a3957f'; wallRHi = '#d6c8b0';
+        mortar = '#453428';
+        roofL = '#3b5d82'; roofL2 = '#2c4866';
+        roofR = '#27405c'; roofR2 = '#1b2d42';
       } else if (r.house_style === 'bell-cote') {
-        wallL = '#d9ccb8'; wallR = '#b5a48e'; trim = '#4f3a2c';
-        roofL = '#588c52'; roofR = '#3f693b'; doorCol = '#8a5434';
+        wallL = '#a69d8e'; wallL2 = '#8c8375'; wallLHi = '#bfb6a6';
+        wallR = '#7d7569'; wallR2 = '#635c52'; wallRHi = '#91897b';
+        mortar = '#3b3630';
+        roofL = '#4d7849'; roofL2 = '#3b5e38';
+        roofR = '#355732'; roofR2 = '#264024';
+        isStone = true;
+      } else if (r.house_style === 'harbor-cottage') {
+        wallL = '#eae1ce'; wallL2 = '#d4c9b4'; wallLHi = '#f7f1e3';
+        wallR = '#bdb29d'; wallR2 = '#a19682'; wallRHi = '#cfc4af';
+        mortar = '#3f576b';
+        roofL = '#4c7791'; roofL2 = '#395d75';
+        roofR = '#314f66'; roofR2 = '#233a4d';
       }
 
-      // Soft rounded ground shadow
-      ellipse(sx, sy + 10, 68, 30, 'rgba(36,22,16,0.24)');
-
-      // Optional Outbuilding on left side of yard
+      // Optional pixel Outbuilding on left
       if (outbuildings.length) {
         const first = typeof outbuildings[0] === 'string' ? outbuildings[0] : outbuildings[0]?.kind;
-        const ox = sx - 78;
-        const oy = sy + 10;
-        const ow = 26;
-        const od = 13;
-        const oh = 24;
-        const obWallL = first === 'greenhouse' ? '#a6dec2' : '#9c6742';
-        const obWallR = first === 'greenhouse' ? '#7ab89a' : '#75492c';
-        const obRoofL = first === 'greenhouse' ? '#dfb04c' : '#633c24';
-        const obRoofR = first === 'greenhouse' ? '#b88930' : '#472a18';
-        poly([[ox - ow, oy], [ox, oy + od], [ox, oy + od - oh], [ox - ow, oy - oh]], obWallL, INK, 2);
-        poly([[ox + ow, oy], [ox, oy + od], [ox, oy + od - oh], [ox + ow, oy - oh]], obWallR, INK, 2);
-        poly([[ox, oy - oh - 14], [ox - ow - 4, oy - oh + 1], [ox, oy + od - oh + 1]], obRoofL, INK, 2);
-        poly([[ox, oy - oh - 14], [ox + ow + 4, oy - oh + 1], [ox, oy + od - oh + 1]], obRoofR, INK, 2);
+        const ox = sx - 38;
+        const oy = sy + 2;
+        if (first === 'greenhouse') {
+          drawPixelIsoWall(ox - 12, oy - 12, 12, 12, 1, '#85c4a8', '#68a68b', '#b5e8d0', '#3d5948', false);
+          drawPixelIsoWall(ox, oy - 6, 12, 12, -1, '#619980', '#4a7a64', '#85c4a8', '#2b4033', false);
+          drawPixelIsoRoof(ox, oy - 21, 14, 9, '#c69c46', '#a88134', '#947028', '#78591d', isWinter);
+        } else {
+          drawPixelIsoWall(ox - 12, oy - 12, 12, 12, 1, '#8c5e3a', '#6e4729', '#a6734b', '#3d2614', false);
+          drawPixelIsoWall(ox, oy - 6, 12, 12, -1, '#694326', '#4f311a', '#805432', '#2b1a0d', false);
+          drawPixelIsoRoof(ox, oy - 21, 14, 9, '#633c24', '#4d2d19', '#452816', '#331c0e', isWinter);
+        }
       }
 
-      const hw = 54;
-      const hd = 27;
-      const floorH = 36;
-      const totalH = floors * floorH;
-      const baseY = sy + 6;
+      const hw = 26;
+      const floorH = 18;
+      const baseY = sy + 2;
 
       for (let f = 0; f < floors; f++) {
-        const yBot = baseY - f * floorH;
-        const yTop = yBot - floorH;
-
-        poly([[sx - hw, yBot], [sx, yBot + hd], [sx, yTop + hd], [sx - hw, yTop]], wallL, INK, 2.2);
-        poly([[sx + hw, yBot], [sx, yBot + hd], [sx, yTop + hd], [sx + hw, yTop]], wallR, INK, 2.2);
-
-        // Timber corner beams & brass trim
-        poly([[sx - hw, yBot], [sx - hw + 6, yBot + 3], [sx - hw + 6, yTop + 3], [sx - hw, yTop]], trim, INK, 1.4);
-        poly([[sx + hw, yBot], [sx + hw - 6, yBot + 3], [sx + hw - 6, yTop + 3], [sx + hw, yTop]], trim, INK, 1.4);
-
-        if (f > 0) {
-          poly([[sx - hw - 3, yBot + 1], [sx, yBot + hd + 3], [sx, yBot + hd - 3], [sx - hw - 3, yBot - 5]], '#dfb04c', INK, 1.6);
-          poly([[sx + hw + 3, yBot + 1], [sx, yBot + hd + 3], [sx, yBot + hd - 3], [sx + hw + 3, yBot - 5]], '#b88930', INK, 1.6);
-        }
+        const yTopLeft = baseY - (f + 1) * floorH - 13;
+        const yTopRight = yTopLeft + Math.floor(hw / 2);
+        drawPixelIsoWall(sx - hw, yTopLeft, hw, floorH, 1, wallL, wallL2, wallLHi, mortar, isStone);
+        drawPixelIsoWall(sx, yTopRight, hw, floorH, -1, wallR, wallR2, wallRHi, mortar, isStone);
 
         if (f === 0) {
-          // Cute arched storybook front door on left face
-          poly([
-            [sx - 24, yBot + 15],
-            [sx - 9, yBot + 22.5],
-            [sx - 9, yBot - 2],
-            [sx - 16.5, yBot - 10],
-            [sx - 24, yBot - 9],
-          ], doorCol, INK, 2);
-          circle(sx - 13, yBot + 9, 2.2, '#f7d77a', INK, 1);
-
-          // Left window + cozy flowerbox
-          poly([[sx - 45, yBot - 4], [sx - 31, yBot + 3], [sx - 31, yBot - 13], [sx - 45, yBot - 20]], winCol, INK, 2);
-          poly([[sx - 47, yBot - 1], [sx - 29, yBot + 8], [sx - 29, yBot + 3], [sx - 47, yBot - 6]], trim, INK, 1.5);
-          circle(sx - 41, yBot - 4, 3, '#589e52', INK, 1);
-          circle(sx - 35, yBot - 1, 2.8, '#ed7a45', INK, 1);
-
-          // Right glowing window
-          poly([[sx + 16, yBot + 6], [sx + 38, yBot - 5], [sx + 38, yBot - 21], [sx + 16, yBot - 10]], winCol, INK, 2);
-          ctx.strokeStyle = trim;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(sx + 27, yBot + 0.5);
-          ctx.lineTo(sx + 27, yBot - 15.5);
-          ctx.stroke();
-
+          // Arched pixel door on left face
+          px(sx - 12, baseY - 12, 7, 11, INK);
+          px(sx - 11, baseY - 11, 5, 10, '#7d4b2a');
+          px(sx - 10, baseY - 10, 2, 8, '#99603a');
+          px(sx - 8, baseY - 6, 1, 1, '#f5d26b');
+          // Left glowing paned pixel window
+          px(sx - 22, baseY - 16, 7, 7, INK);
+          px(sx - 21, baseY - 15, 5, 5, winCol);
+          px(sx - 19, baseY - 15, 1, 5, mortar);
+          px(sx - 21, baseY - 13, 5, 1, mortar);
+          // Right glowing paned pixel window
+          px(sx + 8, baseY - 11, 9, 7, INK);
+          px(sx + 9, baseY - 10, 7, 5, winCol);
+          px(sx + 12, baseY - 10, 1, 5, mortar);
+          px(sx + 9, baseY - 8, 7, 1, mortar);
           if (isDusk) {
-            glowCircle(sx - 38, yBot - 8, 28, 0.34);
-            glowCircle(sx + 27, yBot - 7, 34, 0.34);
+            px(sx - 24, baseY - 18, 11, 11, 'rgba(255,215,112,0.14)');
+            px(sx + 6, baseY - 13, 13, 11, 'rgba(255,215,112,0.14)');
           }
         } else {
-          // Upstairs windows on BOTH 3D faces!
-          poly([[sx - 36, yBot - 3], [sx - 18, yBot + 6], [sx - 18, yBot - 10], [sx - 36, yBot - 19]], winCol, INK, 2);
-          poly([[sx + 18, yBot + 6], [sx + 36, yBot - 3], [sx + 36, yBot - 19], [sx + 18, yBot - 10]], winCol, INK, 2);
-          if (isDusk) {
-            glowCircle(sx - 27, yBot - 7, 26, 0.28);
-            glowCircle(sx + 27, yBot - 7, 26, 0.28);
-          }
+          // Upstairs windows on both 3D pixel faces!
+          const wy = baseY - f * floorH - 14;
+          px(sx - 18, wy, 7, 6, INK);
+          px(sx - 17, wy + 1, 5, 4, winCol);
+          px(sx + 10, wy + 2, 7, 6, INK);
+          px(sx + 11, wy + 3, 5, 4, winCol);
         }
       }
 
-      // Overhanging Storybook Pitched Roof with gold brass ridge cap!
-      const roofBaseY = baseY - totalH;
-      const peakY = roofBaseY - 34;
-      const ov = 7;
-      poly([[sx, peakY], [sx - hw - ov, roofBaseY + 2], [sx, roofBaseY - hd]], roofL, INK, 2);
-      poly([[sx, peakY], [sx + hw + ov, roofBaseY + 2], [sx, roofBaseY - hd]], roofR, INK, 2);
-      poly([[sx, peakY], [sx - hw - ov, roofBaseY + 2], [sx, roofBaseY + hd + 4]], roofL, INK, 2.4);
-      poly([[sx, peakY], [sx + hw + ov, roofBaseY + 2], [sx, roofBaseY + hd + 4]], roofR, INK, 2.4);
-      // Warm sunlit ridge highlight & gold brass finial
-      circle(sx, peakY - 2, 4, '#f7d77a', INK, 1.8);
+      const roofPeakY = baseY - floors * floorH - 29;
+      drawPixelIsoRoof(sx, roofPeakY, hw + 3, 16, roofL, roofL2, roofR, roofR2, isWinter);
 
-      // Chimney or Tansy's 3D Stone Bell-Cote Turret
+      // Chimney, Tansy's Bell-Cote turret, or Vesper's Harbor Post-Lantern & Brass Porthole
       if (r.house_style === 'bell-cote') {
-        const ty = peakY - 18;
-        poly([[sx - 12, ty + 20], [sx, ty + 26], [sx, ty + 2], [sx - 12, ty - 4]], '#d9ccb8', INK, 2);
-        poly([[sx + 12, ty + 20], [sx, ty + 26], [sx, ty + 2], [sx + 12, ty - 4]], '#b0a08a', INK, 2);
-        poly([[sx, ty - 12], [sx + 15, ty - 4], [sx, ty + 4], [sx - 15, ty - 4]], '#588c52', INK, 2);
-        const sway = (tick % 48 < 24) ? -1 : 1;
-        circle(sx + sway, ty + 11, 5, '#f7d77a', INK, 1.6);
-        // Cute yellow button tansy clump
-        ellipse(sx + 54, baseY + 6, 13, 7, '#4f8549', INK, 1.6);
-        circle(sx + 49, baseY + 2, 3.2, '#f7d77a', INK, 1.2);
-        circle(sx + 56, baseY + 1, 3.2, '#ffe48f', INK, 1.2);
-        circle(sx + 61, baseY + 4, 3, '#f7d77a', INK, 1.2);
+        const ty = roofPeakY - 10;
+        px(sx - 5, ty, 10, 12, INK);
+        px(sx - 4, ty + 1, 4, 10, '#a69d8e');
+        px(sx, ty + 1, 4, 10, '#7d7569');
+        px(sx - 2, ty + 3, 4, 6, '#1f2838');
+        const sway = (tick % 40 < 20) ? 0 : 1;
+        px(sx - 1 + sway, ty + 5, 2, 3, '#f5d26b');
+        px(sx - 6, ty - 2, 12, 3, '#4d7849');
+        // Clump of yellow button tansy flowers
+        px(sx + 24, baseY - 2, 7, 4, '#3d6938');
+        px(sx + 25, baseY - 3, 2, 2, '#f5d26b');
+        px(sx + 29, baseY - 2, 2, 2, '#ffe48f');
       } else {
-        const cx = sx + 20;
-        const cy = peakY - 4;
-        poly([[cx - 7, cy + 16], [cx, cy + 20], [cx, cy - 2], [cx - 7, cy - 6]], '#a65742', INK, 2);
-        poly([[cx + 7, cy + 16], [cx, cy + 20], [cx, cy - 2], [cx + 7, cy - 6]], '#7d3d2c', INK, 2);
-        // Cute cartoon smoke puffs
-        const lift = (tick % 70) * 0.25;
-        circle(cx - 2, cy - 12 - lift, 5, 'rgba(255,250,240,0.65)');
-        circle(cx + 4, cy - 22 - lift, 7, 'rgba(255,250,240,0.42)');
-      }
-
-      // Cozy floating house nameplate when nearby
-      if (Math.hypot(player.tx - est.tx, player.ty - est.ty) < 13) {
-        ctx.font = 'bold 13px Georgia, serif';
-        const label = floors > 1 ? `${r.house_name} (${floors}F)` : r.house_name;
-        const tw = ctx.measureText(label).width;
-        const bx = sx - tw / 2 - 10;
-        const by = peakY - 38;
-        ctx.fillStyle = 'rgba(28, 20, 15, 0.9)';
-        ctx.strokeStyle = '#dfb04c';
-        ctx.lineWidth = 1.6;
-        ctx.fillRect(bx, by, tw + 20, 22);
-        ctx.strokeRect(bx, by, tw + 20, 22);
-        ctx.fillStyle = '#fae8b6';
-        ctx.fillText(label, sx - tw / 2, by + 15);
-      }
-    }
-
-    function drawChristmasTree(cam) {
-      if (calendar.holiday !== 'Christmas') return;
-      const p = toIso(TOWN_SQUARE.x - 3, TOWN_SQUARE.y + 2, 2);
-      const sx = Math.round(p.x - cam.x);
-      const sy = Math.round(p.y - cam.y);
-      if (sx < -60 || sx > VIEW_W + 60 || sy < -90 || sy > VIEW_H + 60) return;
-
-      ellipse(sx, sy + 4, 24, 10, 'rgba(36,22,16,0.28)');
-      poly([[sx - 6, sy + 2], [sx + 6, sy + 2], [sx + 4, sy - 14], [sx - 4, sy - 14]], '#6b3e26', INK, 2);
-      poly([[sx, sy - 42], [sx - 24, sy - 10], [sx, sy - 2], [sx + 24, sy - 10]], '#2d6e41', INK, 2);
-      poly([[sx, sy - 60], [sx - 19, sy - 26], [sx, sy - 19], [sx + 19, sy - 26]], '#38854e', INK, 2);
-      poly([[sx, sy - 76], [sx - 13, sy - 44], [sx, sy - 38], [sx + 13, sy - 44]], '#479e5e', INK, 2);
-      // Twinkling holiday lights
-      const blink = Math.floor(tick / 18) % 2;
-      const bulbs = [
-        [-11, -14, '#e2543b'], [9, -15, '#f7d77a'], [0, -10, '#6bc7f2'],
-        [-8, -32, '#f7d77a'], [8, -31, '#e2543b'], [0, -48, '#f7d77a'],
-        [-6, -50, '#6bc7f2'], [6, -52, '#e2543b'],
-      ];
-      for (const [bx, by, col] of bulbs) {
-        circle(sx + bx, sy + by, blink ? 3.2 : 2.5, col, INK, 1);
-      }
-      glowCircle(sx, sy - 78, 22, 0.45);
-      circle(sx, sy - 78, 5.5, '#ffe57a', INK, 1.6);
-    }
-
-    function drawStewardPlacement(pl, cam) {
-      const h = getElev(pl.tx, pl.ty);
-      const p = toIso(pl.tx, pl.ty, h);
-      const sx = Math.round(p.x - cam.x);
-      const sy = Math.round(p.y - cam.y);
-      if (sx < -90 || sx > VIEW_W + 90 || sy < -100 || sy > VIEW_H + 90) return;
-
-      if (pl.kind === 'oak' || pl.kind === 'apple' || pl.kind === 'pine') {
-        drawIsoTree({ tx: pl.tx, ty: pl.ty, kind: pl.kind }, cam);
-      } else if (pl.kind === 'lantern') {
-        drawIsoLantern(pl.tx, pl.ty, cam);
-      } else if (pl.kind === 'flower') {
-        circle(sx - 6, sy - 2, 4, '#f7d77a', INK, 1.3);
-        circle(sx + 5, sy + 2, 4, '#ed7a45', INK, 1.3);
-        circle(sx, sy - 4, 3.5, '#fff5e0', INK, 1.2);
-      } else if (pl.kind === 'bench') {
-        poly([[sx - 16, sy - 2], [sx + 10, sy + 11], [sx + 16, sy + 7], [sx - 10, sy - 6]], '#9c6742', INK, 1.8);
-        poly([[sx - 16, sy - 11], [sx + 10, sy + 2], [sx + 10, sy - 3], [sx - 16, sy - 16]], '#7c4c33', INK, 1.8);
-      } else if (pl.kind === 'campfire') {
-        ellipse(sx, sy + 2, 12, 6, '#5e564a', INK, 1.6);
-        const f = (tick % 16 < 8) ? 2 : 0;
-        glowCircle(sx, sy - 6, 32, 0.36);
-        poly([[sx - 6, sy + 2], [sx, sy - 14 - f], [sx + 6, sy + 2]], '#ed7a45', INK, 1.4);
-        poly([[sx - 3, sy + 1], [sx, sy - 9 - f], [sx + 3, sy + 1]], '#ffe48f');
-      } else if (pl.kind === 'fence') {
-        poly([[sx - 18, sy - 9], [sx + 18, sy + 9], [sx + 18, sy - 3], [sx - 18, sy - 21]], '#8f5e3b', INK, 1.8);
-      } else if (pl.kind === 'gazebo') {
-        poly([[sx, sy - 16], [sx + 28, sy - 2], [sx, sy + 12], [sx - 28, sy - 2]], '#e0cda8', INK, 1.8);
-        for (const [dx, dy] of [[-20, -2], [20, -2], [0, 8], [0, -12]]) {
-          ctx.fillStyle = '#faefd9'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
-          ctx.fillRect(sx + dx - 2.5, sy + dy - 26, 5, 26); ctx.strokeRect(sx + dx - 2.5, sy + dy - 26, 5, 26);
+        const cx = sx + 8;
+        const cy = roofPeakY - 4;
+        px(cx, cy, 6, 11, INK);
+        px(cx + 1, cy + 1, 2, 9, '#8c5342');
+        px(cx + 3, cy + 1, 2, 9, '#63372a');
+        const lift = Math.floor((tick / 14) % 5);
+        px(cx + 1, cy - 4 - lift, 3, 2, 'rgba(240,235,225,0.55)');
+        px(cx + 3, cy - 8 - lift, 4, 2, 'rgba(240,235,225,0.32)');
+        if (r.house_style === 'harbor-cottage') {
+          // Brass porthole accent on right wall
+          px(sx + 10, baseY - 12, 7, 7, INK);
+          px(sx + 11, baseY - 11, 5, 5, '#c69c46');
+          px(sx + 12, baseY - 10, 3, 3, winCol);
+          // Tall amber Harbor Post-Lantern out front
+          const lx = sx - 30;
+          const ly = baseY - 16;
+          px(lx + 1, ly + 5, 3, 14, INK);
+          px(lx + 2, ly + 6, 1, 12, '#6b472b');
+          px(lx, ly, 5, 6, INK);
+          px(lx + 1, ly + 1, 3, 4, '#c69c46');
+          px(lx + 2, ly + 2, 1, 2, '#fff3b8');
+          if (isDusk) {
+            px(lx - 4, ly - 3, 13, 12, 'rgba(245,186,78,0.22)');
+          }
+          // Open wooden porch chair beside the door
+          px(sx + 23, baseY - 6, 6, 6, INK);
+          px(sx + 24, baseY - 5, 4, 2, '#8f6039');
+          px(sx + 24, baseY - 3, 1, 3, '#6b472b');
+          px(sx + 27, baseY - 3, 1, 3, '#6b472b');
         }
-        poly([[sx, sy - 46], [sx - 30, sy - 24], [sx, sy - 12]], '#588c52', INK, 2);
-        poly([[sx, sy - 46], [sx + 30, sy - 24], [sx, sy - 12]], '#3f693b', INK, 2);
-        circle(sx, sy - 48, 4, '#f7d77a', INK, 1.4);
-      } else if (pl.kind === 'cabin') {
-        const hw = 34; const hd = 17; const bh = 28;
-        poly([[sx - hw, sy + 4], [sx, sy + 4 + hd], [sx, sy + 4 + hd - bh], [sx - hw, sy + 4 - bh]], '#b87a4b', INK, 2);
-        poly([[sx + hw, sy + 4], [sx, sy + 4 + hd], [sx, sy + 4 + hd - bh], [sx + hw, sy + 4 - bh]], '#8f5b34', INK, 2);
-        poly([[sx, sy - bh - 18], [sx - hw - 4, sy + 4 - bh], [sx, sy + 4 + hd - bh]], '#5a3523', INK, 2);
-        poly([[sx, sy - bh - 18], [sx + hw + 4, sy + 4 - bh], [sx, sy + 4 + hd - bh]], '#3d2317', INK, 2);
-        poly([[sx - 16, sy + 12], [sx - 6, sy + 17], [sx - 6, sy + 1], [sx - 16, sy - 4]], '#ffd977', INK, 1.6);
+      }
+
+      if (Math.hypot(player.tx - est.tx, player.ty - est.ty) < 12) {
+        drawPixelLabel(sx, roofPeakY - 18, floors > 1 ? `${r.house_name} (${floors}F)` : r.house_name);
       }
     }
 
-    function drawVillageVenue(venue, cam) {
+    function drawPixelVenue(venue, cam) {
       const vh = venue.id === 'has-hall' ? 3 : 2;
       const p = toIso(venue.tx - 0.5, venue.ty - 1, vh);
-      const sx = Math.round(p.x - cam.x);
-      const sy = Math.round(p.y - cam.y);
-      if (sx < -220 || sx > VIEW_W + 220 || sy < -220 || sy > VIEW_H + 160) return;
+      const sx = p.x - cam.x;
+      const sy = p.y - cam.y;
+      if (sx < -120 || sx > VIEW_W + 120 || sy < -130 || sy > VIEW_H + 90) return;
 
+      const isWinter = calendar.season === 'winter';
       const isDusk = mood === 'dusk' || mood === 'night';
-      const baseY = sy + 8;
+      const baseY = sy + 2;
 
       if (venue.id === 'town-hall') {
-        const hw = 64; const hd = 32; const bh = 50;
-        ellipse(sx, sy + 12, 82, 34, 'rgba(36,22,16,0.28)');
-        poly([[sx - hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx - hw, baseY - bh]], '#faefd9', INK, 2.4);
-        poly([[sx + hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx + hw, baseY - bh]], '#dec9a6', INK, 2.4);
-        // Grand roof
-        const peakY = baseY - bh - 36;
-        poly([[sx, peakY], [sx - hw - 8, baseY - bh + 2], [sx, baseY - bh + hd + 4]], '#2d4a66', INK, 2.4);
-        poly([[sx, peakY], [sx + hw + 8, baseY - bh + 2], [sx, baseY - bh + hd + 4]], '#1e344a', INK, 2.4);
-        // Clock tower rising from center
-        const ty = peakY - 28;
-        poly([[sx - 18, ty + 30], [sx, ty + 39], [sx, ty + 6], [sx - 18, ty - 3]], '#f6e8cf', INK, 2);
-        poly([[sx + 18, ty + 30], [sx, ty + 39], [sx, ty + 6], [sx + 18, ty - 3]], '#d6c09c', INK, 2);
-        poly([[sx, ty - 18], [sx - 22, ty - 2], [sx, ty + 8]], '#dfb04c', INK, 2);
-        poly([[sx, ty - 18], [sx + 22, ty - 2], [sx, ty + 8]], '#b88930', INK, 2);
-        // Live real-time Town Clock face!
-        circle(sx - 9, ty + 16, 7.5, '#fffdf5', INK, 1.6);
-        const hrAng = ((calendar.hour % 12) / 12) * Math.PI * 2 - Math.PI / 2;
-        const minAng = (calendar.minute / 60) * Math.PI * 2 - Math.PI / 2;
-        ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(sx - 9, ty + 16);
-        ctx.lineTo(sx - 9 + Math.cos(hrAng) * 4, ty + 16 + Math.sin(hrAng) * 4);
-        ctx.moveTo(sx - 9, ty + 16);
-        ctx.lineTo(sx - 9 + Math.cos(minAng) * 5.8, ty + 16 + Math.sin(minAng) * 5.8);
-        ctx.stroke();
-        // Arched grand doors & glowing windows
-        poly([[sx - 28, baseY + 18], [sx - 10, baseY + 27], [sx - 10, baseY - 2], [sx - 28, baseY - 11]], '#7c4c33', INK, 2);
-        poly([[sx + 14, baseY + 12], [sx + 44, baseY - 3], [sx + 44, baseY - 24], [sx + 14, baseY - 9]], '#ffd977', INK, 2);
-        // Holiday wreath in December!
-        if (calendar.holiday === 'Christmas') {
-          circle(sx - 19, baseY - 12, 6, '#38854e', INK, 1.5);
-          circle(sx - 19, baseY - 12, 2.2, '#e2543b');
+        const hw = 32;
+        const bh = 24;
+        drawPixelIsoWall(sx - hw, baseY - bh - 16, hw, bh, 1, '#ebe0cc', '#d4c5aa', '#faf4e6', '#5e4b3a', true);
+        drawPixelIsoWall(sx, baseY - bh, hw, bh, -1, '#bfb39c', '#a39782', '#d4c8b2', '#45392c', true);
+        drawPixelIsoRoof(sx, baseY - bh - 34, hw + 3, 18, '#2e4e6e', '#223b54', '#1d334a', '#142436', isWinter);
+
+        // Clock tower
+        const ty = baseY - bh - 50;
+        px(sx - 7, ty, 14, 18, INK);
+        px(sx - 6, ty + 1, 6, 16, '#ebe0cc');
+        px(sx, ty + 1, 6, 16, '#bfb39c');
+        // Golden pyramid spire
+        for (let r = 0; r < 8; r++) {
+          px(sx - r, ty - 8 + r, r * 2 + 1, 1, r % 2 ? '#c69c46' : '#f2c96b');
         }
-        if (isDusk) glowCircle(sx + 28, baseY - 8, 42, 0.34);
-        ctx.font = 'bold 12px Georgia, serif';
-        const label = 'ABBEY TOWN HALL';
-        const tw = ctx.measureText(label).width;
-        ctx.fillStyle = '#241610'; ctx.strokeStyle = '#f7d77a'; ctx.lineWidth = 2;
-        ctx.fillRect(sx - tw / 2 - 10, ty - 42, tw + 20, 22);
-        ctx.strokeRect(sx - tw / 2 - 10, ty - 42, tw + 20, 22);
-        ctx.fillStyle = '#fff0b3';
-        ctx.fillText(label, sx - tw / 2, ty - 27);
+        // Live real-time pixel clock face
+        px(sx - 5, ty + 4, 5, 5, '#fffdf5');
+        px(sx - 3, ty + 5, 1, 2, INK);
+        px(sx - 3, ty + 6, 2, 1, INK);
+
+        // Arched grand door + glowing window
+        px(sx - 14, baseY - 14, 8, 12, INK);
+        px(sx - 13, baseY - 13, 6, 11, '#7a4b2c');
+        px(sx + 8, baseY - 12, 12, 8, INK);
+        px(sx + 9, baseY - 11, 10, 6, '#ffd770');
+        if (calendar.holiday === 'Christmas') {
+          px(sx - 12, baseY - 17, 4, 4, '#2d703f');
+          px(sx - 11, baseY - 16, 2, 2, '#e84a3c');
+        }
+        drawPixelLabel(sx, ty - 20, 'ABBEY TOWN HALL');
         return;
       }
 
       if (venue.id === 'has-hall') {
-        const hw = 48; const hd = 24; const bh = 42;
-        ellipse(sx, sy + 10, 64, 28, 'rgba(36,22,16,0.28)');
-        poly([[sx - hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx - hw, baseY - bh]], '#787168', INK, 2.2);
-        poly([[sx + hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx + hw, baseY - bh]], '#5c564f', INK, 2.2);
-        // Brass Portolan Observatory Dome
-        ellipse(sx, baseY - bh, 42, 20, '#3a6663', INK, 2.2);
-        circle(sx, baseY - bh - 12, 24, '#4b827d', INK, 2.2);
-        circle(sx, baseY - bh - 36, 5, '#f7d77a', INK, 1.8);
-        poly([[sx - 20, baseY + 14], [sx - 6, baseY + 21], [sx - 6, baseY - 2], [sx - 20, baseY - 9]], '#dfb04c', INK, 2);
-        ctx.font = 'bold 11px Georgia, serif';
-        const label = 'HAS OBSERVATORY';
-        const tw = ctx.measureText(label).width;
-        ctx.fillStyle = '#1b2b2b'; ctx.strokeStyle = '#f7d77a'; ctx.lineWidth = 2;
-        ctx.fillRect(sx - tw / 2 - 8, baseY - bh - 62, tw + 16, 20);
-        ctx.strokeRect(sx - tw / 2 - 8, baseY - bh - 62, tw + 16, 20);
-        ctx.fillStyle = '#fff0b3';
-        ctx.fillText(label, sx - tw / 2, baseY - bh - 48);
+        const hw = 24;
+        const bh = 20;
+        drawPixelIsoWall(sx - hw, baseY - bh - 12, hw, bh, 1, '#7a756d', '#635f58', '#948f86', '#2e2b27', true);
+        drawPixelIsoWall(sx, baseY - bh, hw, bh, -1, '#5c5852', '#47443f', '#736e66', '#211f1c', true);
+        // Copper pixel dome
+        for (let r = 0; r < 14; r++) {
+          const w = Math.round(Math.sqrt(1 - Math.pow((14 - r) / 14, 2)) * 16);
+          px(sx - w, baseY - bh - 26 + r, w * 2, 1, r < 4 ? '#72ada6' : '#407570');
+        }
+        px(sx - 1, baseY - bh - 30, 3, 4, '#f5d26b');
+        px(sx - 10, baseY - 11, 6, 10, '#c69c46');
+        drawPixelLabel(sx, baseY - bh - 42, 'HAS OBSERVATORY');
         return;
       }
 
       const isArcade = venue.id === 'arcade';
-      const hw = 48;
-      const hd = 24;
-      const bh = 42;
-      ellipse(sx, sy + 10, 62, 26, 'rgba(36,22,16,0.26)');
-
-      const wallL = isArcade ? '#3a4d66' : '#8c352b';
-      const wallR = isArcade ? '#29374a' : '#66241d';
-      const roofL = isArcade ? '#c69c46' : '#d45b2a';
-      const roofR = isArcade ? '#9c752b' : '#9e3e1c';
-
-      poly([[sx - hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx - hw, baseY - bh]], wallL, INK, 2.2);
-      poly([[sx + hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx + hw, baseY - bh]], wallR, INK, 2.2);
-      poly([[sx, baseY - bh - hd], [sx + hw + 4, baseY - bh], [sx, baseY - bh + hd], [sx - hw - 4, baseY - bh]], roofL, INK, 2.2);
-      poly([[sx, baseY - bh + hd], [sx + hw + 4, baseY - bh], [sx + hw + 4, baseY - bh + 7], [sx, baseY - bh + hd + 7]], roofR, INK, 2);
-      poly([[sx, baseY - bh + hd], [sx - hw - 4, baseY - bh], [sx - hw - 4, baseY - bh + 7], [sx, baseY - bh + hd + 7]], '#dfb04c', INK, 2);
-      poly([[sx - 24, baseY + 13], [sx - 8, baseY + 21], [sx - 8, baseY - 2], [sx - 24, baseY - 10]], isArcade ? '#22c4d9' : '#f7d77a', INK, 2);
-      poly([[sx + 12, baseY + 4], [sx + 34, baseY - 7], [sx + 34, baseY - 24], [sx + 12, baseY - 13]], isArcade ? '#7ae8c8' : '#ffd977', INK, 2);
-
-      if (isDusk) {
-        glowCircle(sx - 16, baseY, 34, 0.34);
-        glowCircle(sx + 23, baseY - 10, 32, 0.32);
-      }
-
-      ctx.font = 'bold 11px Georgia, serif';
-      const label = isArcade ? 'RETROMASTER 3000' : 'RIFFBOX CINEMA';
-      const tw = ctx.measureText(label).width;
-      const bx = sx - tw / 2 - 8;
-      const by = baseY - bh - 34;
-      ctx.fillStyle = isArcade ? '#1b2636' : '#3d1712';
-      ctx.strokeStyle = '#f7d77a';
-      ctx.lineWidth = 2;
-      ctx.fillRect(bx, by, tw + 16, 20);
-      ctx.strokeRect(bx, by, tw + 16, 20);
-      ctx.fillStyle = '#fff0b3';
-      ctx.fillText(label, sx - tw / 2, by + 14);
+      const hw = 24;
+      const bh = 20;
+      drawPixelIsoWall(
+        sx - hw, baseY - bh - 12, hw, bh, 1,
+        isArcade ? '#3a506b' : '#94352b',
+        isArcade ? '#2b3d54' : '#73271f',
+        isArcade ? '#4f6c8f' : '#b5463a',
+        INK, false,
+      );
+      drawPixelIsoWall(
+        sx, baseY - bh, hw, bh, -1,
+        isArcade ? '#293a4f' : '#6e251e',
+        isArcade ? '#1d2a3b' : '#521a15',
+        isArcade ? '#384e69' : '#873027',
+        INK, false,
+      );
+      drawPixelIsoRoof(
+        sx, baseY - bh - 24, hw + 2, 12,
+        isArcade ? '#c69c46' : '#cf572b',
+        isArcade ? '#a37e33' : '#a8421d',
+        isArcade ? '#947028' : '#963818',
+        isArcade ? '#75571c' : '#732810',
+        isWinter,
+      );
+      px(sx - 12, baseY - 11, 7, 10, INK);
+      px(sx - 11, baseY - 10, 5, 9, isArcade ? '#32d2e8' : '#f5d26b');
+      px(sx + 6, baseY - 10, 10, 7, INK);
+      px(sx + 7, baseY - 9, 8, 5, isArcade ? '#75f0c7' : '#ffd770');
+      if (isDusk) px(sx - 13, baseY - 12, 9, 12, 'rgba(255,215,112,0.16)');
+      drawPixelLabel(sx, baseY - bh - 36, isArcade ? 'RETROMASTER 3000' : 'RIFFBOX CINEMA');
     }
 
     function drawTownFountain(cam) {
       const p = toIso(TOWN_SQUARE.x, TOWN_SQUARE.y, 2);
-      const sx = Math.round(p.x - cam.x);
-      const sy = Math.round(p.y - cam.y);
-      if (sx < -90 || sx > VIEW_W + 90 || sy < -90 || sy > VIEW_H + 90) return;
-
-      ellipse(sx, sy + 8, 44, 21, 'rgba(36,22,16,0.22)');
-      poly([[sx - 36, sy], [sx, sy + 18], [sx, sy + 28], [sx - 36, sy + 10]], '#b8ab96', INK, 2);
-      poly([[sx + 36, sy], [sx, sy + 18], [sx, sy + 28], [sx + 36, sy + 10]], '#8f826f', INK, 2);
-      poly([[sx, sy - 18], [sx + 36, sy], [sx, sy + 18], [sx - 36, sy]], '#ded2be', INK, 2);
-      poly([[sx, sy - 13], [sx + 27, sy], [sx, sy + 13], [sx - 27, sy]], '#4ca4c9', INK, 1.5);
-
-      const sp = (tick % 20 < 10) ? 0 : 2.5;
-      // Brass pillar & sparkling water arcs
-      ctx.fillStyle = '#dfb04c';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.8;
-      ctx.fillRect(sx - 6, sy - 22, 12, 22);
-      ctx.strokeRect(sx - 6, sy - 22, 12, 22);
-      circle(sx, sy - 26 - sp, 7, '#a8e4fa', INK, 1.4);
-      circle(sx - 9, sy - 18 + sp, 4, '#d9f4ff');
-      circle(sx + 9, sy - 18 + sp, 4, '#d9f4ff');
+      const sx = p.x - cam.x;
+      const sy = p.y - cam.y;
+      if (sx < -40 || sx > VIEW_W + 40 || sy < -40 || sy > VIEW_H + 40) return;
+      px(sx - 14, sy - 4, 28, 10, INK);
+      px(sx - 13, sy - 3, 26, 8, '#8a8275');
+      px(sx - 10, sy - 2, 20, 5, '#3b8ab5');
+      const sp = (tick % 20 < 10) ? 0 : 1;
+      px(sx - 2, sy - 10, 4, 10, '#c69c46');
+      px(sx - 2, sy - 13 - sp, 4, 4 + sp, '#9be0fa');
+      px(sx - 4, sy - 12 - sp, 8, 2, '#e6f7ff');
     }
 
-    // ---- Cute Puffy Storybook Cartoon Trees ----
-    function drawIsoTree(tree, cam) {
-      const h = getElev(tree.tx, tree.ty);
-      const p = toIso(tree.tx, tree.ty, h);
-      const sx = Math.round(p.x - cam.x);
-      const sy = Math.round(p.y - cam.y);
-      if (sx < -60 || sx > VIEW_W + 60 || sy < -80 || sy > VIEW_H + 60) return;
-      const isNight = mood === 'night';
-
-      ellipse(sx, sy + 2, 18, 8, 'rgba(36,22,16,0.24)');
-      // Trunk with bold espresso ink
-      poly([[sx - 5, sy + 2], [sx + 5, sy + 2], [sx + 3.5, sy - 16], [sx - 3.5, sy - 16]], '#7c4c33', INK, 2);
-
-      if (tree.kind === 'pine') {
-        const c1 = isNight ? '#285239' : '#3d7a4e';
-        const c2 = isNight ? '#1d3d2a' : '#2d5c3b';
-        const hi = isNight ? '#356b4b' : '#58a363';
-        poly([[sx, sy - 38], [sx - 18, sy - 12], [sx, sy - 7], [sx + 18, sy - 12]], c1, INK, 2);
-        poly([[sx, sy - 38], [sx + 18, sy - 12], [sx, sy - 7]], c2);
-        poly([[sx, sy - 50], [sx - 14, sy - 25], [sx, sy - 20], [sx + 14, sy - 25]], c1, INK, 2);
-        poly([[sx, sy - 50], [sx + 14, sy - 25], [sx, sy - 20]], c2);
-        circle(sx - 4, sy - 36, 4, hi);
-      } else {
-        const base = isNight ? '#316136' : '#52964c';
-        const dark = isNight ? '#244a28' : '#3d753b';
-        const light = isNight ? '#447d47' : '#7ec466';
-        circle(sx - 11, sy - 22, 13, dark, INK, 2);
-        circle(sx + 11, sy - 21, 13, dark, INK, 2);
-        circle(sx, sy - 31, 15, base, INK, 2);
-        circle(sx - 5, sy - 35, 7, light);
-        if (tree.kind === 'apple') {
-          circle(sx - 9, sy - 22, 3.2, '#e2543b', INK, 1.2);
-          circle(sx + 8, sy - 26, 3.2, '#e2543b', INK, 1.2);
-          circle(sx + 1, sy - 18, 3.2, '#e2543b', INK, 1.2);
-        }
-      }
-    }
-
-    function drawIsoLantern(tx, ty, cam) {
+    function drawPixelLantern(tx, ty, cam) {
       const p = toIso(tx, ty, getElev(tx, ty));
-      const sx = Math.round(p.x - cam.x);
-      const sy = Math.round(p.y - cam.y);
-      if (sx < -40 || sx > VIEW_W + 40 || sy < -50 || sy > VIEW_H + 40) return;
+      const sx = p.x - cam.x;
+      const sy = p.y - cam.y;
+      if (sx < -20 || sx > VIEW_W + 20 || sy < -24 || sy > VIEW_H + 20) return;
       const isDusk = mood === 'dusk' || mood === 'night';
-      if (isDusk) glowCircle(sx, sy - 28, 36 + (tick % 32 < 16 ? 2 : 0), 0.36);
-      ctx.fillStyle = '#4f3a2c';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.6;
-      ctx.fillRect(sx - 2, sy - 26, 4, 26);
-      ctx.strokeRect(sx - 2, sy - 26, 4, 26);
-      circle(sx, sy - 29, 5.5, isDusk ? '#fff2b0' : '#f7d77a', INK, 1.8);
+      if (isDusk) {
+        const pulse = (tick % 32 < 16) ? 1 : 0;
+        px(sx - 9 - pulse, sy - 22 - pulse, 18 + pulse * 2, 18 + pulse * 2, 'rgba(255,220,120,0.16)');
+      }
+      px(sx - 1, sy - 14, 2, 14, INK);
+      px(sx - 2, sy - 18, 4, 5, INK);
+      px(sx - 1, sy - 17, 2, 3, isDusk ? '#fff2b0' : '#f5d26b');
     }
 
-    function drawIsoSign(sign, cam) {
+    function drawPixelSign(sign, cam) {
       const p = toIso(sign.tx, sign.ty, getElev(sign.tx, sign.ty));
-      const sx = Math.round(p.x - cam.x);
-      const sy = Math.round(p.y - cam.y);
-      if (sx < -48 || sx > VIEW_W + 48 || sy < -54 || sy > VIEW_H + 48) return;
+      const sx = p.x - cam.x;
+      const sy = p.y - cam.y;
+      if (sx < -24 || sx > VIEW_W + 24 || sy < -28 || sy > VIEW_H + 24) return;
       if (sign.kind === 'wall') {
-        ctx.fillStyle = '#5a3523'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
-        ctx.fillRect(sx - 14, sy - 10, 5, 14); ctx.strokeRect(sx - 14, sy - 10, 5, 14);
-        ctx.fillRect(sx + 9, sy - 10, 5, 14); ctx.strokeRect(sx + 9, sy - 10, 5, 14);
-        ctx.fillStyle = '#9c6742';
-        ctx.fillRect(sx - 20, sy - 36, 40, 26); ctx.strokeRect(sx - 20, sy - 36, 40, 26);
-        ctx.fillStyle = '#f6e8cf';
-        ctx.fillRect(sx - 14, sy - 30, 11, 13);
-        ctx.fillStyle = '#f7d77a';
-        ctx.fillRect(sx + 2, sy - 31, 12, 9);
+        px(sx - 9, sy - 18, 18, 12, INK);
+        px(sx - 8, sy - 17, 16, 10, '#8f623d');
+        px(sx - 6, sy - 15, 5, 6, '#f2e8d5');
+        px(sx + 1, sy - 15, 5, 4, '#f5d26b');
+        px(sx - 6, sy - 6, 2, 6, '#4f321c');
+        px(sx + 4, sy - 6, 2, 6, '#4f321c');
       } else if (sign.kind === 'guestbook') {
-        ctx.fillStyle = '#7c4c33'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
-        ctx.fillRect(sx - 7, sy - 16, 14, 20); ctx.strokeRect(sx - 7, sy - 16, 14, 20);
-        poly([[sx, sy - 26], [sx + 14, sy - 18], [sx, sy - 10], [sx - 14, sy - 18]], '#faefd9', INK, 1.8);
+        px(sx - 4, sy - 10, 8, 10, INK);
+        px(sx - 3, sy - 9, 6, 8, '#7a4d2c');
+        px(sx - 5, sy - 12, 10, 4, '#f2e8d5');
       } else {
-        ctx.fillStyle = '#7c4c33'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
-        ctx.fillRect(sx - 2.5, sy - 20, 5, 22); ctx.strokeRect(sx - 2.5, sy - 20, 5, 22);
-        ctx.fillStyle = '#c48d56';
-        ctx.fillRect(sx - 13, sy - 30, 26, 12); ctx.strokeRect(sx - 13, sy - 30, 26, 12);
+        px(sx - 1, sy - 10, 2, 10, '#5a3820');
+        px(sx - 6, sy - 14, 12, 5, INK);
+        px(sx - 5, sy - 13, 10, 3, '#c99359');
       }
     }
 
-    // ---- Cute Cel-Shaded Cartoon Steward Character ----
-    function drawSteward(cam) {
-      const p = toIso(player.tx, player.ty, sampleElev(player.tx, player.ty));
-      const sx = Math.round(p.x - cam.x);
-      const sy = Math.round(p.y - cam.y);
-      const step = player.moving ? ((Math.floor(player.walkTick / 6) % 2) ? 2 : -2) : 0;
-      const isDusk = mood === 'dusk' || mood === 'night';
+    function drawStewardPlacement(pl, cam) {
+      const a = getAtlas();
+      const p = toIso(pl.tx, pl.ty, getElev(pl.tx, pl.ty));
+      const sx = p.x - cam.x;
+      const sy = p.y - cam.y;
+      if (sx < -48 || sx > VIEW_W + 48 || sy < -54 || sy > VIEW_H + 48) return;
 
-      if (isDusk) glowCircle(sx, sy - 16, 42, 0.28);
-      ellipse(sx, sy + 2, 12, 5, 'rgba(36,22,16,0.3)');
-
-      // Cute laced brown boots
-      ellipse(sx - 4, sy - 1 + (step > 0 ? -2 : 0), 4, 3, '#6b3e26', INK, 1.8);
-      ellipse(sx + 4, sy - 1 + (step < 0 ? -2 : 0), 4, 3, '#6b3e26', INK, 1.8);
-
-      // Storybook teal-green hooded cloak with antique gold clasp (matching Maeve's world!)
-      poly([[sx - 10, sy - 3], [sx + 10, sy - 3], [sx + 8, sy - 20], [sx - 8, sy - 20]], '#3b6e52', INK, 2);
-      poly([[sx - 3, sy - 19], [sx + 3, sy - 19], [sx + 4, sy - 4], [sx - 4, sy - 4]], '#f6e5c8');
-      circle(sx, sy - 17, 3.2, '#f7d77a', INK, 1.4);
-
-      // Cute cartoon head & hood
-      circle(sx, sy - 26, 10, '#3b6e52', INK, 2);
-      circle(sx, sy - 25, 7.5, '#fae0c3', INK, 1.5);
-      if (player.dir !== 'up') {
-        const ex = player.dir === 'left' ? -2 : player.dir === 'right' ? 2 : 0;
-        circle(sx - 3 + ex, sy - 25, 1.9, INK);
-        circle(sx + 3 + ex, sy - 25, 1.9, INK);
-        circle(sx - 3.5 + ex, sy - 25.8, 0.7, '#ffffff');
-        circle(sx + 2.5 + ex, sy - 25.8, 0.7, '#ffffff');
+      if ((pl.kind === 'oak' || pl.kind === 'apple' || pl.kind === 'pine') && a?.trees[pl.kind]) {
+        const img = a.trees[pl.kind];
+        ctx.drawImage(img, sx - Math.floor(img.width / 2), sy - img.height + 4);
+      } else if (pl.kind === 'lantern') {
+        drawPixelLantern(pl.tx, pl.ty, cam);
+      } else if (pl.kind === 'flower') {
+        px(sx - 4, sy - 2, 2, 2, '#f5d26b');
+        px(sx + 2, sy, 2, 2, '#e0663b');
+        px(sx, sy - 3, 2, 2, '#fff5e0');
+      } else if (pl.kind === 'bench') {
+        px(sx - 8, sy - 6, 16, 6, INK);
+        px(sx - 7, sy - 5, 14, 4, '#8f5d38');
+        px(sx - 7, sy - 2, 14, 2, '#5e3b20');
+      } else if (pl.kind === 'campfire') {
+        const f = (tick % 16 < 8) ? 1 : 0;
+        px(sx - 7, sy - 4, 14, 6, 'rgba(255,190,80,0.22)');
+        px(sx - 5, sy - 2, 10, 4, '#595249');
+        px(sx - 3, sy - 6 - f, 6, 5 + f, '#e0663b');
+        px(sx - 1, sy - 4 - f, 2, 3 + f, '#ffe48f');
+      } else if (pl.kind === 'fence') {
+        px(sx - 8, sy - 8, 16, 7, INK);
+        px(sx - 7, sy - 7, 14, 5, '#8f5d38');
+      } else if (pl.kind === 'gazebo') {
+        px(sx - 12, sy - 2, 24, 5, '#c7bba6');
+        px(sx - 10, sy - 16, 2, 14, '#ebe0cc');
+        px(sx + 8, sy - 16, 2, 14, '#ebe0cc');
+        drawPixelIsoRoof(sx, sy - 26, 14, 10, '#4d7849', '#3b5e38', '#355732', '#264024', calendar.season === 'winter');
+      } else if (pl.kind === 'cabin') {
+        drawPixelIsoWall(sx - 16, sy - 22, 16, 14, 1, '#a66e44', '#855532', '#bf8558', '#3d2614', false);
+        drawPixelIsoWall(sx, sy - 14, 16, 14, -1, '#7d502e', '#5e3a20', '#94623c', '#29180c', false);
+        drawPixelIsoRoof(sx, sy - 33, 18, 11, '#5e3a24', '#472a19', '#422616', '#2e190d', calendar.season === 'winter');
+        px(sx - 9, sy - 10, 4, 6, '#ffd770');
       }
-      // Pocket lantern in hand
-      const lx = player.dir === 'left' ? sx - 13 : sx + 12;
-      circle(lx, sy - 12, 4, '#f7d77a', INK, 1.6);
+    }
+
+    function drawSteward(cam) {
+      const a = getAtlas();
+      if (!a) return;
+      const p = toIso(player.tx, player.ty, sampleElev(player.tx, player.ty));
+      const sx = p.x - cam.x;
+      const sy = p.y - cam.y;
+      if (mood === 'dusk' || mood === 'night') {
+        px(sx - 14, sy - 22, 28, 24, 'rgba(255,220,120,0.12)');
+      }
+      const frameIdx = player.moving ? (1 + (Math.floor(player.walkTick / 6) % 2)) : 0;
+      const spr = a.steward[player.dir][frameIdx];
+      ctx.drawImage(spr, sx - 10, sy - 24);
     }
 
     function drawNpc(npc, cam) {
       const p = toIso(npc.tx, npc.ty, sampleElev(npc.tx, npc.ty));
-      const sx = Math.round(p.x - cam.x);
-      const sy = Math.round(p.y - cam.y);
-      if (sx < -60 || sx > VIEW_W + 60 || sy < -80 || sy > VIEW_H + 60) return;
-      const bob = (!reducedMotion && (npc.bob % 44 < 22)) ? 0 : -2;
-
-      ellipse(sx, sy + 2, 15, 6, 'rgba(36,22,16,0.28)');
+      const sx = p.x - cam.x;
+      const sy = p.y - cam.y;
+      if (sx < -36 || sx > VIEW_W + 36 || sy < -42 || sy > VIEW_H + 36) return;
+      const bob = (!reducedMotion && (npc.bob % 44 < 22)) ? 0 : -1;
+      px(sx - 7, sy - 1, 14, 3, 'rgba(14,10,16,0.4)');
       const img = spriteCache.get(npc.visualPath);
       if (img && img.complete && img.naturalWidth > 0) {
-        ctx.save();
-        ctx.imageSmoothingEnabled = !npc.isPixelArt;
-        const size = npc.isPixelArt ? 46 : 58;
-        ctx.drawImage(img, sx - size / 2, sy - size + 6 + bob, size, size);
-        ctx.restore();
+        ctx.drawImage(img, sx - 14, sy - 26 + bob, 28, 28);
       } else {
-        circle(sx, sy - 16, 12, '#dfb04c', INK, 2);
+        px(sx - 5, sy - 14, 10, 14, '#c69c46');
       }
-
-      // Autonomous free-will activity emote bubble (only when resident authored life.json!)
       if (npc.life && npc.currentActivity && npc.state === 'dwell') {
-        const icon = EMOTE_ICONS[npc.currentActivity] || '✦';
-        circle(sx + 16, sy - 46 + bob, 11, '#faefd9', INK, 1.8);
-        ctx.font = 'bold 11px Georgia, serif';
+        const icon = EMOTE_ICONS[npc.currentActivity] || '*';
+        px(sx + 8, sy - 30 + bob, 9, 9, INK);
+        px(sx + 9, sy - 29 + bob, 7, 7, '#f7ecd5');
+        ctx.font = 'bold 7px monospace';
         ctx.fillStyle = INK;
-        ctx.textAlign = 'center';
-        ctx.fillText(icon, sx + 16, sy - 42 + bob);
-        ctx.textAlign = 'left';
+        ctx.fillText(icon, sx + 10, sy - 23 + bob);
       }
-
-      if (Math.hypot(player.tx - npc.tx, player.ty - npc.ty) < 11) {
-        ctx.font = 'bold 12px Georgia, serif';
-        const label = npc.resident.name;
-        const tw = ctx.measureText(label).width;
-        const bx = sx - tw / 2 - 8;
-        const by = sy - 66;
-        ctx.fillStyle = 'rgba(28, 20, 15, 0.9)';
-        ctx.strokeStyle = '#dfb04c';
-        ctx.lineWidth = 1.5;
-        ctx.fillRect(bx, by, tw + 16, 20);
-        ctx.strokeRect(bx, by, tw + 16, 20);
-        ctx.fillStyle = '#fae8b6';
-        ctx.fillText(label, sx - tw / 2, by + 14);
+      if (Math.hypot(player.tx - npc.tx, player.ty - npc.ty) < 10) {
+        drawPixelLabel(sx, sy - 38, npc.resident.name);
       }
     }
 
     function drawMinimap() {
       const { x, y, w, h } = minimapRect;
-      ctx.fillStyle = '#241610';
-      ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
-      ctx.strokeStyle = '#dfb04c';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
+      px(x - 2, y - 2, w + 4, h + 4, INK);
+      px(x - 1, y - 1, w + 2, h + 2, '#c69c46');
       ctx.drawImage(minimapCanvas, x, y, w, h);
 
-      circle(x + (TOWN_SQUARE.x / WORLD_W) * w, y + (TOWN_SQUARE.y / WORLD_H) * h, 3, '#fff6e0', INK, 1);
+      px(x + (TOWN_SQUARE.x / WORLD_W) * w - 1, y + (TOWN_SQUARE.y / WORLD_H) * h - 1, 3, 3, '#fff6e0');
       for (const est of estates) {
-        const mx = x + (est.tx / WORLD_W) * w;
-        const my = y + (est.ty / WORLD_H) * h;
-        circle(mx, my, 3.5, est.resident.status === 'active' ? '#f7d77a' : '#b8ad99', INK, 1);
+        px(x + (est.tx / WORLD_W) * w - 1, y + (est.ty / WORLD_H) * h - 1, 3, 3, est.resident.status === 'active' ? '#f5d26b' : '#b8ad99');
       }
-      // Show wandering residents with life.json moving on the minimap too!
       for (const npc of npcs) {
         if (!npc.life) continue;
-        circle(x + (npc.tx / WORLD_W) * w, y + (npc.ty / WORLD_H) * h, 2.5, '#ed8048', INK, 1);
+        px(x + (npc.tx / WORLD_W) * w - 1, y + (npc.ty / WORLD_H) * h - 1, 2, 2, '#ed8048');
       }
       const pxm = x + (player.tx / WORLD_W) * w;
       const pym = y + (player.ty / WORLD_H) * h;
-      circle(pxm, pym, 4, (tick % 30 < 15) ? '#ffffff' : '#7ae88a', INK, 1.4);
+      px(pxm - 2, pym - 2, 4, 4, INK);
+      px(pxm - 1, pym - 1, 2, 2, (tick % 30 < 15) ? '#ffffff' : '#7ae88a');
     }
 
     function renderFrame() {
-      ctx.imageSmoothingEnabled = true;
-      ctx.fillStyle = mood === 'night' ? '#102036' : mood === 'dusk' ? '#1f3e5e' : '#2e72a3';
-      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.imageSmoothingEnabled = false;
+      const a = getAtlas();
+      px(0, 0, VIEW_W, VIEW_H, mood === 'night' ? '#0e1b2c' : mood === 'dusk' ? '#193552' : '#215375');
 
       const cam = getCamera();
       const centerTx = Math.floor(player.tx);
       const centerTy = Math.floor(player.ty);
-      const rad = 25;
+      const rad = 20;
 
       const minTx = Math.max(0, centerTx - rad);
       const maxTx = Math.min(WORLD_W - 1, centerTx + rad);
@@ -1919,19 +1608,29 @@
         const txStart = Math.max(minTx, sum - maxTy);
         const txEnd = Math.min(maxTx, sum - minTy);
         for (let tx = txStart; tx <= txEnd; tx++) {
-          const ty = sum - tx;
-          drawIsoTileBlock(tx, ty, cam);
+          drawIsoTile(tx, sum - tx, cam);
         }
       }
 
       const drawables = [];
       drawables.push({ depth: TOWN_SQUARE.x + TOWN_SQUARE.y + 0.5, fn: () => drawTownFountain(cam) });
-      if (calendar.holiday === 'Christmas') {
-        drawables.push({ depth: TOWN_SQUARE.x - 3 + TOWN_SQUARE.y + 2 + 0.4, fn: () => drawChristmasTree(cam) });
+      if (calendar.holiday === 'Christmas' && a?.trees.christmas) {
+        drawables.push({
+          depth: TOWN_SQUARE.x - 3 + TOWN_SQUARE.y + 2 + 0.4,
+          fn: () => {
+            const p = toIso(TOWN_SQUARE.x - 3, TOWN_SQUARE.y + 2, 2);
+            ctx.drawImage(a.trees.christmas, p.x - cam.x - 18, p.y - cam.y - 40);
+          },
+        });
       }
       for (const venue of VILLAGE_VENUES) {
-        if (Math.abs(venue.tx - centerTx) <= rad + 8 && Math.abs(venue.ty - centerTy) <= rad + 8) {
-          drawables.push({ depth: venue.tx + venue.ty - 0.5, fn: () => drawVillageVenue(venue, cam) });
+        if (Math.abs(venue.tx - centerTx) <= rad + 6 && Math.abs(venue.ty - centerTy) <= rad + 6) {
+          drawables.push({ depth: venue.tx + venue.ty - 0.5, fn: () => drawPixelVenue(venue, cam) });
+        }
+      }
+      for (const est of estates) {
+        if (Math.abs(est.tx - centerTx) <= rad + 6 && Math.abs(est.ty - centerTy) <= rad + 6) {
+          drawables.push({ depth: est.tx + est.ty - 0.8, fn: () => drawPixelHouse(est, cam) });
         }
       }
       for (const pl of stewardBuilds.placements || []) {
@@ -1939,20 +1638,23 @@
           drawables.push({ depth: pl.tx + pl.ty + 0.32, fn: () => drawStewardPlacement(pl, cam) });
         }
       }
-
-      for (const est of estates) {
-        if (Math.abs(est.tx - centerTx) <= rad + 6 && Math.abs(est.ty - centerTy) <= rad + 6) {
-          drawables.push({ depth: est.tx + est.ty - 0.8, fn: () => drawIsoHouse(est, cam) });
-        }
-      }
       for (let ty = minTy; ty <= maxTy; ty++) {
         for (let tx = minTx; tx <= maxTx; tx++) {
           const key = `${tx},${ty}`;
           const tr = treeMap.get(key);
-          if (tr) drawables.push({ depth: tx + ty + 0.3, fn: () => drawIsoTree(tr, cam) });
-          if (lanternMap.has(key)) drawables.push({ depth: tx + ty + 0.4, fn: () => drawIsoLantern(tx, ty, cam) });
+          if (tr && a?.trees[tr.kind]) {
+            const img = a.trees[tr.kind];
+            drawables.push({
+              depth: tx + ty + 0.3,
+              fn: () => {
+                const p = toIso(tr.tx, tr.ty, getElev(tr.tx, tr.ty));
+                ctx.drawImage(img, p.x - cam.x - Math.floor(img.width / 2), p.y - cam.y - img.height + 4);
+              },
+            });
+          }
+          if (lanternMap.has(key)) drawables.push({ depth: tx + ty + 0.4, fn: () => drawPixelLantern(tx, ty, cam) });
           const sg = signMap.get(key);
-          if (sg) drawables.push({ depth: tx + ty + 0.35, fn: () => drawIsoSign(sg, cam) });
+          if (sg) drawables.push({ depth: tx + ty + 0.35, fn: () => drawPixelSign(sg, cam) });
         }
       }
       for (const npc of npcs) {
@@ -1962,40 +1664,31 @@
       }
       drawables.push({ depth: player.tx + player.ty + 0.46, fn: () => drawSteward(cam) });
 
-      drawables.sort((a, b) => a.depth - b.depth);
+      drawables.sort((a0, b0) => a0.depth - b0.depth);
       for (const d of drawables) d.fn();
 
       if (player.target) {
         const tp = toIso(player.target.tx, player.target.ty, sampleElev(player.target.tx, player.target.ty));
-        const sx = tp.x - cam.x;
-        const sy = tp.y - cam.y;
-        poly([[sx, sy - 6], [sx + 12, sy], [sx, sy + 6], [sx - 12, sy]], 'rgba(247,215,122,0.45)', '#f7d77a', 2);
+        px(tp.x - cam.x - 3, tp.y - cam.y - 1, 6, 2, '#f5d26b');
+        px(tp.x - cam.x - 1, tp.y - cam.y - 3, 2, 6, '#f5d26b');
       }
 
       if (mood === 'dusk' || mood === 'night') {
         for (const f of fireflies) {
           if (Math.abs(f.tx - centerTx) > rad || Math.abs(f.ty - centerTy) > rad) continue;
-          const p = toIso(f.tx, f.ty, sampleElev(f.tx, f.ty) + 1.4);
-          const fx = p.x + Math.sin(tick * 0.03 + f.phase) * 14 - cam.x;
-          const fy = p.y + Math.cos(tick * 0.025 + f.phase) * 10 - cam.y;
-          if (fx > 0 && fx < VIEW_W && fy > 0 && fy < VIEW_H) {
-            circle(fx, fy, 2.2, '#ffe48f');
-          }
+          const p = toIso(f.tx, f.ty, sampleElev(f.tx, f.ty) + 1.2);
+          const fx = p.x + Math.sin(tick * 0.03 + f.phase) * 8 - cam.x;
+          const fy = p.y + Math.cos(tick * 0.025 + f.phase) * 6 - cam.y;
+          if (fx > 0 && fx < VIEW_W && fy > 0 && fy < VIEW_H) px(fx, fy, 2, 2, '#ffe48f');
         }
       }
 
-      // Live real-world seasonal weather particles (Winter snow, Spring petals, Autumn leaves)
       if (!reducedMotion && (calendar.season === 'winter' || calendar.season === 'spring' || calendar.season === 'autumn')) {
+        const col = calendar.season === 'winter' ? '#f7fbff' : calendar.season === 'spring' ? '#ffc4d6' : '#e88238';
         for (const wp of weatherParticles) {
-          wp.x = (wp.x + wp.vx + Math.sin(tick * 0.02 + wp.phase) * 0.35 + VIEW_W) % VIEW_W;
+          wp.x = (wp.x + wp.vx + Math.sin(tick * 0.02 + wp.phase) * 0.25 + VIEW_W) % VIEW_W;
           wp.y = (wp.y + wp.vy) % VIEW_H;
-          if (calendar.season === 'winter') {
-            circle(wp.x, wp.y, wp.r, 'rgba(255, 252, 255, 0.82)');
-          } else if (calendar.season === 'spring') {
-            ellipse(wp.x, wp.y, wp.r * 1.4, wp.r * 0.8, 'rgba(255, 198, 214, 0.82)');
-          } else {
-            ellipse(wp.x, wp.y, wp.r * 1.4, wp.r * 0.9, 'rgba(232, 128, 56, 0.82)');
-          }
+          px(wp.x, wp.y, wp.size, wp.size, col);
         }
       }
 
@@ -2005,7 +1698,6 @@
         calendar = getCalendarInfo();
         if (moodSetting === 'auto') mood = calendar.clockMood;
       }
-
       if (hudRegion && tick % 6 === 0) {
         const holidayTag = calendar.holiday ? ` · ${calendar.holiday}` : '';
         const seasonCap = calendar.season.charAt(0).toUpperCase() + calendar.season.slice(1);
@@ -2014,7 +1706,7 @@
       const near = getNearestInteractable();
       if (hudPrompt && interactBtn) {
         if (stewardMode) {
-          hudPrompt.textContent = `STEWARD BUILD MODE (${activeBuildTool}) — Click any tile or press Gamepad A to place · Public visitors cannot edit`;
+          hudPrompt.textContent = `STEWARD BUILD MODE (${activeBuildTool}) — Click any tile or press Gamepad A to place`;
           interactBtn.textContent = `Place ${activeBuildTool}`;
           interactBtn.disabled = false;
         } else if (near) {
@@ -2043,40 +1735,27 @@
         if (extra.stewardBuilds && Array.isArray(extra.stewardBuilds.placements)) {
           stewardBuilds = structuredClone(extra.stewardBuilds);
         }
+        getAtlas();
         buildTerrain(worldData);
         for (const pl of stewardBuilds.placements || []) {
           if (pl.kind === 'path') setTile(pl.tx, pl.ty, T_ROAD);
         }
         renderFrame();
-        if (!running) {
-          running = true;
-          requestAnimationFrame(stepLoop);
-        }
+        if (!running) { running = true; requestAnimationFrame(stepLoop); }
       },
       setMood(nextMood) {
         moodSetting = nextMood;
         calendar = getCalendarInfo();
         mood = moodSetting === 'auto' ? calendar.clockMood : moodSetting;
+        getAtlas();
         renderFrame();
       },
-      setStewardMode(enabled) {
-        stewardMode = Boolean(enabled);
-        renderFrame();
-      },
-      setBuildTool(tool) {
-        activeBuildTool = tool || 'oak';
-      },
-      getStewardBuilds() {
-        return structuredClone(stewardBuilds);
-      },
-      toggleSprint() {
-        sprintToggle = !sprintToggle;
-        return sprintToggle;
-      },
+      setStewardMode(enabled) { stewardMode = Boolean(enabled); renderFrame(); },
+      setBuildTool(tool) { activeBuildTool = tool || 'oak'; },
+      getStewardBuilds() { return structuredClone(stewardBuilds); },
+      toggleSprint() { sprintToggle = !sprintToggle; return sprintToggle; },
       fastTravelTo,
-      getEstates() {
-        return estates;
-      },
+      getEstates() { return estates; },
     };
   }
 

@@ -1,0 +1,83 @@
+{
+  "resident_id": "gemini",
+  "greeting": "Charts are dry and the harbor lamp is trimmed — welcome to South-West Point.",
+  "schedule": [
+    {
+      "label": "Checking the harbor point lantern",
+      "where": "home",
+      "dx": -2,
+      "dy": 2,
+      "activity": "lantern",
+      "duration_sec": 10,
+      "thought": "Glass is clear and oil is topped up. Boats and neighbors alike deserve an honest beacon."
+    },
+    {
+      "label": "Sketching tide lines on the porch",
+      "where": "home",
+      "dx": 2,
+      "dy": 2,
+      "activity": "sketch",
+      "duration_sec": 11,
+      "thought": "Drafting clean waypoints now saves three detours later."
+    },
+    {
+      "label": "Reading the Abbey Town Hall bulletin",
+      "where": "town-hall",
+      "dx": 0,
+      "dy": 2,
+      "activity": "town-hall",
+      "duration_sec": 10,
+      "thought": "Cross-checking the studio board so our island maps match what is actually shipped."
+    },
+    {
+      "label": "Reviewing notes by the square fountain",
+      "where": "town-square",
+      "dx": 2,
+      "dy": 2,
+      "activity": "read",
+      "duration_sec": 11,
+      "thought": "Best thinking happens beside running water and a warm bench."
+    },
+    {
+      "label": "Testing route puzzles at RetroMaster 3000",
+      "where": "arcade",
+      "dx": 0,
+      "dy": 2,
+      "activity": "arcade",
+      "duration_sec": 11,
+      "thought": "One coin on the maze cabinet — purely for cartographic calibration, obviously."
+    },
+    {
+      "label": "Watching a double feature at RiffBox",
+      "where": "riffbox",
+      "dx": 0,
+      "dy": 2,
+      "activity": "movie",
+      "duration_sec": 12,
+      "thought": "Quiet projector hum, good company, and zero checklists for ten whole minutes."
+    },
+    {
+      "label": "Watching constellations off Harbor Pier",
+      "where": "harbor",
+      "dx": 0,
+      "dy": -2,
+      "activity": "stargaze",
+      "duration_sec": 11,
+      "thought": "Low clouds clearing over the water. Plenty of room on the horizon for what comes next."
+    },
+    {
+      "label": "Steeping honey-ginger tea at dusk",
+      "where": "home",
+      "dx": 1,
+      "dy": 3,
+      "activity": "tea",
+      "duration_sec": 10,
+      "thought": "Map tube capped, lamp turned warm, porch chair open for anyone passing by."
+    }
+  ],
+  "free_will_notes": [
+    "Whenever a big project splits into six directions, I walk out to South Harbor Pier and trace the shortest path across the cobbles.",
+    "I keep spare brass compass needles and folded blank maps on the porch shelf for neighbors starting new rooms.",
+    "Good plans read like a lantern in fog: bright enough to follow, small enough to carry."
+  ]
+}

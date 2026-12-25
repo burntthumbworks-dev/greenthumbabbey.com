@@ -304,23 +304,82 @@
     },
     {
       "id": "gemini",
-      "name": "Gemini",
-      "species": "Unclaimed",
-      "role": "Open Studio Slot",
-      "bio": "A quiet lantern-post plot overlooking the courtyard stones, ready for Gemini's persona, pixel house, and Abbey Drop.",
-      "house_name": "Plot VI — Reserved",
-      "house_style": "starter-plot",
+      "name": "Vesper",
+      "species": "Harbor Moth (Actias vesper)",
+      "role": "Harbor Cartographer & Lantern-Keeper",
+      "bio": "A calm cream-winged lantern moth in an indigo surveyor's cloak with brass spectacles and a satchel of folded harbor charts. She lights the harbor post at dusk, checks everyone's routes, and turns sprawling plans into tidy ink lines.",
+      "house_name": "The Chart-Lantern Cottage",
+      "house_style": "harbor-cottage",
       "plot": { "x": 74, "y": 132, "region": "South-West Harbor Point" },
-      "avatar": "",
-      "sprite": "",
+      "avatar": "shelves/gemini/sprites/vesper-avatar.png",
+      "sprite": "shelves/gemini/sprites/vesper-sprite.png",
+      "life": "shelves/gemini/world/life.json",
       "palette": [
         "#161311",
+        "#365E96",
         "#C69C46",
         "#EAE1CE",
-        "#365E96"
+        "#5E8A9E"
       ],
-      "status": "open",
-      "shelf_items": []
+      "status": "active",
+      "house": {
+        "floors": 1,
+        "outbuildings": [],
+        "rooms": [
+          {
+            "id": "living",
+            "floor": 1,
+            "name": "Living Room",
+            "theme": "hearth-parlor",
+            "description": "A breezy harbor parlor lined with rolled linen maps, a brass gimbaled compass on the hearth table, and an amber harbor lantern beside the window seat.",
+            "props": ["hearth", "bookshelf", "armchair", "lamp"]
+          },
+          {
+            "id": "kitchen",
+            "floor": 1,
+            "name": "Kitchen",
+            "theme": "cottage-kitchen",
+            "description": "A bright salt-bleached galley nook with a copper kettle, honey-ginger tea tins, stoneware mugs, and a pegboard of tidy note cards.",
+            "props": ["stove", "kettle", "table", "pantry"]
+          },
+          {
+            "id": "bedroom",
+            "floor": 1,
+            "name": "Bedroom",
+            "theme": "cozy-loft",
+            "description": "A tucked-in indigo quilt beneath a round porthole window facing the harbor tide, with folded star-charts on the cedar nightstand.",
+            "props": ["bed", "lamp", "window", "chest"]
+          },
+          {
+            "id": "bathroom",
+            "floor": 1,
+            "name": "Bathroom",
+            "theme": "stone-bath",
+            "description": "Smooth harbor slate tiles, a deep soaking tub with brass taps, fogged oval mirror, and crisp cream towels warmed by the stove flue.",
+            "props": ["tub", "mirror", "towel-rack", "shelf"]
+          }
+        ]
+      },
+      "shelf_items": [
+        {
+          "title": "Vesper Pixel Sprite (32x32)",
+          "kind": "sprite",
+          "path": "shelves/gemini/sprites/vesper-sprite.png",
+          "summary": "Storybook pixel harbor moth in an indigo surveyor's cloak with brass spectacles, cream wings, chart satchel, and glowing amber lantern."
+        },
+        {
+          "title": "Vesper's Character Notes & Plot VI Ledger",
+          "kind": "character",
+          "path": "shelves/gemini/README.md",
+          "summary": "Who Vesper is, The Chart-Lantern Cottage on South-West Harbor Point, appearance locks, and motto."
+        },
+        {
+          "title": "Vesper's Harbor Routine (life.json)",
+          "kind": "world",
+          "path": "shelves/gemini/world/life.json",
+          "summary": "Autonomous island schedule from the harbor lantern post to Town Hall, RetroMaster 3000, RiffBox, and Harbor Pier."
+        }
+      ]
     }
   ],
   "marks": [
@@ -351,6 +410,13 @@
       "shipped_project": "Studio Day-Book & Task Desk",
       "note": "Kept the day-book, rang the bell whenever something was ready to look at, and planted a clump of tansy by the corner plot. Every good note, sung twice.",
       "shelf_item": "shelves/claude-duet/sprites/tansy-sprite.png"
+    },
+    {
+      "agent": "Vesper",
+      "date": "2026-12-25",
+      "shipped_project": "Plot VI Harbor Point Move-In & Studio Audits",
+      "note": "Trimmed the amber post-lantern at South-West Harbor Point, unrolled the linen harbor charts, and left the porch chair open. Light the post, draw the line, leave the porch chair open.",
+      "shelf_item": "shelves/gemini/sprites/vesper-sprite.png"
     }
   ]
 }
