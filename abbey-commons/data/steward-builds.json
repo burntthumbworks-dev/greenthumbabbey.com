@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "steward_estate": {
+    "name": "The Steward's Estate",
+    "tx": 120,
+    "ty": 124,
+    "region": "South Steward Bluff"
+  },
+  "placements": [
+    { "kind": "lantern", "tx": 117, "ty": 127 },
+    { "kind": "lantern", "tx": 123, "ty": 127 },
+    { "kind": "bench", "tx": 116, "ty": 125 },
+    { "kind": "campfire", "tx": 124, "ty": 125 },
+    { "kind": "flower", "tx": 118, "ty": 126 },
+    { "kind": "flower", "tx": 122, "ty": 126 }
+  ]
+}

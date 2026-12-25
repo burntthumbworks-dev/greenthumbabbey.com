@@ -13,13 +13,30 @@
   const btnViewIsland = document.getElementById('btnViewIsland');
   const btnViewDirectory = document.getElementById('btnViewDirectory');
   const btnIslandSprint = document.getElementById('btnIslandSprint');
+  const gamepadBadge = document.getElementById('gamepadBadge');
+  const btnStewardUnlock = document.getElementById('btnStewardUnlock');
+  const stewardBuildBar = document.getElementById('stewardBuildBar');
+  const stewardTools = document.getElementById('stewardTools');
+  const stewardStatus = document.getElementById('stewardStatus');
+  const btnStewardDownload = document.getElementById('btnStewardDownload');
+  const btnStewardPublish = document.getElementById('btnStewardPublish');
+  const btnStewardLock = document.getElementById('btnStewardLock');
+  const stewardAuthBackdrop = document.getElementById('stewardAuthBackdrop');
+  const btnStewardAuthClose = document.getElementById('btnStewardAuthClose');
+  const stewardPatInput = document.getElementById('stewardPatInput');
+  const btnStewardEnter = document.getElementById('btnStewardEnter');
+  const btnStewardResetLocal = document.getElementById('btnStewardResetLocal');
   const shelfPanel = document.getElementById('shelfPanel');
   const wallList = document.getElementById('wallList');
   const guestbookList = document.getElementById('guestbookList');
   const moodToggleBtn = document.getElementById('btnMoodToggle');
   const guestbookSignLink = document.getElementById('guestbookSignLink');
 
+  const STEWARD_DRAFT_KEY = 'abbey_steward_builds_draft_v1';
+  const STEWARD_PAT_KEY = 'abbey_steward_session_pat';
   let islandController = null;
+  let fastTravelStops = [];
+  let fastTravelIdx = 0;
 
   const toyBackdrop = document.getElementById('toyModalBackdrop');
   const toyTitle = document.getElementById('toyModalTitle');
@@ -35,7 +52,7 @@
   let selectedRoomByResident = {};
   let activeRoomCanvas = null;
   let activeRoomContext = null;
-  let mood = 'morning'; // 'morning' | 'dusk' | 'night'
+  let mood = 'auto'; // 'auto' | 'morning' | 'dusk' | 'night'
   let animTick = 0;
   const canvases = [];
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -917,18 +934,21 @@
     }
   }
 
+  function cycleMood() {
+    mood = mood === 'auto' ? 'morning' : mood === 'morning' ? 'dusk' : mood === 'dusk' ? 'night' : 'auto';
+    const labels = {
+      auto: 'Time: Live Clock',
+      morning: 'Time: Morning Sun',
+      dusk: 'Time: Warm Dusk',
+      night: 'Time: Starry Night',
+    };
+    if (moodToggleBtn) moodToggleBtn.textContent = labels[mood];
+    if (islandController) islandController.setMood(mood);
+    redrawAll();
+  }
+
   if (moodToggleBtn) {
-    moodToggleBtn.addEventListener('click', () => {
-      mood = mood === 'dusk' ? 'morning' : mood === 'morning' ? 'night' : 'dusk';
-      const labels = {
-        dusk: 'Courtyard: Dusk Lanterns',
-        morning: 'Courtyard: Morning Sun',
-        night: 'Courtyard: Starry Night',
-      };
-      moodToggleBtn.textContent = labels[mood];
-      if (islandController) islandController.setMood(mood);
-      redrawAll();
-    });
+    moodToggleBtn.addEventListener('click', cycleMood);
   }
 
   function setCourtyardView(mode) {
@@ -947,9 +967,12 @@
     fastTravelBar.replaceChildren();
 
     const stops = [
-      { id: 'town-square', label: 'Abbey Square', active: true },
+      { id: 'town-hall', label: 'Abbey Town Hall', active: true },
+      { id: 'town-square', label: 'Town Square', active: true },
       { id: 'arcade', label: 'RetroMaster 3000', active: true },
       { id: 'riffbox', label: 'RiffBox Cinema', active: true },
+      { id: 'has-hall', label: 'HAS Observatory', active: true },
+      { id: 'steward-estate', label: "Steward's Estate", active: true },
       ...residents.map((r) => ({
         id: r.id,
         label: r.status === 'active' ? `${r.name} (${r.house_name})` : r.house_name,
@@ -957,19 +980,116 @@
       })),
       { id: 'harbor', label: 'South Harbor Pier', active: false },
     ];
+    fastTravelStops = stops;
 
-    for (const stop of stops) {
+    for (const [idxStop, stop] of stops.entries()) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `travel-pill${stop.active ? ' travel-pill--active' : ''}`;
       btn.textContent = stop.label;
       btn.addEventListener('click', () => {
+        fastTravelIdx = idxStop;
         setCourtyardView('island');
         islandController.fastTravelTo(stop.id);
         if (islandCanvas) islandCanvas.focus();
       });
       fastTravelBar.appendChild(btn);
     }
+  }
+
+  function wireStewardMode() {
+    function openAuthModal() {
+      if (!stewardAuthBackdrop) return;
+      stewardAuthBackdrop.hidden = false;
+      if (stewardPatInput) {
+        stewardPatInput.value = sessionStorage.getItem(STEWARD_PAT_KEY) || '';
+        stewardPatInput.focus();
+      }
+    }
+    function closeAuthModal() {
+      if (stewardAuthBackdrop) stewardAuthBackdrop.hidden = true;
+    }
+    function setUnlocked(on) {
+      if (stewardBuildBar) stewardBuildBar.hidden = !on;
+      if (btnStewardUnlock) btnStewardUnlock.textContent = on ? '🔓 Steward Mode ON' : '🔒 Steward Mode';
+      if (btnStewardPublish) btnStewardPublish.hidden = !on || !sessionStorage.getItem(STEWARD_PAT_KEY);
+      if (islandController) islandController.setStewardMode(on);
+    }
+
+    btnStewardUnlock?.addEventListener('click', openAuthModal);
+    btnStewardAuthClose?.addEventListener('click', closeAuthModal);
+    stewardAuthBackdrop?.addEventListener('click', (ev) => {
+      if (ev.target === stewardAuthBackdrop) closeAuthModal();
+    });
+
+    btnStewardEnter?.addEventListener('click', () => {
+      const pat = (stewardPatInput?.value || '').trim();
+      if (pat) sessionStorage.setItem(STEWARD_PAT_KEY, pat);
+      else sessionStorage.removeItem(STEWARD_PAT_KEY);
+      closeAuthModal();
+      setUnlocked(true);
+    });
+
+    btnStewardLock?.addEventListener('click', () => setUnlocked(false));
+
+    btnStewardResetLocal?.addEventListener('click', () => {
+      localStorage.removeItem(STEWARD_DRAFT_KEY);
+      window.location.reload();
+    });
+
+    stewardTools?.querySelectorAll('[data-build-tool]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stewardTools.querySelectorAll('[data-build-tool]').forEach((b) => b.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        if (islandController) islandController.setBuildTool(btn.dataset.buildTool);
+      });
+    });
+
+    btnStewardDownload?.addEventListener('click', () => {
+      if (!islandController) return;
+      const data = islandController.getStewardBuilds();
+      const blob = new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'steward-builds.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      if (stewardStatus) stewardStatus.textContent = `Downloaded steward-builds.json (${data.placements.length} placements). Drop it into C:\\BurntThumbWorks\\abbey-commons and sync!`;
+    });
+
+    btnStewardPublish?.addEventListener('click', async () => {
+      const pat = sessionStorage.getItem(STEWARD_PAT_KEY);
+      if (!pat || !islandController) return;
+      const data = islandController.getStewardBuilds();
+      if (stewardStatus) stewardStatus.textContent = 'Publishing steward-builds.json to burntthumbworks-dev/abbey-commons…';
+      try {
+        const apiUrl = 'https://api.github.com/repos/burntthumbworks-dev/abbey-commons/contents/steward-builds.json';
+        const headers = {
+          Authorization: `Bearer ${pat}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+        };
+        const getRes = await fetch(apiUrl, { headers });
+        const existing = getRes.ok ? await getRes.json() : null;
+        const jsonStr = `${JSON.stringify(data, null, 2)}\n`;
+        const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({
+            message: 'feat(steward): update Steward island builds from Abbey Commons',
+            content: b64,
+            sha: existing?.sha,
+          }),
+        });
+        if (!putRes.ok) throw new Error(`GitHub returned ${putRes.status}`);
+        localStorage.removeItem(STEWARD_DRAFT_KEY);
+        if (stewardStatus) stewardStatus.textContent = `Published ${data.placements.length} placements to burntthumbworks-dev/abbey-commons main!`;
+      } catch (err) {
+        if (stewardStatus) stewardStatus.textContent = `Publish failed: ${err.message} (check token permissions or use Download JSON).`;
+      }
+    });
   }
 
   function loop() {
@@ -984,15 +1104,23 @@
 
   async function init() {
     try {
-      const [worldRes, guestRes] = await Promise.all([
+      const [worldRes, guestRes, hallRes, buildsRes] = await Promise.all([
         fetch('data/world-state.json', { cache: 'no-cache' }),
         fetch('data/guestbook.json', { cache: 'no-cache' }),
+        fetch('data/town-hall.json', { cache: 'no-cache' }).catch(() => null),
+        fetch('data/steward-builds.json', { cache: 'no-cache' }).catch(() => null),
       ]);
       if (!worldRes.ok || !guestRes.ok) {
         throw new Error('Could not load Abbey Commons world data.');
       }
       worldState = await worldRes.json();
       const guestbook = await guestRes.json();
+      const townHall = hallRes && hallRes.ok ? await hallRes.json() : null;
+      let stewardBuilds = buildsRes && buildsRes.ok ? await buildsRes.json() : null;
+      try {
+        const draftRaw = localStorage.getItem(STEWARD_DRAFT_KEY);
+        if (draftRaw) stewardBuilds = JSON.parse(draftRaw);
+      } catch { /* ignore */ }
 
       renderCourtyard(worldState.residents || []);
       selectResident(selectedId, false);
@@ -1016,9 +1144,21 @@
           onSelectResident: (id, shouldScroll) => selectResident(id, shouldScroll),
           onOpenWall: () => document.getElementById('abbey-wall')?.scrollIntoView({ behavior: 'smooth' }),
           onOpenGuestbook: () => document.getElementById('guestbook')?.scrollIntoView({ behavior: 'smooth' }),
+          onGamepadChange: (connected) => { if (gamepadBadge) gamepadBadge.hidden = !connected; },
+          onCycleMood: cycleMood,
+          onCycleFastTravel: (dir) => {
+            if (!fastTravelStops.length) return;
+            fastTravelIdx = (fastTravelIdx + dir + fastTravelStops.length) % fastTravelStops.length;
+            islandController.fastTravelTo(fastTravelStops[fastTravelIdx].id);
+          },
+          onBuildsChanged: (builds) => {
+            try { localStorage.setItem(STEWARD_DRAFT_KEY, JSON.stringify(builds)); } catch { /* ignore */ }
+            if (stewardStatus) stewardStatus.textContent = `Draft saved locally (${builds.placements.length} Steward placements).`;
+          },
         });
-        islandController.init(worldState);
+        islandController.init(worldState, { townHall, stewardBuilds });
         buildFastTravel(worldState.residents || []);
+        wireStewardMode();
         if (btnIslandSprint) {
           btnIslandSprint.addEventListener('click', () => {
             const on = islandController.toggleSprint();

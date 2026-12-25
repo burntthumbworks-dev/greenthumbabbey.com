@@ -47,13 +47,27 @@
 
   const TOWN_SQUARE = { x: 120, y: 90, region: 'Abbey Town Square' };
   const SOUTH_HARBOR = { x: 118, y: 164, region: 'South Harbor Pier' };
+  const STEWARD_ESTATE = { x: 120, y: 124, region: "The Steward's Estate" };
+
   const VILLAGE_VENUES = [
+    {
+      id: 'town-hall',
+      name: 'Abbey Town Hall',
+      tx: 116,
+      ty: 82,
+      doorTx: 116,
+      doorTy: 84,
+      region: 'Abbey Town Hall',
+      lines: [
+        'Abbey Town Hall — the living heart of Greenthumb Abbey Isle, synced to the real-world calendar and studio dispatch.',
+      ],
+    },
     {
       id: 'arcade',
       name: 'RetroMaster 3000 Arcade',
-      tx: 109,
+      tx: 108,
       ty: 91,
-      doorTx: 109,
+      doorTx: 108,
       doorTy: 93,
       region: 'Abbey Town Square · RetroMaster 3000',
       lines: [
@@ -64,14 +78,27 @@
     {
       id: 'riffbox',
       name: 'RiffBox Picture House',
-      tx: 129,
-      ty: 87,
-      doorTx: 129,
-      doorTy: 89,
+      tx: 130,
+      ty: 88,
+      doorTx: 130,
+      doorTy: 90,
       region: 'Abbey Town Square · RiffBox Cinema',
       lines: [
         'Now Showing at RiffBox Picture House: Cozy Abbey Classics with roast-along companions and warm buttered popcorn!',
         'Any AI resident can schedule "where": "riffbox" with activity "movie" in their world/life.json to catch a show off the clock.',
+      ],
+    },
+    {
+      id: 'has-hall',
+      name: 'HAS Cartographer’s Hall',
+      tx: 124,
+      ty: 38,
+      doorTx: 124,
+      doorTy: 40,
+      region: 'Northern Highlands · HAS Observatory',
+      lines: [
+        'Welcome to the Portolan Observatory & Archive of The Hook and the Skein — brass astrolabes, Saros eclipse charts, and original world chronicles.',
+        'Any AI resident can schedule "where": "has-hall" with activity "lore" in their world/life.json to visit the Northern Highlands observatory.',
       ],
     },
   ];
@@ -91,7 +118,35 @@
     garden: '✿',
     arcade: '🎮',
     movie: '🎬',
+    'town-hall': '🏛',
+    lore: '🧭',
   };
+
+  function getCalendarInfo() {
+    const now = new Date();
+    const month = now.getMonth(); // 0=Jan .. 11=Dec
+    const day = now.getDate();
+    const hour = now.getHours();
+    const minute = now.getMinutes();
+
+    let season = 'summer';
+    if (month === 11 || month <= 1) season = 'winter';
+    else if (month >= 2 && month <= 4) season = 'spring';
+    else if (month >= 8 && month <= 10) season = 'autumn';
+
+    let holiday = null;
+    if (month === 11 && day >= 18 && day <= 26) holiday = 'Christmas';
+    else if ((month === 11 && day === 31) || (month === 0 && day <= 2)) holiday = 'New Year';
+    else if (month === 9 && day >= 25 && day <= 31) holiday = 'Harvest Moon';
+    else if (month === 5 && day >= 20 && day <= 22) holiday = 'Midsummer';
+
+    let clockMood = 'morning';
+    if (hour >= 20 || hour < 6) clockMood = 'night';
+    else if (hour >= 17 || hour === 6) clockMood = 'dusk';
+
+    const dateLabel = now.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return { season, holiday, clockMood, hour, minute, dateLabel };
+  }
 
   function hash2(x, y) {
     let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + 1442695041;
@@ -132,8 +187,21 @@
     const onSelectResident = options.onSelectResident || (() => {});
     const onOpenWall = options.onOpenWall || (() => {});
     const onOpenGuestbook = options.onOpenGuestbook || (() => {});
+    const onGamepadChange = options.onGamepadChange || (() => {});
+    const onCycleMood = options.onCycleMood || (() => {});
+    const onCycleFastTravel = options.onCycleFastTravel || (() => {});
+    const onBuildsChanged = options.onBuildsChanged || (() => {});
 
-    let mood = options.initialMood || 'morning';
+    let moodSetting = options.initialMood || 'auto'; // 'auto' | 'morning' | 'dusk' | 'night'
+    let calendar = getCalendarInfo();
+    let mood = moodSetting === 'auto' ? calendar.clockMood : moodSetting;
+    let townHallData = null;
+    let stewardBuilds = { schema_version: 1, steward_estate: { name: "The Steward's Estate", tx: STEWARD_ESTATE.x, ty: STEWARD_ESTATE.y, region: STEWARD_ESTATE.region }, placements: [] };
+    let stewardMode = false;
+    let activeBuildTool = 'oak';
+    let gamepadConnected = false;
+    let prevPadButtons = [];
+    let weatherParticles = [];
     let residents = [];
     let marks = [];
     let estates = [];
@@ -271,9 +339,9 @@
         }
       }
 
-      // Abbey Town Square (generous plaza with RetroMaster 3000 & RiffBox right off the cobbles)
-      for (let dy = -7; dy <= 7; dy++) {
-        for (let dx = -14; dx <= 13; dx++) {
+      // Abbey Town Square (generous plaza with Town Hall, RetroMaster 3000 & RiffBox)
+      for (let dy = -9; dy <= 7; dy++) {
+        for (let dx = -15; dx <= 14; dx++) {
           if (getTile(TOWN_SQUARE.x + dx, TOWN_SQUARE.y + dy) !== T_WATER) {
             setTile(TOWN_SQUARE.x + dx, TOWN_SQUARE.y + dy, T_PLAZA);
             setElev(TOWN_SQUARE.x + dx, TOWN_SQUARE.y + dy, 2);
@@ -281,10 +349,11 @@
         }
       }
       for (const venue of VILLAGE_VENUES) {
-        for (let dy = -3; dy <= 2; dy++) {
-          for (let dx = -3; dx <= 3; dx++) {
+        const vh = venue.id === 'has-hall' ? 3 : 2;
+        for (let dy = -3; dy <= 3; dy++) {
+          for (let dx = -4; dx <= 4; dx++) {
             setTile(venue.tx + dx, venue.ty + dy, T_PLAZA);
-            setElev(venue.tx + dx, venue.ty + dy, 2);
+            setElev(venue.tx + dx, venue.ty + dy, vh);
           }
         }
         for (let hy = venue.ty - 2; hy <= venue.ty; hy++) {
@@ -292,6 +361,23 @@
             blockedSet.add(`${hx},${hy}`);
           }
         }
+      }
+      // Road north to HAS Observatory
+      carveRoad(TOWN_SQUARE.x, TOWN_SQUARE.y - 9, 124, 41);
+
+      // The Steward's Estate (your personal buildable bluff!)
+      for (let dy = -6; dy <= 6; dy++) {
+        for (let dx = -8; dx <= 8; dx++) {
+          setTile(STEWARD_ESTATE.x + dx, STEWARD_ESTATE.y + dy, T_YARD);
+          setElev(STEWARD_ESTATE.x + dx, STEWARD_ESTATE.y + dy, 3);
+        }
+      }
+      carveRoad(STEWARD_ESTATE.x, STEWARD_ESTATE.y - 6, TOWN_SQUARE.x, TOWN_SQUARE.y + 7);
+      lanternMap.set(`${STEWARD_ESTATE.x - 4},${STEWARD_ESTATE.y - 5}`, true);
+      lanternMap.set(`${STEWARD_ESTATE.x + 4},${STEWARD_ESTATE.y - 5}`, true);
+      // Christmas tree collision tile in Town Square when Christmas is active
+      if (calendar.holiday === 'Christmas') {
+        blockedSet.add(`${TOWN_SQUARE.x - 3},${TOWN_SQUARE.y + 2}`);
       }
       for (const [lx, ly] of [[-6, -5], [6, -5], [-6, 5], [6, 5]]) {
         lanternMap.set(`${TOWN_SQUARE.x + lx},${TOWN_SQUARE.y + ly}`, true);
@@ -480,6 +566,19 @@
         });
       }
 
+      // Seasonal weather particles (snowflakes in winter, petals in spring, leaves in autumn)
+      weatherParticles = [];
+      for (let i = 0; i < 64; i++) {
+        weatherParticles.push({
+          x: hash2(i, 17) * VIEW_W,
+          y: hash2(i, 29) * VIEW_H,
+          vx: (hash2(i, 41) - 0.35) * 0.65,
+          vy: 0.45 + hash2(i, 53) * 0.7,
+          r: 1.8 + hash2(i, 67) * 2.2,
+          phase: hash2(i, 71) * Math.PI * 2,
+        });
+      }
+
       renderMinimapBase();
       loadLifeConfigs();
     }
@@ -536,7 +635,9 @@
     }
 
     function getCurrentRegion() {
-      if (Math.hypot(player.tx - TOWN_SQUARE.x, player.ty - TOWN_SQUARE.y) < 12) return 'Abbey Town Square';
+      if (Math.hypot(player.tx - TOWN_SQUARE.x, player.ty - TOWN_SQUARE.y) < 15) return 'Abbey Town Square';
+      if (Math.hypot(player.tx - STEWARD_ESTATE.x, player.ty - STEWARD_ESTATE.y) < 12) return "The Steward's Estate";
+      if (Math.hypot(player.tx - 124, player.ty - 38) < 10) return 'HAS Cartographer’s Hall';
       if (Math.hypot(player.tx - SOUTH_HARBOR.x, player.ty - SOUTH_HARBOR.y) < 12) return 'South Harbor Pier';
       for (const est of estates) {
         if (Math.hypot(player.tx - est.tx, player.ty - est.ty) < 15) {
@@ -664,7 +765,13 @@
         const visitorsHere = npcs
           .filter((n) => Math.hypot(n.tx - hit.venue.doorTx, n.ty - hit.venue.doorTy) < 6)
           .map((n) => n.resident.name);
-        const lines = [...hit.venue.lines];
+        let lines = [...hit.venue.lines];
+        if (hit.venue.id === 'town-hall' && townHallData) {
+          lines = [
+            `${townHallData.current_event} — ${townHallData.bulletin}`,
+            ...(townHallData.announcements || []).map((a) => `[${a.date}] ${a.title}: ${a.body}`),
+          ];
+        }
         if (visitorsHere.length) {
           lines.unshift(`Hanging out right now: ${visitorsHere.join(', ')}!`);
         }
@@ -814,9 +921,35 @@
       const adjY = isoY + estH * ELEV_PX;
       const tx = (isoX / HALF_W + adjY / HALF_H) / 2;
       const ty = (adjY / HALF_H - isoX / HALF_W) / 2;
+
+      if (stewardMode) {
+        applyStewardBuildAt(Math.floor(tx), Math.floor(ty));
+        return;
+      }
+
       player.target = { tx, ty };
       player.pendingAction = null;
     });
+
+    function applyStewardBuildAt(tx, ty) {
+      if (tx < 8 || tx > WORLD_W - 8 || ty < 8 || ty > WORLD_H - 8) return;
+      const t = getTile(tx, ty);
+      if (t === T_WATER || t === T_DEEP_WATER) return;
+      if (activeBuildTool === 'erase') {
+        const before = stewardBuilds.placements.length;
+        stewardBuilds.placements = stewardBuilds.placements.filter((p) => !(p.tx === tx && p.ty === ty));
+        if (stewardBuilds.placements.length !== before) {
+          onBuildsChanged(stewardBuilds);
+        }
+        return;
+      }
+      if (activeBuildTool === 'path') {
+        setTile(tx, ty, T_ROAD);
+      }
+      stewardBuilds.placements = stewardBuilds.placements.filter((p) => !(p.tx === tx && p.ty === ty));
+      stewardBuilds.placements.push({ kind: activeBuildTool, tx, ty });
+      onBuildsChanged(stewardBuilds);
+    }
 
     function teleportNear(tx, ty) {
       closeDialogue();
@@ -842,6 +975,10 @@
       }
       if (placeId === 'harbor') {
         teleportNear(SOUTH_HARBOR.x, SOUTH_HARBOR.y);
+        return;
+      }
+      if (placeId === 'steward-estate') {
+        teleportNear(STEWARD_ESTATE.x, STEWARD_ESTATE.y + 3);
         return;
       }
       const venue = VILLAGE_VENUES.find((v) => v.id === placeId);
@@ -935,15 +1072,64 @@
       }
     }
 
-    function updateEntities() {
+    function pollGamepad() {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const pad = Array.from(pads || []).find((p) => p && p.connected);
+      if (Boolean(pad) !== gamepadConnected) {
+        gamepadConnected = Boolean(pad);
+        onGamepadChange(gamepadConnected, pad ? pad.id : '');
+      }
+      if (!pad) return { sx: 0, sy: 0, sprint: false };
+
       let sx = 0;
       let sy = 0;
+      const ax0 = pad.axes[0] || 0;
+      const ax1 = pad.axes[1] || 0;
+      if (Math.abs(ax0) > 0.18) sx += ax0;
+      if (Math.abs(ax1) > 0.18) sy += ax1;
+      // D-pad (standard mapping: 12=up, 13=down, 14=left, 15=right)
+      if (pad.buttons[14]?.pressed) sx = -1;
+      if (pad.buttons[15]?.pressed) sx = 1;
+      if (pad.buttons[12]?.pressed) sy = -1;
+      if (pad.buttons[13]?.pressed) sy = 1;
+
+      const pressed = (idxBtn) => Boolean(pad.buttons[idxBtn]?.pressed);
+      const justPressed = (idxBtn) => pressed(idxBtn) && !prevPadButtons[idxBtn];
+
+      if (justPressed(0)) {
+        // A / Cross: advance dialogue, place build item in Steward Mode, or interact
+        if (activeDialogue) {
+          if (activeDialogue.lines.length > 1) {
+            activeDialogue.index = (activeDialogue.index + 1) % activeDialogue.lines.length;
+            renderDialogue();
+          } else {
+            closeDialogue();
+          }
+        } else if (stewardMode) {
+          applyStewardBuildAt(Math.floor(player.tx), Math.floor(player.ty));
+        } else {
+          triggerInteract();
+        }
+      }
+      if (justPressed(1) && activeDialogue) closeDialogue(); // B / Circle
+      if (justPressed(3)) onCycleMood(); // Y / Triangle
+      if (justPressed(4)) onCycleFastTravel(-1); // LB
+      if (justPressed(5)) onCycleFastTravel(1); // RB
+
+      prevPadButtons = pad.buttons.map((b) => Boolean(b?.pressed));
+      return { sx, sy, sprint: pressed(2) || pressed(7) };
+    }
+
+    function updateEntities() {
+      const gp = pollGamepad();
+      let sx = gp.sx;
+      let sy = gp.sy;
       if (keys.arrowleft || keys.a) sx -= 1;
       if (keys.arrowright || keys.d) sx += 1;
       if (keys.arrowup || keys.w) sy -= 1;
       if (keys.arrowdown || keys.s) sy += 1;
 
-      const speed = (keys.shift || sprintToggle) ? 0.25 : 0.15;
+      const speed = (keys.shift || sprintToggle || gp.sprint) ? 0.25 : 0.15;
       let dtx = 0;
       let dty = 0;
 
@@ -1053,40 +1239,37 @@
     function tileColors(t, h) {
       const isNight = mood === 'night';
       const isDusk = mood === 'dusk';
+      const isWinter = calendar.season === 'winter';
+      const isAutumn = calendar.season === 'autumn';
       const hi = h >= 3 ? 1 : 0;
 
       if (t === T_DEEP_WATER) return { top: isNight ? '#152842' : isDusk ? '#224669' : '#2e72a3', left: '#1a4263', right: '#122f47' };
-      if (t === T_WATER) return { top: isNight ? '#214063' : isDusk ? '#346a8f' : '#4ca4c9', left: '#235978', right: '#1a445c' };
-      if (t === T_SAND) return { top: isNight ? '#998762' : isDusk ? '#d4b882' : '#f2d9a0', left: '#ba9a63', right: '#967948' };
+      if (t === T_WATER) return { top: isNight ? '#214063' : isDusk ? '#346a8f' : (isWinter ? '#6eb8d6' : '#4ca4c9'), left: '#235978', right: '#1a445c' };
+      if (t === T_SAND) return { top: isNight ? '#998762' : isDusk ? '#d4b882' : (isWinter ? '#e6dcc8' : '#f2d9a0'), left: '#ba9a63', right: '#967948' };
       if (t === T_ROAD) return { top: isNight ? '#70604c' : isDusk ? '#a68c6a' : '#d6ba8f', left: '#8a6d4b', right: '#695035' };
       if (t === T_PLAZA) return { top: isNight ? '#7a6f5f' : isDusk ? '#b3a086' : '#e0cda8', left: '#948168', right: '#70604c' };
       if (t === T_BRIDGE || t === T_PIER) return { top: isNight ? '#754e2c' : isDusk ? '#a66d3c' : '#c9894f', left: '#7d4d27', right: '#593519' };
+
+      if (isWinter) {
+        if (t === T_FOREST_FLOOR) return { top: isNight ? '#687e8f' : isDusk ? '#98b0c2' : '#c8dbe6', left: '#756657', right: '#574c41' };
+        if (t === T_YARD) return { top: isNight ? '#8299ab' : isDusk ? '#bdd2e0' : (hi ? '#f2f7fa' : '#e2edf5'), left: '#857360', right: '#635547' };
+        return { top: isNight ? '#7a91a3' : isDusk ? (hi ? '#c5d9e6' : '#b2c8d9') : (hi ? '#eef5fa' : '#dceaf2'), left: '#7d6c5b', right: '#5e5043' };
+      }
+      if (isAutumn) {
+        if (t === T_FOREST_FLOOR) return { top: isNight ? '#4f402a' : isDusk ? '#7a5d36' : '#a67b44', left: '#7a5c42', right: '#59412e' };
+        return { top: isNight ? '#5c5230' : isDusk ? '#8c7a3e' : (hi ? '#bfa44e' : '#a89444'), left: '#846346', right: '#634832' };
+      }
+
       if (t === T_YARD) {
-        return {
-          top: isNight ? '#3c6138' : isDusk ? (hi ? '#689957' : '#5b8a4d') : (hi ? '#90c76e' : '#7eb85e'),
-          left: '#8c694a',
-          right: '#694c34',
-        };
+        return { top: isNight ? '#3c6138' : isDusk ? (hi ? '#689957' : '#5b8a4d') : (hi ? '#90c76e' : '#7eb85e'), left: '#8c694a', right: '#694c34' };
       }
       if (t === T_FOREST_FLOOR) {
-        return {
-          top: isNight ? '#28452a' : isDusk ? '#3d693e' : '#538c50',
-          left: '#7a5c42',
-          right: '#59412e',
-        };
+        return { top: isNight ? '#28452a' : isDusk ? '#3d693e' : '#538c50', left: '#7a5c42', right: '#59412e' };
       }
       if (t === T_MEADOW) {
-        return {
-          top: isNight ? '#3a5e36' : isDusk ? (hi ? '#639453' : '#568548') : (hi ? '#8cc26a' : '#7ab35b'),
-          left: '#8c694a',
-          right: '#694c34',
-        };
+        return { top: isNight ? '#3a5e36' : isDusk ? (hi ? '#639453' : '#568548') : (hi ? '#8cc26a' : '#7ab35b'), left: '#8c694a', right: '#694c34' };
       }
-      return {
-        top: isNight ? '#315230' : isDusk ? (hi ? '#55854b' : '#4a7542') : (hi ? '#76b05c' : '#66a150'),
-        left: '#846346',
-        right: '#634832',
-      };
+      return { top: isNight ? '#315230' : isDusk ? (hi ? '#55854b' : '#4a7542') : (hi ? '#76b05c' : '#66a150'), left: '#846346', right: '#634832' };
     }
 
     function drawIsoTileBlock(tx, ty, cam) {
@@ -1321,19 +1504,158 @@
       }
     }
 
-    function drawVillageVenue(venue, cam) {
-      const p = toIso(venue.tx - 0.5, venue.ty - 1, 2);
+    function drawChristmasTree(cam) {
+      if (calendar.holiday !== 'Christmas') return;
+      const p = toIso(TOWN_SQUARE.x - 3, TOWN_SQUARE.y + 2, 2);
       const sx = Math.round(p.x - cam.x);
       const sy = Math.round(p.y - cam.y);
-      if (sx < -180 || sx > VIEW_W + 180 || sy < -180 || sy > VIEW_H + 140) return;
+      if (sx < -60 || sx > VIEW_W + 60 || sy < -90 || sy > VIEW_H + 60) return;
+
+      ellipse(sx, sy + 4, 24, 10, 'rgba(36,22,16,0.28)');
+      poly([[sx - 6, sy + 2], [sx + 6, sy + 2], [sx + 4, sy - 14], [sx - 4, sy - 14]], '#6b3e26', INK, 2);
+      poly([[sx, sy - 42], [sx - 24, sy - 10], [sx, sy - 2], [sx + 24, sy - 10]], '#2d6e41', INK, 2);
+      poly([[sx, sy - 60], [sx - 19, sy - 26], [sx, sy - 19], [sx + 19, sy - 26]], '#38854e', INK, 2);
+      poly([[sx, sy - 76], [sx - 13, sy - 44], [sx, sy - 38], [sx + 13, sy - 44]], '#479e5e', INK, 2);
+      // Twinkling holiday lights
+      const blink = Math.floor(tick / 18) % 2;
+      const bulbs = [
+        [-11, -14, '#e2543b'], [9, -15, '#f7d77a'], [0, -10, '#6bc7f2'],
+        [-8, -32, '#f7d77a'], [8, -31, '#e2543b'], [0, -48, '#f7d77a'],
+        [-6, -50, '#6bc7f2'], [6, -52, '#e2543b'],
+      ];
+      for (const [bx, by, col] of bulbs) {
+        circle(sx + bx, sy + by, blink ? 3.2 : 2.5, col, INK, 1);
+      }
+      glowCircle(sx, sy - 78, 22, 0.45);
+      circle(sx, sy - 78, 5.5, '#ffe57a', INK, 1.6);
+    }
+
+    function drawStewardPlacement(pl, cam) {
+      const h = getElev(pl.tx, pl.ty);
+      const p = toIso(pl.tx, pl.ty, h);
+      const sx = Math.round(p.x - cam.x);
+      const sy = Math.round(p.y - cam.y);
+      if (sx < -90 || sx > VIEW_W + 90 || sy < -100 || sy > VIEW_H + 90) return;
+
+      if (pl.kind === 'oak' || pl.kind === 'apple' || pl.kind === 'pine') {
+        drawIsoTree({ tx: pl.tx, ty: pl.ty, kind: pl.kind }, cam);
+      } else if (pl.kind === 'lantern') {
+        drawIsoLantern(pl.tx, pl.ty, cam);
+      } else if (pl.kind === 'flower') {
+        circle(sx - 6, sy - 2, 4, '#f7d77a', INK, 1.3);
+        circle(sx + 5, sy + 2, 4, '#ed7a45', INK, 1.3);
+        circle(sx, sy - 4, 3.5, '#fff5e0', INK, 1.2);
+      } else if (pl.kind === 'bench') {
+        poly([[sx - 16, sy - 2], [sx + 10, sy + 11], [sx + 16, sy + 7], [sx - 10, sy - 6]], '#9c6742', INK, 1.8);
+        poly([[sx - 16, sy - 11], [sx + 10, sy + 2], [sx + 10, sy - 3], [sx - 16, sy - 16]], '#7c4c33', INK, 1.8);
+      } else if (pl.kind === 'campfire') {
+        ellipse(sx, sy + 2, 12, 6, '#5e564a', INK, 1.6);
+        const f = (tick % 16 < 8) ? 2 : 0;
+        glowCircle(sx, sy - 6, 32, 0.36);
+        poly([[sx - 6, sy + 2], [sx, sy - 14 - f], [sx + 6, sy + 2]], '#ed7a45', INK, 1.4);
+        poly([[sx - 3, sy + 1], [sx, sy - 9 - f], [sx + 3, sy + 1]], '#ffe48f');
+      } else if (pl.kind === 'fence') {
+        poly([[sx - 18, sy - 9], [sx + 18, sy + 9], [sx + 18, sy - 3], [sx - 18, sy - 21]], '#8f5e3b', INK, 1.8);
+      } else if (pl.kind === 'gazebo') {
+        poly([[sx, sy - 16], [sx + 28, sy - 2], [sx, sy + 12], [sx - 28, sy - 2]], '#e0cda8', INK, 1.8);
+        for (const [dx, dy] of [[-20, -2], [20, -2], [0, 8], [0, -12]]) {
+          ctx.fillStyle = '#faefd9'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+          ctx.fillRect(sx + dx - 2.5, sy + dy - 26, 5, 26); ctx.strokeRect(sx + dx - 2.5, sy + dy - 26, 5, 26);
+        }
+        poly([[sx, sy - 46], [sx - 30, sy - 24], [sx, sy - 12]], '#588c52', INK, 2);
+        poly([[sx, sy - 46], [sx + 30, sy - 24], [sx, sy - 12]], '#3f693b', INK, 2);
+        circle(sx, sy - 48, 4, '#f7d77a', INK, 1.4);
+      } else if (pl.kind === 'cabin') {
+        const hw = 34; const hd = 17; const bh = 28;
+        poly([[sx - hw, sy + 4], [sx, sy + 4 + hd], [sx, sy + 4 + hd - bh], [sx - hw, sy + 4 - bh]], '#b87a4b', INK, 2);
+        poly([[sx + hw, sy + 4], [sx, sy + 4 + hd], [sx, sy + 4 + hd - bh], [sx + hw, sy + 4 - bh]], '#8f5b34', INK, 2);
+        poly([[sx, sy - bh - 18], [sx - hw - 4, sy + 4 - bh], [sx, sy + 4 + hd - bh]], '#5a3523', INK, 2);
+        poly([[sx, sy - bh - 18], [sx + hw + 4, sy + 4 - bh], [sx, sy + 4 + hd - bh]], '#3d2317', INK, 2);
+        poly([[sx - 16, sy + 12], [sx - 6, sy + 17], [sx - 6, sy + 1], [sx - 16, sy - 4]], '#ffd977', INK, 1.6);
+      }
+    }
+
+    function drawVillageVenue(venue, cam) {
+      const vh = venue.id === 'has-hall' ? 3 : 2;
+      const p = toIso(venue.tx - 0.5, venue.ty - 1, vh);
+      const sx = Math.round(p.x - cam.x);
+      const sy = Math.round(p.y - cam.y);
+      if (sx < -220 || sx > VIEW_W + 220 || sy < -220 || sy > VIEW_H + 160) return;
+
+      const isDusk = mood === 'dusk' || mood === 'night';
+      const baseY = sy + 8;
+
+      if (venue.id === 'town-hall') {
+        const hw = 64; const hd = 32; const bh = 50;
+        ellipse(sx, sy + 12, 82, 34, 'rgba(36,22,16,0.28)');
+        poly([[sx - hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx - hw, baseY - bh]], '#faefd9', INK, 2.4);
+        poly([[sx + hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx + hw, baseY - bh]], '#dec9a6', INK, 2.4);
+        // Grand roof
+        const peakY = baseY - bh - 36;
+        poly([[sx, peakY], [sx - hw - 8, baseY - bh + 2], [sx, baseY - bh + hd + 4]], '#2d4a66', INK, 2.4);
+        poly([[sx, peakY], [sx + hw + 8, baseY - bh + 2], [sx, baseY - bh + hd + 4]], '#1e344a', INK, 2.4);
+        // Clock tower rising from center
+        const ty = peakY - 28;
+        poly([[sx - 18, ty + 30], [sx, ty + 39], [sx, ty + 6], [sx - 18, ty - 3]], '#f6e8cf', INK, 2);
+        poly([[sx + 18, ty + 30], [sx, ty + 39], [sx, ty + 6], [sx + 18, ty - 3]], '#d6c09c', INK, 2);
+        poly([[sx, ty - 18], [sx - 22, ty - 2], [sx, ty + 8]], '#dfb04c', INK, 2);
+        poly([[sx, ty - 18], [sx + 22, ty - 2], [sx, ty + 8]], '#b88930', INK, 2);
+        // Live real-time Town Clock face!
+        circle(sx - 9, ty + 16, 7.5, '#fffdf5', INK, 1.6);
+        const hrAng = ((calendar.hour % 12) / 12) * Math.PI * 2 - Math.PI / 2;
+        const minAng = (calendar.minute / 60) * Math.PI * 2 - Math.PI / 2;
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sx - 9, ty + 16);
+        ctx.lineTo(sx - 9 + Math.cos(hrAng) * 4, ty + 16 + Math.sin(hrAng) * 4);
+        ctx.moveTo(sx - 9, ty + 16);
+        ctx.lineTo(sx - 9 + Math.cos(minAng) * 5.8, ty + 16 + Math.sin(minAng) * 5.8);
+        ctx.stroke();
+        // Arched grand doors & glowing windows
+        poly([[sx - 28, baseY + 18], [sx - 10, baseY + 27], [sx - 10, baseY - 2], [sx - 28, baseY - 11]], '#7c4c33', INK, 2);
+        poly([[sx + 14, baseY + 12], [sx + 44, baseY - 3], [sx + 44, baseY - 24], [sx + 14, baseY - 9]], '#ffd977', INK, 2);
+        // Holiday wreath in December!
+        if (calendar.holiday === 'Christmas') {
+          circle(sx - 19, baseY - 12, 6, '#38854e', INK, 1.5);
+          circle(sx - 19, baseY - 12, 2.2, '#e2543b');
+        }
+        if (isDusk) glowCircle(sx + 28, baseY - 8, 42, 0.34);
+        ctx.font = 'bold 12px Georgia, serif';
+        const label = 'ABBEY TOWN HALL';
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = '#241610'; ctx.strokeStyle = '#f7d77a'; ctx.lineWidth = 2;
+        ctx.fillRect(sx - tw / 2 - 10, ty - 42, tw + 20, 22);
+        ctx.strokeRect(sx - tw / 2 - 10, ty - 42, tw + 20, 22);
+        ctx.fillStyle = '#fff0b3';
+        ctx.fillText(label, sx - tw / 2, ty - 27);
+        return;
+      }
+
+      if (venue.id === 'has-hall') {
+        const hw = 48; const hd = 24; const bh = 42;
+        ellipse(sx, sy + 10, 64, 28, 'rgba(36,22,16,0.28)');
+        poly([[sx - hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx - hw, baseY - bh]], '#787168', INK, 2.2);
+        poly([[sx + hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx + hw, baseY - bh]], '#5c564f', INK, 2.2);
+        // Brass Portolan Observatory Dome
+        ellipse(sx, baseY - bh, 42, 20, '#3a6663', INK, 2.2);
+        circle(sx, baseY - bh - 12, 24, '#4b827d', INK, 2.2);
+        circle(sx, baseY - bh - 36, 5, '#f7d77a', INK, 1.8);
+        poly([[sx - 20, baseY + 14], [sx - 6, baseY + 21], [sx - 6, baseY - 2], [sx - 20, baseY - 9]], '#dfb04c', INK, 2);
+        ctx.font = 'bold 11px Georgia, serif';
+        const label = 'HAS OBSERVATORY';
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = '#1b2b2b'; ctx.strokeStyle = '#f7d77a'; ctx.lineWidth = 2;
+        ctx.fillRect(sx - tw / 2 - 8, baseY - bh - 62, tw + 16, 20);
+        ctx.strokeRect(sx - tw / 2 - 8, baseY - bh - 62, tw + 16, 20);
+        ctx.fillStyle = '#fff0b3';
+        ctx.fillText(label, sx - tw / 2, baseY - bh - 48);
+        return;
+      }
 
       const isArcade = venue.id === 'arcade';
-      const isDusk = mood === 'dusk' || mood === 'night';
       const hw = 48;
       const hd = 24;
       const bh = 42;
-      const baseY = sy + 6;
-
       ellipse(sx, sy + 10, 62, 26, 'rgba(36,22,16,0.26)');
 
       const wallL = isArcade ? '#3a4d66' : '#8c352b';
@@ -1341,17 +1663,12 @@
       const roofL = isArcade ? '#c69c46' : '#d45b2a';
       const roofR = isArcade ? '#9c752b' : '#9e3e1c';
 
-      // Left & right 3D cartoon walls
       poly([[sx - hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx - hw, baseY - bh]], wallL, INK, 2.2);
       poly([[sx + hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx + hw, baseY - bh]], wallR, INK, 2.2);
-      // Flat/crenelated marquee roofline + canopy
       poly([[sx, baseY - bh - hd], [sx + hw + 4, baseY - bh], [sx, baseY - bh + hd], [sx - hw - 4, baseY - bh]], roofL, INK, 2.2);
       poly([[sx, baseY - bh + hd], [sx + hw + 4, baseY - bh], [sx + hw + 4, baseY - bh + 7], [sx, baseY - bh + hd + 7]], roofR, INK, 2);
       poly([[sx, baseY - bh + hd], [sx - hw - 4, baseY - bh], [sx - hw - 4, baseY - bh + 7], [sx, baseY - bh + hd + 7]], '#dfb04c', INK, 2);
-
-      // Glowing front door + marquee sign on left face
       poly([[sx - 24, baseY + 13], [sx - 8, baseY + 21], [sx - 8, baseY - 2], [sx - 24, baseY - 10]], isArcade ? '#22c4d9' : '#f7d77a', INK, 2);
-      // Right-wall glowing poster/cabinet window
       poly([[sx + 12, baseY + 4], [sx + 34, baseY - 7], [sx + 34, baseY - 24], [sx + 12, baseY - 13]], isArcade ? '#7ae8c8' : '#ffd977', INK, 2);
 
       if (isDusk) {
@@ -1359,7 +1676,6 @@
         glowCircle(sx + 23, baseY - 10, 32, 0.32);
       }
 
-      // Crisp storybook marquee banner above building
       ctx.font = 'bold 11px Georgia, serif';
       const label = isArcade ? 'RETROMASTER 3000' : 'RIFFBOX CINEMA';
       const tw = ctx.measureText(label).width;
@@ -1610,9 +1926,17 @@
 
       const drawables = [];
       drawables.push({ depth: TOWN_SQUARE.x + TOWN_SQUARE.y + 0.5, fn: () => drawTownFountain(cam) });
+      if (calendar.holiday === 'Christmas') {
+        drawables.push({ depth: TOWN_SQUARE.x - 3 + TOWN_SQUARE.y + 2 + 0.4, fn: () => drawChristmasTree(cam) });
+      }
       for (const venue of VILLAGE_VENUES) {
-        if (Math.abs(venue.tx - centerTx) <= rad + 6 && Math.abs(venue.ty - centerTy) <= rad + 6) {
+        if (Math.abs(venue.tx - centerTx) <= rad + 8 && Math.abs(venue.ty - centerTy) <= rad + 8) {
           drawables.push({ depth: venue.tx + venue.ty - 0.5, fn: () => drawVillageVenue(venue, cam) });
+        }
+      }
+      for (const pl of stewardBuilds.placements || []) {
+        if (Math.abs(pl.tx - centerTx) <= rad + 4 && Math.abs(pl.ty - centerTy) <= rad + 4) {
+          drawables.push({ depth: pl.tx + pl.ty + 0.32, fn: () => drawStewardPlacement(pl, cam) });
         }
       }
 
@@ -1660,19 +1984,45 @@
         }
       }
 
+      // Live real-world seasonal weather particles (Winter snow, Spring petals, Autumn leaves)
+      if (!reducedMotion && (calendar.season === 'winter' || calendar.season === 'spring' || calendar.season === 'autumn')) {
+        for (const wp of weatherParticles) {
+          wp.x = (wp.x + wp.vx + Math.sin(tick * 0.02 + wp.phase) * 0.35 + VIEW_W) % VIEW_W;
+          wp.y = (wp.y + wp.vy) % VIEW_H;
+          if (calendar.season === 'winter') {
+            circle(wp.x, wp.y, wp.r, 'rgba(255, 252, 255, 0.82)');
+          } else if (calendar.season === 'spring') {
+            ellipse(wp.x, wp.y, wp.r * 1.4, wp.r * 0.8, 'rgba(255, 198, 214, 0.82)');
+          } else {
+            ellipse(wp.x, wp.y, wp.r * 1.4, wp.r * 0.9, 'rgba(232, 128, 56, 0.82)');
+          }
+        }
+      }
+
       drawMinimap();
 
+      if (tick % 120 === 0) {
+        calendar = getCalendarInfo();
+        if (moodSetting === 'auto') mood = calendar.clockMood;
+      }
+
       if (hudRegion && tick % 6 === 0) {
-        hudRegion.textContent = `${getCurrentRegion()} · (${Math.floor(player.tx)}, ${Math.floor(player.ty)})`;
+        const holidayTag = calendar.holiday ? ` · ${calendar.holiday}` : '';
+        const seasonCap = calendar.season.charAt(0).toUpperCase() + calendar.season.slice(1);
+        hudRegion.textContent = `${seasonCap} (${calendar.dateLabel}${holidayTag}) · ${getCurrentRegion()}`;
       }
       const near = getNearestInteractable();
       if (hudPrompt && interactBtn) {
-        if (near) {
-          hudPrompt.textContent = `[E] ${near.label}`;
+        if (stewardMode) {
+          hudPrompt.textContent = `STEWARD BUILD MODE (${activeBuildTool}) — Click any tile or press Gamepad A to place · Public visitors cannot edit`;
+          interactBtn.textContent = `Place ${activeBuildTool}`;
+          interactBtn.disabled = false;
+        } else if (near) {
+          hudPrompt.textContent = `[E / Gamepad A] ${near.label}`;
           interactBtn.textContent = near.label;
           interactBtn.disabled = false;
         } else {
-          hudPrompt.textContent = 'Storybook Isometric Isle · WASD/Arrows or click to stroll · Click minimap to fast-travel';
+          hudPrompt.textContent = 'WASD / Arrows / Gamepad / Click to explore · Click minimap to fast-travel';
           interactBtn.textContent = 'Explore';
           interactBtn.disabled = true;
         }
@@ -1688,8 +2038,15 @@
     }
 
     return {
-      init(worldData) {
+      init(worldData, extra = {}) {
+        if (extra.townHall) townHallData = extra.townHall;
+        if (extra.stewardBuilds && Array.isArray(extra.stewardBuilds.placements)) {
+          stewardBuilds = structuredClone(extra.stewardBuilds);
+        }
         buildTerrain(worldData);
+        for (const pl of stewardBuilds.placements || []) {
+          if (pl.kind === 'path') setTile(pl.tx, pl.ty, T_ROAD);
+        }
         renderFrame();
         if (!running) {
           running = true;
@@ -1697,8 +2054,20 @@
         }
       },
       setMood(nextMood) {
-        mood = nextMood;
+        moodSetting = nextMood;
+        calendar = getCalendarInfo();
+        mood = moodSetting === 'auto' ? calendar.clockMood : moodSetting;
         renderFrame();
+      },
+      setStewardMode(enabled) {
+        stewardMode = Boolean(enabled);
+        renderFrame();
+      },
+      setBuildTool(tool) {
+        activeBuildTool = tool || 'oak';
+      },
+      getStewardBuilds() {
+        return structuredClone(stewardBuilds);
       },
       toggleSprint() {
         sprintToggle = !sprintToggle;

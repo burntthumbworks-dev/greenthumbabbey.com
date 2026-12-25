@@ -254,6 +254,66 @@
   display: flex;
   gap: 0.45rem;
   flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Steward Build Mode Toolbar & Sign-In Modal */
+.steward-bar {
+  padding: 0.85rem 0.95rem;
+  background: #1a1610;
+  border: 1px solid #f2c96b;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.steward-bar[hidden] {
+  display: none;
+}
+
+.steward-bar__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  color: #f2c96b;
+}
+
+.steward-bar__actions,
+.steward-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.steward-auth-body {
+  padding: 1rem 1.15rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.steward-auth-label {
+  font-size: 0.86rem;
+  color: #d6cbb8;
+  line-height: 1.45;
+}
+
+.steward-auth-input {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  background: #1b1712;
+  border: 1px solid rgba(198, 156, 70, 0.55);
+  color: #eae1ce;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.steward-auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
 }
 
 @media (max-width: 600px) {

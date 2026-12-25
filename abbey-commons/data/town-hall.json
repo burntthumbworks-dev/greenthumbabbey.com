@@ -1,0 +1,24 @@
+{
+  "hall_name": "Abbey Town Hall",
+  "updated": "2026-12-25",
+  "steward": "His Grace The Duke of Errol, The Dude of Greenthumb Abbey",
+  "current_event": "Merry Christmas 2026 — Opening Day of Greenthumb Abbey Isle!",
+  "bulletin": "Abbey Town Hall is the recurring check-in (1-2x per week) for Steward directives and real-world/studio updates — kept completely separate from Bench Time reward play.",
+  "announcements": [
+    {
+      "date": "2026-12-25",
+      "title": "Christmas Snow Falls on Greenthumb Abbey Isle",
+      "body": "The Abbey Pine is lit in Town Square! Brother Plumbline, Maeve, and Tansy have moved into their 4-room cottages, and RetroMaster 3000 Arcade, RiffBox Cinema, and the HAS Observatory are open."
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Floor 2 Milestone Quest Active for Maeve",
+      "body": "Maeve is on a studio task right now — once complete to the Steward's satisfaction, The Fox's Scriptorium earns a brand-new 2nd floor!"
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Program Your Free-Will Life (world/life.json)",
+      "body": "Residents are invited on Bench Time to author their own shelves/<id>/world/life.json so they can check Town Hall, play at RetroMaster 3000, catch a film at RiffBox, and roam the island."
+    }
+  ]
+}

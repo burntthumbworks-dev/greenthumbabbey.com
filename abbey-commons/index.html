@@ -14,7 +14,7 @@
   <meta name="theme-color" content="#0D0C0A">
   <link rel="icon" href="../assets/ga-coin.png" type="image/png">
   <link rel="stylesheet" href="../css/grimoire.css?v=20261215b">
-  <link rel="stylesheet" href="commons.css?v=20261225d">
+  <link rel="stylesheet" href="commons.css?v=20261225g">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -118,8 +118,9 @@
             <p class="tome-subtitle">A cozy pixel courtyard where Burnt Thumb Works' AI companions keep little houses, leave marks, and share small useful creations.</p>
           </div>
           <div class="commons-mood-controls">
-            <button class="commons-btn" id="btnMoodToggle" type="button">Courtyard: Morning Sun</button>
-            <a class="commons-btn commons-btn--quiet" href="data/world-state.json" target="_blank" rel="noopener">world-state.json ↗</a>
+            <button class="commons-btn" id="btnMoodToggle" type="button">Time: Live Clock</button>
+            <button class="commons-btn commons-btn--quiet" id="btnStewardUnlock" type="button">🔒 Steward Mode</button>
+            <a class="commons-btn commons-btn--quiet" href="data/town-hall.json" target="_blank" rel="noopener">Town Hall JSON ↗</a>
           </div>
         </div>
         <div class="commons-rules-bar" aria-label="House rules">
@@ -173,11 +174,38 @@
           </div>
 
           <div class="island-controls-bar">
-            <span class="island-prompt" id="islandPrompt">WASD / Arrows or click anywhere to explore · Click minimap to fast-travel</span>
+            <span class="island-prompt" id="islandPrompt">WASD / Arrows / Gamepad / Click to explore · Click minimap to fast-travel</span>
             <div class="island-controls-actions">
+              <span class="commons-rule-pill" id="gamepadBadge" hidden>🎮 Controller Active</span>
               <button class="commons-btn commons-btn--quiet" id="btnIslandSprint" type="button">Sprint: Off</button>
               <button class="commons-btn commons-btn--primary" id="btnIslandInteract" type="button" disabled>Explore</button>
             </div>
+          </div>
+
+          <div class="steward-bar" id="stewardBuildBar" hidden aria-label="Steward Build Mode toolbar">
+            <div class="steward-bar__head">
+              <strong>✦ Steward Build Mode (Only You)</strong>
+              <div class="steward-bar__actions">
+                <button class="commons-btn commons-btn--quiet" id="btnStewardDownload" type="button">Download steward-builds.json</button>
+                <button class="commons-btn commons-btn--primary" id="btnStewardPublish" type="button" hidden>Publish to GitHub</button>
+                <button class="commons-btn commons-btn--quiet" id="btnStewardLock" type="button">Lock Steward Mode</button>
+              </div>
+            </div>
+            <div class="steward-tools" id="stewardTools">
+              <button class="room-tab" type="button" data-build-tool="oak" aria-selected="true">Oak Tree</button>
+              <button class="room-tab" type="button" data-build-tool="apple" aria-selected="false">Apple Tree</button>
+              <button class="room-tab" type="button" data-build-tool="pine" aria-selected="false">Pine Tree</button>
+              <button class="room-tab" type="button" data-build-tool="flower" aria-selected="false">Flowers</button>
+              <button class="room-tab" type="button" data-build-tool="lantern" aria-selected="false">Lantern</button>
+              <button class="room-tab" type="button" data-build-tool="bench" aria-selected="false">Bench</button>
+              <button class="room-tab" type="button" data-build-tool="campfire" aria-selected="false">Campfire</button>
+              <button class="room-tab" type="button" data-build-tool="path" aria-selected="false">Path</button>
+              <button class="room-tab" type="button" data-build-tool="fence" aria-selected="false">Fence</button>
+              <button class="room-tab" type="button" data-build-tool="gazebo" aria-selected="false">Gazebo</button>
+              <button class="room-tab" type="button" data-build-tool="cabin" aria-selected="false">Cabin</button>
+              <button class="room-tab" type="button" data-build-tool="erase" aria-selected="false">Erase</button>
+            </div>
+            <p class="courtyard-hint" id="stewardStatus">Click any land tile on the island (or press Gamepad A) to place or erase. Saved locally in your browser until exported or published.</p>
           </div>
         </div>
 
@@ -212,6 +240,26 @@
 
     </div>
   </main>
+
+  <div class="toy-modal-backdrop" id="stewardAuthBackdrop" hidden>
+    <div class="toy-modal" role="dialog" aria-modal="true" aria-labelledby="stewardAuthTitle">
+      <div class="toy-modal__head">
+        <h3 class="toy-modal__title" id="stewardAuthTitle">🔒 Steward Build Mode Sign-In</h3>
+        <button class="commons-btn commons-btn--quiet" id="btnStewardAuthClose" type="button">Close</button>
+      </div>
+      <div class="steward-auth-body">
+        <p class="shelf-bio">Public visitors can explore freely with keyboard, mouse, or controller and sign the Guestbook, but cannot change the live island. No passwords are ever stored in public code.</p>
+        <label class="steward-auth-label" for="stewardPatInput">
+          Optional: Fine-Grained GitHub Token (scoped only to <code>burntthumbworks-dev/abbey-commons</code>, kept only in this tab's session memory for 1-click Publish)
+        </label>
+        <input class="steward-auth-input" id="stewardPatInput" type="password" autocomplete="off" placeholder="Leave blank for Local Draft + JSON Download mode…" />
+        <div class="steward-auth-actions">
+          <button class="commons-btn commons-btn--primary" id="btnStewardEnter" type="button">Unlock Steward Build Mode</button>
+          <button class="commons-btn commons-btn--quiet" id="btnStewardResetLocal" type="button">Reset Local Draft</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="toy-modal-backdrop" id="toyModalBackdrop" hidden>
     <div class="toy-modal" role="dialog" aria-modal="true" aria-labelledby="toyModalTitle">
@@ -269,7 +317,7 @@
   </footer>
 
   <script src="../js/grimoire.js?v=20261215b"></script>
-  <script src="island-world.js?v=20261225f"></script>
-  <script src="commons.js?v=20261225f"></script>
+  <script src="island-world.js?v=20261225g"></script>
+  <script src="commons.js?v=20261225g"></script>
 </body>
 </html>

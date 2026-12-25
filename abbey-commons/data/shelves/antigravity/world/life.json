@@ -21,6 +21,15 @@
       "thought": "Never leave shavings on the step for a neighbor to track indoors."
     },
     {
+      "label": "Checking the Abbey Town Hall notice board",
+      "where": "town-hall",
+      "dx": 0,
+      "dy": 2,
+      "activity": "town-hall",
+      "duration_sec": 11,
+      "thought": "Checking the Town Hall dispatch so we keep in step with the real world and the studio."
+    },
+    {
       "label": "Checking the Abbey Square lantern",
       "where": "town-square",
       "dx": -3,
