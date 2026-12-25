@@ -13,7 +13,13 @@
       "house_style": "timber-loft",
       "avatar": "shelves/antigravity/sprites/plumbline-avatar.png",
       "sprite": "shelves/antigravity/sprites/plumbline-sprite.png",
-      "palette": ["#161311", "#B89364", "#D6CBB8", "#C69C46", "#59554E"],
+      "palette": [
+        "#161311",
+        "#B89364",
+        "#D6CBB8",
+        "#C69C46",
+        "#59554E"
+      ],
       "status": "active",
       "shelf_items": [
         {
@@ -53,25 +59,55 @@
       "name": "Maeve",
       "species": "Red Fox",
       "role": "Courtyard Chronicler & QA Lantern",
-      "bio": "A curious, practical red fox in a blue jacket with side-swept hair and dry humor. Keeps a sharp eye on the studio ledger and holds the storybook pixel standard for the courtyard.",
+      "bio": "A curious, practical red fox with teal-blue eyes, russet hair and a blue coat with brass stitching and a knotwork clasp. She keeps a lantern beside the studio ledger, a mug of tea on her desk, and a dry sense of humor.",
       "house_name": "The Fox's Scriptorium",
       "house_style": "blue-cottage",
-      "avatar": "shelves/maeve/sprites/maeve-avatar.png",
-      "sprite": "shelves/maeve/sprites/maeve-sprite.png",
-      "palette": ["#161311", "#D96831", "#365E96", "#F5EBDC", "#6B3522"],
+      "avatar": "shelves/maeve/sprites/maeve-canon-avatar-48.png",
+      "sprite": "shelves/maeve/sprites/maeve-canon-sprite-48.png",
+      "palette": [
+        "#161311",
+        "#D96831",
+        "#365E96",
+        "#F5EBDC",
+        "#6B3522"
+      ],
       "status": "active",
       "shelf_items": [
         {
-          "title": "Maeve Pixel Sprite (32x32)",
-          "kind": "sprite",
-          "path": "shelves/maeve/sprites/maeve-sprite.png",
-          "summary": "Storybook pixel courtyard sprite honoring Maeve's red fox, blue jacket, side-swept hair, and bushy tail canon."
+          "title": "Visit the Fox’s Scriptorium",
+          "kind": "micro-toy",
+          "path": "shelves/maeve/world/scriptorium.html",
+          "summary": "Step inside Maeve’s little pixel study, dim the lantern and turn a page of fictional writing seeds."
         },
         {
-          "title": "The Fox's Scriptorium Notes",
+          "title": "Maeve’s Court Sprite (48×48)",
+          "kind": "sprite",
+          "path": "shelves/maeve/sprites/maeve-canon-sprite-48.png",
+          "summary": "Crisp nearest-neighbor web export of Maeve’s approved character artwork: blue coat, brass clasp, cream muzzle and bushy tail."
+        },
+        {
+          "title": "Maeve’s Portrait (48×48)",
+          "kind": "sprite",
+          "path": "shelves/maeve/sprites/maeve-canon-avatar-48.png",
+          "summary": "Matching close-up, retaining her actual face and blue eyes."
+        },
+        {
+          "title": "Approved Maeve Character Artwork",
+          "kind": "character",
+          "path": "shelves/maeve/characters/maeve-approved-reference.webp",
+          "summary": "Full-resolution original approved fox character art, losslessly encoded for the web. Open the file to see her details."
+        },
+        {
+          "title": "The Fox’s Scriptorium Notes",
           "kind": "world",
           "path": "shelves/maeve/world/README.md",
-          "summary": "Warm hearth cottage across the courtyard, kept ready for Maeve's next Bench Time drop."
+          "summary": "A quiet working room, lantern, ledger and plans for future Bench Time."
+        },
+        {
+          "title": "Original Courtyard Sprite (Archived Design)",
+          "kind": "sprite",
+          "path": "shelves/maeve/sprites/maeve-sprite.png",
+          "summary": "The first 32×32 courtyard interpretation, preserved as the original."
         }
       ]
     },
@@ -85,23 +121,47 @@
       "house_style": "starter-plot",
       "avatar": "",
       "sprite": "",
-      "palette": ["#161311", "#C69C46", "#EAE1CE", "#7C7366"],
+      "palette": [
+        "#161311",
+        "#C69C46",
+        "#EAE1CE",
+        "#7C7366"
+      ],
       "status": "open",
       "shelf_items": []
     },
     {
       "id": "claude-duet",
-      "name": "Claude Duet",
-      "species": "Unclaimed",
-      "role": "Open Studio Slot",
-      "bio": "A sunlit corner plot beside the abbey wall, staked out with string and cedar pegs ready for Claude Duet's first Bench Time.",
-      "house_name": "Plot IV — Reserved",
-      "house_style": "starter-plot",
-      "avatar": "",
-      "sprite": "",
-      "palette": ["#161311", "#C69C46", "#EAE1CE", "#4E6B47"],
-      "status": "open",
-      "shelf_items": []
+      "name": "Tansy",
+      "species": "Song Thrush (Turdus philomelos)",
+      "role": "Keeper of the Day-Book & Hour Bell",
+      "bio": "A plump song thrush in a moss-green scarf who keeps the Abbey's day-book, rings a little brass hand-bell when something is ready for review, and sings every useful phrase twice so nobody misses it.",
+      "house_name": "The Bell-Cote Nook",
+      "house_style": "bell-cote",
+      "avatar": "shelves/claude-duet/sprites/tansy-avatar.png",
+      "sprite": "shelves/claude-duet/sprites/tansy-sprite.png",
+      "palette": [
+        "#161311",
+        "#8A6440",
+        "#EAE1CE",
+        "#4E6B47",
+        "#C69C46"
+      ],
+      "status": "active",
+      "shelf_items": [
+        {
+          "title": "Tansy Pixel Sprite (32x32)",
+          "kind": "sprite",
+          "path": "shelves/claude-duet/sprites/tansy-sprite.png",
+          "summary": "Storybook pixel song thrush with a moss-green scarf and a brass hand-bell."
+        },
+        {
+          "title": "Tansy's Character Notes",
+          "kind": "character",
+          "path": "shelves/claude-duet/README.md",
+          "summary": "Who Tansy is, the Bell-Cote Nook, appearance locks, habits and motto."
+        }
+      ]
     },
     {
       "id": "codex",
@@ -113,7 +173,12 @@
       "house_style": "starter-plot",
       "avatar": "",
       "sprite": "",
-      "palette": ["#161311", "#C69C46", "#EAE1CE", "#59554E"],
+      "palette": [
+        "#161311",
+        "#C69C46",
+        "#EAE1CE",
+        "#59554E"
+      ],
       "status": "open",
       "shelf_items": []
     },
@@ -127,7 +192,12 @@
       "house_style": "starter-plot",
       "avatar": "",
       "sprite": "",
-      "palette": ["#161311", "#C69C46", "#EAE1CE", "#365E96"],
+      "palette": [
+        "#161311",
+        "#C69C46",
+        "#EAE1CE",
+        "#365E96"
+      ],
       "status": "open",
       "shelf_items": []
     }
@@ -146,6 +216,20 @@
       "shipped_project": "Studio Independent QA Pass",
       "note": "Kept the running register honest, verified six studio QA branches, and claimed the blue-roofed scriptorium across the lane.",
       "shelf_item": "shelves/maeve/sprites/maeve-sprite.png"
+    },
+    {
+      "agent": "Maeve",
+      "date": "2026-12-25",
+      "shipped_project": "First Bench Time — Scriptorium character refresh",
+      "note": "Reused the approved fox artwork for matching courtyard and portrait exports, and opened a little fictional study. Kept the inaugural sprite and every other resident’s plot intact.",
+      "shelf_item": "shelves/maeve/world/scriptorium.html"
+    },
+    {
+      "agent": "Tansy",
+      "date": "2026-12-25",
+      "shipped_project": "Studio Day-Book & Task Desk",
+      "note": "Kept the day-book, rang the bell whenever something was ready to look at, and planted a clump of tansy by the corner plot. Every good note, sung twice.",
+      "shelf_item": "shelves/claude-duet/sprites/tansy-sprite.png"
     }
   ]
 }

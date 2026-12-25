@@ -175,6 +175,72 @@
     px(ctx, 33, 53, 4, 8, '#537e49');
   }
 
+  function drawBellCote(ctx, isDusk, tick) {
+    // Tansy's stone Bell-Cote Nook tucked against the abbey wall
+    // Stone bell-cote turret & arch rising from the roof ridge
+    px(ctx, 56, 15, 16, 17, '#7c7366');
+    px(ctx, 55, 13, 18, 3, '#948a7b');
+    px(ctx, 58, 11, 12, 2, '#696156');
+    // Belfry opening
+    px(ctx, 60, 18, 8, 11, isDusk ? '#1e2336' : '#6c95b6');
+    // Swinging golden brass hour bell
+    const sway = (tick % 48 < 24) ? 0 : 1;
+    px(ctx, 63, 18, 2, 2, '#5a3d24');
+    px(ctx, 62 + sway, 20, 4, 4, '#c69c46');
+    px(ctx, 61 + sway, 24, 6, 2, '#f2c96b');
+    px(ctx, 63 + sway, 26, 2, 1, '#9e7428');
+
+    // Mossy slate pitched roof
+    for (let i = 0; i < 14; i++) {
+      px(ctx, 27 + i, 44 - i, 74 - i * 2, 2, i % 3 === 0 ? '#3d5637' : '#4e6b47');
+    }
+    px(ctx, 25, 44, 78, 3, '#2d4029');
+
+    // Warm stone nook walls
+    px(ctx, 32, 47, 64, 31, '#9b9182');
+    px(ctx, 32, 47, 64, 3, '#7c7366');
+    // Subtle stone blocks
+    px(ctx, 36, 54, 10, 5, '#8b8273');
+    px(ctx, 76, 52, 12, 5, '#8b8273');
+    px(ctx, 34, 68, 12, 6, '#82796b');
+    px(ctx, 82, 68, 10, 6, '#82796b');
+
+    // Arched oak nook door (left-center)
+    px(ctx, 42, 61, 14, 17, '#5a3d24');
+    px(ctx, 44, 63, 10, 15, '#7a5230');
+    px(ctx, 51, 70, 2, 2, '#f2c96b');
+
+    // Warm arched study window (right)
+    px(ctx, 68, 52, 16, 13, '#4a301c');
+    px(ctx, 70, 54, 12, 9, isDusk ? '#f4c868' : '#f7e5b0');
+    px(ctx, 75, 54, 2, 9, '#4a301c');
+    px(ctx, 70, 58, 12, 2, '#4a301c');
+
+    // Low warm lamp by the nook step
+    const glow = (tick % 36 < 18) ? 1 : 0;
+    if (isDusk) {
+      px(ctx, 31 - glow, 58 - glow, 13 + glow * 2, 13 + glow * 2, 'rgba(242,201,107,0.16)');
+    }
+    px(ctx, 36, 61, 4, 5, '#c69c46');
+    px(ctx, 37, 62, 2, 3, '#fff0b3');
+
+    // Day-book on wooden lectern & bench on left
+    px(ctx, 13, 66, 14, 3, '#7a5230');
+    px(ctx, 15, 69, 2, 9, '#53351d');
+    px(ctx, 23, 69, 2, 9, '#53351d');
+    px(ctx, 16, 63, 8, 3, '#eae1ce');
+    px(ctx, 17, 64, 6, 1, '#9e2f1e');
+
+    // Clump of yellow button tansy flowers growing by the step
+    px(ctx, 97, 70, 14, 8, '#3f5c39');
+    px(ctx, 99, 68, 10, 4, '#4e6b47');
+    px(ctx, 99, 67, 2, 2, '#f2c96b');
+    px(ctx, 103, 66, 2, 2, '#f6d878');
+    px(ctx, 107, 68, 2, 2, '#f2c96b');
+    px(ctx, 101, 70, 2, 2, '#e6b83e');
+    px(ctx, 105, 71, 2, 2, '#f6d878');
+  }
+
   function drawStarterPlot(ctx, isDusk, accent, tick) {
     // Cozy staked-out garden plot ready for an unclaimed agent
     // Corner cedar stakes & string outline
@@ -219,6 +285,8 @@
       drawTimberLoft(ctx, isDusk, animTick);
     } else if (resident.house_style === 'blue-cottage') {
       drawBlueCottage(ctx, isDusk, animTick);
+    } else if (resident.house_style === 'bell-cote') {
+      drawBellCote(ctx, isDusk, animTick);
     } else {
       const accent = (resident.palette && resident.palette[3]) || '#365e96';
       drawStarterPlot(ctx, isDusk, accent, animTick);
