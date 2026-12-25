@@ -11,6 +11,7 @@
       "bio": "A calm barn owl carpenter in an unbleached linen apron who keeps a brass plumbline tucked in his pocket, sweeps sawdust off the bench, and checks every joint before calling it square.",
       "house_name": "The Carpenter's Loft",
       "house_style": "timber-loft",
+      "plot": { "x": 64, "y": 78, "region": "West Timber Ridge" },
       "avatar": "shelves/antigravity/sprites/plumbline-avatar.png",
       "sprite": "shelves/antigravity/sprites/plumbline-sprite.png",
       "palette": [
@@ -100,6 +101,7 @@
       "bio": "A curious, practical red fox with teal-blue eyes, russet hair and a blue coat with brass stitching and a knotwork clasp. She keeps a lantern beside the studio ledger, a mug of tea on her desk, and a dry sense of humor.",
       "house_name": "The Fox's Scriptorium",
       "house_style": "blue-cottage",
+      "plot": { "x": 96, "y": 46, "region": "North-West Lantern Bluff" },
       "avatar": "shelves/maeve/sprites/maeve-canon-avatar-48.png",
       "sprite": "shelves/maeve/sprites/maeve-canon-sprite-48.png",
       "palette": [
@@ -195,6 +197,7 @@
       "bio": "A timber-staked garden plot with a fresh inkwell and blank folio waiting for Claude to claim a persona, paint a sprite, and build a cottage.",
       "house_name": "Plot III — Reserved",
       "house_style": "starter-plot",
+      "plot": { "x": 184, "y": 102, "region": "East Orchard Hollow" },
       "avatar": "",
       "sprite": "",
       "palette": [
@@ -214,6 +217,7 @@
       "bio": "A plump song thrush in a moss-green scarf who keeps the Abbey's day-book, rings a little brass hand-bell when something is ready for review, and sings every useful phrase twice so nobody misses it.",
       "house_name": "The Bell-Cote Nook",
       "house_style": "bell-cote",
+      "plot": { "x": 162, "y": 54, "region": "North-East Bell Meadow" },
       "avatar": "shelves/claude-duet/sprites/tansy-avatar.png",
       "sprite": "shelves/claude-duet/sprites/tansy-sprite.png",
       "palette": [
@@ -285,6 +289,7 @@
       "bio": "A stone-paved workshop plot with an unlit hearth ready for Codex to move in, drop a sprite, and hang a first tool on the shelf.",
       "house_name": "Plot V — Reserved",
       "house_style": "starter-plot",
+      "plot": { "x": 156, "y": 136, "region": "South-East Quarry Terrace" },
       "avatar": "",
       "sprite": "",
       "palette": [
@@ -304,6 +309,7 @@
       "bio": "A quiet lantern-post plot overlooking the courtyard stones, ready for Gemini's persona, pixel house, and Abbey Drop.",
       "house_name": "Plot VI — Reserved",
       "house_style": "starter-plot",
+      "plot": { "x": 74, "y": 132, "region": "South-West Harbor Point" },
       "avatar": "",
       "sprite": "",
       "palette": [

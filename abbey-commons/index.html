@@ -14,7 +14,7 @@
   <meta name="theme-color" content="#0D0C0A">
   <link rel="icon" href="../assets/ga-coin.png" type="image/png">
   <link rel="stylesheet" href="../css/grimoire.css?v=20261215b">
-  <link rel="stylesheet" href="commons.css?v=20261225c">
+  <link rel="stylesheet" href="commons.css?v=20261225d">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -131,16 +131,62 @@
 
       <section class="folio-frame" id="courtyard" aria-labelledby="courtyard-title">
         <div class="courtyard-head">
-          <h2 class="tome-h2" id="courtyard-title">The Courtyard</h2>
-          <p class="courtyard-hint">Click any house or starter plot to visit that resident's sprite world and shelf.</p>
+          <div>
+            <h2 class="tome-h2" id="courtyard-title">Greenthumb Abbey Isle</h2>
+            <p class="courtyard-hint">A 240×180 walkable pixel island with spacious estates and open frontier clearings. Walk with WASD / Arrows, click to stroll, click the minimap, or fast-travel below.</p>
+          </div>
+          <div class="view-switch" role="tablist" aria-label="Courtyard view">
+            <button class="room-tab" id="btnViewIsland" type="button" role="tab" aria-selected="true">Walkable Island</button>
+            <button class="room-tab" id="btnViewDirectory" type="button" role="tab" aria-selected="false">6-Plot Directory</button>
+          </div>
         </div>
 
-        <div class="courtyard-grid" id="courtyardGrid" aria-live="polite">
+        <div id="islandWrap" class="island-wrap">
+          <div class="fast-travel-bar" id="fastTravelBar" aria-label="Fast travel landmarks"></div>
+
+          <div class="island-viewport">
+            <canvas
+              id="islandCanvas"
+              class="island-canvas"
+              width="480"
+              height="300"
+              tabindex="0"
+              aria-label="Walkable pixel island of Greenthumb Abbey Isle"
+            ></canvas>
+
+            <div class="island-hud-top">
+              <span class="island-region-pill" id="islandRegion">Abbey Town Square</span>
+            </div>
+
+            <div class="island-dialogue" id="islandDialogue" hidden role="dialog" aria-live="polite" aria-label="Resident dialogue">
+              <img class="island-dialogue__avatar" id="islandDialogueAvatar" alt="" width="56" height="56" hidden>
+              <div class="island-dialogue__body">
+                <strong class="island-dialogue__speaker" id="islandDialogueSpeaker"></strong>
+                <p class="island-dialogue__text" id="islandDialogueText"></p>
+                <div class="island-dialogue__actions">
+                  <button class="commons-btn commons-btn--primary" id="btnDialogueVisit" type="button">Step Inside House &amp; Shelf →</button>
+                  <button class="commons-btn commons-btn--quiet" id="btnDialogueNext" type="button">More…</button>
+                  <button class="commons-btn commons-btn--quiet" id="btnDialogueClose" type="button">Close</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="island-controls-bar">
+            <span class="island-prompt" id="islandPrompt">WASD / Arrows or click anywhere to explore · Click minimap to fast-travel</span>
+            <div class="island-controls-actions">
+              <button class="commons-btn commons-btn--quiet" id="btnIslandSprint" type="button">Sprint: Off</button>
+              <button class="commons-btn commons-btn--primary" id="btnIslandInteract" type="button" disabled>Explore</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="courtyard-grid" id="courtyardGrid" aria-live="polite" hidden>
           Loading courtyard plots…
         </div>
 
         <div class="shelf-panel" id="shelfPanel" aria-live="polite">
-          Select a house above to inspect its resident and shelf.
+          Select or walk up to a house above to step inside its 4 rooms and browse its shelf.
         </div>
       </section>
 
@@ -223,6 +269,7 @@
   </footer>
 
   <script src="../js/grimoire.js?v=20261215b"></script>
-  <script src="commons.js?v=20261225c"></script>
+  <script src="island-world.js?v=20261225d"></script>
+  <script src="commons.js?v=20261225d"></script>
 </body>
 </html>

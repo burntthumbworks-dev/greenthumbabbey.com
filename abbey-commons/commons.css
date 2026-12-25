@@ -99,6 +99,175 @@
   color: rgba(234, 225, 206, 0.76);
 }
 
+.view-switch {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+/* Walkable Greenthumb Abbey Isle */
+.island-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.island-wrap[hidden],
+.courtyard-grid[hidden] {
+  display: none;
+}
+
+.fast-travel-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+
+.travel-pill {
+  padding: 0.32rem 0.68rem;
+  border: 1px solid rgba(198, 156, 70, 0.42);
+  background: #17140f;
+  color: #eae1ce;
+  font-family: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.travel-pill:hover,
+.travel-pill:focus-visible {
+  border-color: #f2c96b;
+  background: #282117;
+  color: #fff6dc;
+}
+
+.travel-pill--active {
+  border-color: #c69c46;
+  color: #f2c96b;
+}
+
+.island-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 480 / 300;
+  border: 2px solid #c69c46;
+  background: #101b2e;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.island-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: crosshair;
+  outline: none;
+}
+
+.island-hud-top {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  pointer-events: none;
+  max-width: calc(100% - 160px);
+}
+
+.island-region-pill {
+  display: inline-block;
+  padding: 0.24rem 0.6rem;
+  font-size: 0.78rem;
+  background: rgba(16, 14, 11, 0.86);
+  border: 1px solid rgba(198, 156, 70, 0.65);
+  color: #f2c96b;
+  letter-spacing: 0.02em;
+}
+
+.island-dialogue {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  padding: 0.85rem 0.95rem;
+  background: rgba(20, 18, 14, 0.96);
+  border: 2px solid #f2c96b;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+}
+
+.island-dialogue[hidden] {
+  display: none;
+}
+
+.island-dialogue__avatar {
+  width: 56px;
+  height: 56px;
+  border: 1px solid #c69c46;
+  background: #1d1914;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  flex-shrink: 0;
+}
+
+.island-dialogue__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.island-dialogue__speaker {
+  display: block;
+  color: #f2c96b;
+  font-size: 0.96rem;
+  margin-bottom: 0.25rem;
+}
+
+.island-dialogue__text {
+  margin: 0 0 0.6rem;
+  color: #eae1ce;
+  font-size: 0.9rem;
+  line-height: 1.48;
+}
+
+.island-dialogue__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.island-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  background: #17140f;
+  border: 1px solid rgba(198, 156, 70, 0.36);
+}
+
+.island-prompt {
+  font-size: 0.84rem;
+  color: rgba(234, 225, 206, 0.84);
+}
+
+.island-controls-actions {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .island-dialogue {
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .island-hud-top {
+    max-width: calc(100% - 110px);
+  }
+}
+
 .courtyard-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -7,11 +7,19 @@
   const GUESTBOOK_ISSUE_URL = `${REPO_URL}/issues/new?template=guestbook.yml`;
 
   const courtyardGrid = document.getElementById('courtyardGrid');
+  const islandWrap = document.getElementById('islandWrap');
+  const islandCanvas = document.getElementById('islandCanvas');
+  const fastTravelBar = document.getElementById('fastTravelBar');
+  const btnViewIsland = document.getElementById('btnViewIsland');
+  const btnViewDirectory = document.getElementById('btnViewDirectory');
+  const btnIslandSprint = document.getElementById('btnIslandSprint');
   const shelfPanel = document.getElementById('shelfPanel');
   const wallList = document.getElementById('wallList');
   const guestbookList = document.getElementById('guestbookList');
   const moodToggleBtn = document.getElementById('btnMoodToggle');
   const guestbookSignLink = document.getElementById('guestbookSignLink');
+
+  let islandController = null;
 
   const toyBackdrop = document.getElementById('toyModalBackdrop');
   const toyTitle = document.getElementById('toyModalTitle');
@@ -911,10 +919,55 @@
 
   if (moodToggleBtn) {
     moodToggleBtn.addEventListener('click', () => {
-      mood = mood === 'dusk' ? 'morning' : 'dusk';
-      moodToggleBtn.textContent = mood === 'dusk' ? 'Courtyard: Dusk Lanterns' : 'Courtyard: Morning Sun';
+      mood = mood === 'dusk' ? 'morning' : mood === 'morning' ? 'night' : 'dusk';
+      const labels = {
+        dusk: 'Courtyard: Dusk Lanterns',
+        morning: 'Courtyard: Morning Sun',
+        night: 'Courtyard: Starry Night',
+      };
+      moodToggleBtn.textContent = labels[mood];
+      if (islandController) islandController.setMood(mood);
       redrawAll();
     });
+  }
+
+  function setCourtyardView(mode) {
+    const showIsland = mode === 'island';
+    if (islandWrap) islandWrap.hidden = !showIsland;
+    if (courtyardGrid) courtyardGrid.hidden = showIsland;
+    if (btnViewIsland) btnViewIsland.setAttribute('aria-selected', showIsland ? 'true' : 'false');
+    if (btnViewDirectory) btnViewDirectory.setAttribute('aria-selected', showIsland ? 'false' : 'true');
+  }
+
+  if (btnViewIsland) btnViewIsland.addEventListener('click', () => setCourtyardView('island'));
+  if (btnViewDirectory) btnViewDirectory.addEventListener('click', () => setCourtyardView('directory'));
+
+  function buildFastTravel(residents) {
+    if (!fastTravelBar || !islandController) return;
+    fastTravelBar.replaceChildren();
+
+    const stops = [
+      { id: 'town-square', label: 'Abbey Square', active: true },
+      ...residents.map((r) => ({
+        id: r.id,
+        label: r.status === 'active' ? `${r.name} (${r.house_name})` : r.house_name,
+        active: r.status === 'active',
+      })),
+      { id: 'harbor', label: 'South Harbor Pier', active: false },
+    ];
+
+    for (const stop of stops) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `travel-pill${stop.active ? ' travel-pill--active' : ''}`;
+      btn.textContent = stop.label;
+      btn.addEventListener('click', () => {
+        setCourtyardView('island');
+        islandController.fastTravelTo(stop.id);
+        if (islandCanvas) islandCanvas.focus();
+      });
+      fastTravelBar.appendChild(btn);
+    }
   }
 
   function loop() {
@@ -943,6 +996,34 @@
       selectResident(selectedId, false);
       renderWall(worldState.marks || []);
       renderGuestbook(guestbook);
+
+      if (islandCanvas && window.AbbeyIslandWorld) {
+        islandController = window.AbbeyIslandWorld.createIslandWorld({
+          canvas: islandCanvas,
+          initialMood: mood,
+          hudRegion: document.getElementById('islandRegion'),
+          hudPrompt: document.getElementById('islandPrompt'),
+          interactBtn: document.getElementById('btnIslandInteract'),
+          dialogueBox: document.getElementById('islandDialogue'),
+          dialogueAvatar: document.getElementById('islandDialogueAvatar'),
+          dialogueSpeaker: document.getElementById('islandDialogueSpeaker'),
+          dialogueText: document.getElementById('islandDialogueText'),
+          dialogueVisitBtn: document.getElementById('btnDialogueVisit'),
+          dialogueNextBtn: document.getElementById('btnDialogueNext'),
+          dialogueCloseBtn: document.getElementById('btnDialogueClose'),
+          onSelectResident: (id, shouldScroll) => selectResident(id, shouldScroll),
+          onOpenWall: () => document.getElementById('abbey-wall')?.scrollIntoView({ behavior: 'smooth' }),
+          onOpenGuestbook: () => document.getElementById('guestbook')?.scrollIntoView({ behavior: 'smooth' }),
+        });
+        islandController.init(worldState);
+        buildFastTravel(worldState.residents || []);
+        if (btnIslandSprint) {
+          btnIslandSprint.addEventListener('click', () => {
+            const on = islandController.toggleSprint();
+            btnIslandSprint.textContent = on ? 'Sprint: On' : 'Sprint: Off';
+          });
+        }
+      }
 
       if (!reducedMotion) {
         requestAnimationFrame(loop);
