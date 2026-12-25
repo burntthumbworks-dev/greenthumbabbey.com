@@ -461,10 +461,25 @@
   color: #eae1ce;
 }
 
+.commons-hero > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.plot-card,
+.shelf-panel,
+.shelf-item-card,
+.wall-card,
+.guestbook-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .wall-card__foot {
   margin-top: 0.45rem;
   font-size: 0.82rem;
   color: rgba(198, 156, 70, 0.92);
+  overflow-wrap: anywhere;
 }
 
 .guestbook-actions {

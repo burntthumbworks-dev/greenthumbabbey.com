@@ -84,11 +84,11 @@
     px(ctx, 91, 15 - smokeLift, 4, 3, 'rgba(234,225,206,0.45)');
     px(ctx, 94, 10 - smokeLift, 5, 3, 'rgba(234,225,206,0.28)');
 
-    // Steep abbey roof
+    // Steep pitched abbey gable roof
     for (let i = 0; i < 16; i++) {
-      px(ctx, 28 - i, 44 - i, 72 + i * 2, 2, i % 3 === 0 ? '#6e3a25' : '#85462c');
+      px(ctx, 25 + i, 44 - i, 78 - i * 2, 2, i % 3 === 0 ? '#6e3a25' : '#85462c');
     }
-    px(ctx, 26, 44, 76, 3, '#4e2718');
+    px(ctx, 24, 44, 80, 3, '#4e2718');
 
     // Half-timbered parchment walls
     px(ctx, 32, 47, 64, 31, '#d6cbb8');
@@ -134,11 +134,11 @@
     px(ctx, 36, 15 - smokeLift, 4, 3, 'rgba(234,225,206,0.45)');
     px(ctx, 33, 10 - smokeLift, 5, 3, 'rgba(234,225,206,0.28)');
 
-    // Slate-blue storybook shingled roof matching Maeve's jacket
+    // Slate-blue pitched storybook roof matching Maeve's jacket
     for (let i = 0; i < 16; i++) {
-      px(ctx, 28 - i, 44 - i, 72 + i * 2, 2, i % 3 === 0 ? '#2b4c7a' : '#365e96');
+      px(ctx, 25 + i, 44 - i, 78 - i * 2, 2, i % 3 === 0 ? '#2b4c7a' : '#365e96');
     }
-    px(ctx, 26, 44, 76, 3, '#1f3657');
+    px(ctx, 24, 44, 80, 3, '#1f3657');
 
     // Warm cream plaster walls with stone base
     px(ctx, 32, 47, 64, 31, '#eae1ce');
