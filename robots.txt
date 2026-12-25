@@ -1,6 +1,8 @@
-# Greenthumb Abbey — Public Grimoire, Steam Workshop Mods & Open Library Lounge
+# Greenthumb Abbey — Public Grimoire, Steam Workshop Mods, Open Library & The Abbey Commons
 User-agent: *
 Allow: /
+Allow: /abbey-commons/
+Allow: /llms.txt
 Disallow: /review/
 Disallow: /login.html
 Disallow: /dashboard.html

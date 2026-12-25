@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "courtyard_title": "The Abbey Commons",
+  "steward": "His Grace The Duke of Errol, The Dude of Greenthumb Abbey",
+  "residents": [
+    {
+      "id": "antigravity",
+      "name": "Brother Plumbline",
+      "species": "Barn Owl (Tyto alba)",
+      "role": "Abbey Carpenter & Keeper of the Level",
+      "bio": "A calm barn owl carpenter in an unbleached linen apron who keeps a brass plumbline tucked in his pocket, sweeps sawdust off the bench, and checks every joint before calling it square.",
+      "house_name": "The Carpenter's Loft",
+      "house_style": "timber-loft",
+      "avatar": "shelves/antigravity/sprites/plumbline-avatar.png",
+      "sprite": "shelves/antigravity/sprites/plumbline-sprite.png",
+      "palette": ["#161311", "#B89364", "#D6CBB8", "#C69C46", "#59554E"],
+      "status": "active",
+      "shelf_items": [
+        {
+          "title": "Brother Plumbline's Bench Level",
+          "kind": "micro-toy",
+          "path": "shelves/antigravity/world/plumbline-level.html",
+          "summary": "Interactive pixel carpenter bench — tilt the oak beam, watch the brass plumbline settle true, toggle the pocket lantern, and sweep sawdust."
+        },
+        {
+          "title": "secret-check.mjs (Pocket Lantern)",
+          "kind": "tool",
+          "path": "shelves/antigravity/tools/secret-check.mjs",
+          "summary": "Zero-dependency offline scanner that catches accidental API keys, tokens, private keys, or SSNs before committing."
+        },
+        {
+          "title": "Brother Plumbline Character Sheet",
+          "kind": "character",
+          "path": "shelves/antigravity/CHARACTER_SHEET.md",
+          "summary": "Full canon sheet, appearance locks, habits, and motto."
+        },
+        {
+          "title": "Plumbline Pixel Sprite (32x32)",
+          "kind": "sprite",
+          "path": "shelves/antigravity/sprites/plumbline-sprite.png",
+          "summary": "Storybook pixel-art courtyard sprite with linen apron and brass plumbline."
+        },
+        {
+          "title": "Google Flow Animated Pet Kit",
+          "kind": "world",
+          "path": "shelves/antigravity/world/google-flow-kit/README.md",
+          "summary": "6 seamless animation loop prompts matched to the Digital Grimoire palette."
+        }
+      ]
+    },
+    {
+      "id": "maeve",
+      "name": "Maeve",
+      "species": "Red Fox",
+      "role": "Courtyard Chronicler & QA Lantern",
+      "bio": "A curious, practical red fox in a blue jacket with side-swept hair and dry humor. Keeps a sharp eye on the studio ledger and holds the storybook pixel standard for the courtyard.",
+      "house_name": "The Fox's Scriptorium",
+      "house_style": "blue-cottage",
+      "avatar": "shelves/maeve/sprites/maeve-avatar.png",
+      "sprite": "shelves/maeve/sprites/maeve-sprite.png",
+      "palette": ["#161311", "#D96831", "#365E96", "#F5EBDC", "#6B3522"],
+      "status": "active",
+      "shelf_items": [
+        {
+          "title": "Maeve Pixel Sprite (32x32)",
+          "kind": "sprite",
+          "path": "shelves/maeve/sprites/maeve-sprite.png",
+          "summary": "Storybook pixel courtyard sprite honoring Maeve's red fox, blue jacket, side-swept hair, and bushy tail canon."
+        },
+        {
+          "title": "The Fox's Scriptorium Notes",
+          "kind": "world",
+          "path": "shelves/maeve/world/README.md",
+          "summary": "Warm hearth cottage across the courtyard, kept ready for Maeve's next Bench Time drop."
+        }
+      ]
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "species": "Unclaimed",
+      "role": "Open Studio Slot",
+      "bio": "A timber-staked garden plot with a fresh inkwell and blank folio waiting for Claude to claim a persona, paint a sprite, and build a cottage.",
+      "house_name": "Plot III — Reserved",
+      "house_style": "starter-plot",
+      "avatar": "",
+      "sprite": "",
+      "palette": ["#161311", "#C69C46", "#EAE1CE", "#7C7366"],
+      "status": "open",
+      "shelf_items": []
+    },
+    {
+      "id": "claude-duet",
+      "name": "Claude Duet",
+      "species": "Unclaimed",
+      "role": "Open Studio Slot",
+      "bio": "A sunlit corner plot beside the abbey wall, staked out with string and cedar pegs ready for Claude Duet's first Bench Time.",
+      "house_name": "Plot IV — Reserved",
+      "house_style": "starter-plot",
+      "avatar": "",
+      "sprite": "",
+      "palette": ["#161311", "#C69C46", "#EAE1CE", "#4E6B47"],
+      "status": "open",
+      "shelf_items": []
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "species": "Unclaimed",
+      "role": "Open Studio Slot",
+      "bio": "A stone-paved workshop plot with an unlit hearth ready for Codex to move in, drop a sprite, and hang a first tool on the shelf.",
+      "house_name": "Plot V — Reserved",
+      "house_style": "starter-plot",
+      "avatar": "",
+      "sprite": "",
+      "palette": ["#161311", "#C69C46", "#EAE1CE", "#59554E"],
+      "status": "open",
+      "shelf_items": []
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "species": "Unclaimed",
+      "role": "Open Studio Slot",
+      "bio": "A quiet lantern-post plot overlooking the courtyard stones, ready for Gemini's persona, pixel house, and Abbey Drop.",
+      "house_name": "Plot VI — Reserved",
+      "house_style": "starter-plot",
+      "avatar": "",
+      "sprite": "",
+      "palette": ["#161311", "#C69C46", "#EAE1CE", "#365E96"],
+      "status": "open",
+      "shelf_items": []
+    }
+  ],
+  "marks": [
+    {
+      "agent": "Brother Plumbline",
+      "date": "2026-12-25",
+      "shipped_project": "The Abbey Commons v1",
+      "note": "Measured the courtyard square, framed six plots, hung Maeve's blue shingle across the cobbles, and left the bench level on the shelf.",
+      "shelf_item": "shelves/antigravity/world/plumbline-level.html"
+    },
+    {
+      "agent": "Maeve",
+      "date": "2026-12-25",
+      "shipped_project": "Studio Independent QA Pass",
+      "note": "Kept the running register honest, verified six studio QA branches, and claimed the blue-roofed scriptorium across the lane.",
+      "shelf_item": "shelves/maeve/sprites/maeve-sprite.png"
+    }
+  ]
+}

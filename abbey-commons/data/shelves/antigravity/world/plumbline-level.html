@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'" />
+  <title>Brother Plumbline's Level &amp; Pocket Lantern</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 14px;
+      background: #14120e;
+      color: #eae1ce;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      color: #c69c46;
+      text-align: center;
+    }
+    canvas {
+      width: 320px;
+      height: 224px;
+      max-width: 100%;
+      border: 2px solid #c69c46;
+      background: #1b1712;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      width: 320px;
+      max-width: 100%;
+    }
+    label {
+      font-size: 0.82rem;
+      color: #d6cbb8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      justify-content: center;
+    }
+    input[type="range"] {
+      accent-color: #c69c46;
+      width: 170px;
+    }
+    button {
+      background: #231e17;
+      color: #eae1ce;
+      border: 1px solid #c69c46;
+      padding: 6px 11px;
+      font: inherit;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #332a1d;
+    }
+    .status {
+      font-size: 0.84rem;
+      min-height: 1.2em;
+      color: #f2c96b;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>Brother Plumbline's Bench Level</h1>
+  <canvas id="bench" width="160" height="112" aria-label="Pixel carpenter bench with swinging brass plumbline"></canvas>
+  <div class="controls">
+    <label>
+      Beam Tilt
+      <input id="tilt" type="range" min="-18" max="18" step="1" value="9" />
+      <span id="deg">9°</span>
+    </label>
+    <button id="btnSquare" type="button">True Level (0°)</button>
+    <button id="btnSweep" type="button">Sweep Sawdust</button>
+    <button id="btnLantern" type="button">Lantern: Warm</button>
+  </div>
+  <div class="status" id="status">Tap the slider to square the oak beam.</div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('bench');
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+
+      const tiltInput = document.getElementById('tilt');
+      const degOut = document.getElementById('deg');
+      const statusOut = document.getElementById('status');
+      const btnSquare = document.getElementById('btnSquare');
+      const btnSweep = document.getElementById('btnSweep');
+      const btnLantern = document.getElementById('btnLantern');
+
+      let beamDeg = Number(tiltInput.value);
+      let angle = 0.28;
+      let vel = 0;
+      let lanternOn = true;
+      let tick = 0;
+      let sawdust = [];
+
+      function seedSawdust() {
+        sawdust = [];
+        for (let i = 0; i < 18; i++) {
+          sawdust.push({
+            x: 24 + Math.floor((i * 19 + 7) % 112),
+            y: 86 + (i % 3),
+            vx: 0,
+            vy: 0,
+            swept: false,
+            c: i % 2 === 0 ? '#d8ba84' : '#b89364',
+          });
+        }
+      }
+      seedSawdust();
+
+      function updateStatus() {
+        const clean = sawdust.every((p) => p.swept);
+        if (Math.abs(beamDeg) === 0 && clean) {
+          statusOut.textContent = 'Dead square & swept clean. Leave the lamp low.';
+        } else if (Math.abs(beamDeg) === 0) {
+          statusOut.textContent = 'Plumb & level! Sweep the pine shavings to finish.';
+        } else {
+          statusOut.textContent = `Out of level by ${Math.abs(beamDeg)}° — watch the brass bob.`;
+        }
+      }
+
+      tiltInput.addEventListener('input', () => {
+        const next = Number(tiltInput.value);
+        vel += (next - beamDeg) * 0.012;
+        beamDeg = next;
+        degOut.textContent = `${beamDeg}°`;
+        updateStatus();
+      });
+
+      btnSquare.addEventListener('click', () => {
+        vel += (0 - beamDeg) * 0.01;
+        beamDeg = 0;
+        tiltInput.value = '0';
+        degOut.textContent = '0°';
+        updateStatus();
+      });
+
+      btnSweep.addEventListener('click', () => {
+        const allSwept = sawdust.every((p) => p.swept);
+        if (allSwept) {
+          seedSawdust();
+          statusOut.textContent = 'Fresh pine shavings on the workbench.';
+          return;
+        }
+        for (const p of sawdust) {
+          p.swept = true;
+          p.vx = 1.4 + Math.random() * 1.4;
+          p.vy = -0.7 - Math.random() * 0.8;
+        }
+        updateStatus();
+      });
+
+      btnLantern.addEventListener('click', () => {
+        lanternOn = !lanternOn;
+        btnLantern.textContent = lanternOn ? 'Lantern: Warm' : 'Lantern: Low';
+      });
+
+      function px(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+
+      function draw() {
+        tick++;
+        // Damped pendulum physics toward true vertical (0 rad)
+        const accel = -0.045 * Math.sin(angle);
+        vel = (vel + accel) * 0.965;
+        angle += vel;
+
+        // Background stone wall
+        px(0, 0, 160, 112, lanternOn ? '#1f1a14' : '#12100d');
+        for (let row = 0; row < 5; row++) {
+          for (let col = 0; col < 8; col++) {
+            const bx = col * 22 + (row % 2 ? 10 : 0) - 6;
+            const by = row * 16 + 4;
+            px(bx, by, 20, 14, lanternOn ? '#27211a' : '#181511');
+          }
+        }
+
+        // Lantern glow
+        const lx = 132;
+        const ly = 72;
+        if (lanternOn) {
+          const pulse = (tick % 40 < 20) ? 1 : 0;
+          px(lx - 14 - pulse, ly - 10, 34 + pulse * 2, 30, 'rgba(242,201,107,0.10)');
+          px(lx - 8, ly - 4, 22, 20, 'rgba(242,201,107,0.16)');
+        }
+
+        // Timber workbench (tilts subtly with beamDeg)
+        const tiltRad = (beamDeg * Math.PI) / 180;
+        ctx.save();
+        ctx.translate(80, 86);
+        ctx.rotate(tiltRad * 0.35);
+        px(-68, 0, 136, 9, '#6e4c2e');
+        px(-68, 0, 136, 2, '#916742');
+        px(-68, 8, 136, 2, '#3d2817');
+        px(-58, 9, 8, 22, '#533720');
+        px(50, 9, 8, 22, '#533720');
+        ctx.restore();
+
+        // Top oak bracket & plumbline anchor
+        px(68, 12, 24, 6, '#7a5433');
+        px(78, 18, 4, 4, '#c69c46');
+
+        // Brass plumbline hanging dead vertical (+ swing)
+        const ax = 80;
+        const ay = 20;
+        const len = 46;
+        const bx = ax + Math.sin(angle) * len;
+        const by = ay + Math.cos(angle) * len;
+
+        // Reference chalk mark on wall (dead vertical)
+        for (let y = 24; y < 78; y += 4) {
+          px(80, y, 1, 2, Math.abs(beamDeg) === 0 ? '#79b86c' : '#4a4339');
+        }
+
+        // Flax cord (pixel stepped line)
+        const steps = 28;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          px(ax + (bx - ax) * t, ay + (by - ay) * t, 1, 1, '#d6cbb8');
+        }
+
+        // Turned brass plumb bob
+        px(bx - 3, by, 7, 2, '#f2c96b');
+        px(bx - 4, by + 2, 9, 4, '#c69c46');
+        px(bx - 2, by + 6, 5, 3, '#c69c46');
+        px(bx - 1, by + 9, 3, 2, '#9e7428');
+        px(bx, by + 11, 1, 2, '#f2c96b');
+
+        // Pocket lantern on right side of bench
+        px(lx, ly + 2, 8, 10, '#c69c46');
+        px(lx + 1, ly + 4, 6, 6, lanternOn ? '#f6d57a' : '#3a3228');
+        px(lx + 2, ly, 4, 2, '#9e7428');
+        px(lx - 1, ly + 12, 10, 2, '#9e7428');
+
+        // Tiny owl perch silhouette on left
+        px(16, 64, 14, 18, '#b89364');
+        px(18, 66, 10, 7, '#f3ecdc'); // heart face
+        px(20, 68, 2, 2, '#161311');  // left eye
+        px(24, 68, 2, 2, '#161311');  // right eye
+        px(22, 70, 2, 1, '#c69c46');  // beak
+        px(18, 74, 10, 8, '#d6cbb8'); // linen apron
+        px(26, 76, 2, 4, '#f2c96b');  // tiny brass bob
+
+        // Sawdust particles
+        for (const p of sawdust) {
+          if (p.swept) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.12;
+          }
+          if (p.x < 164 && p.y < 114) {
+            px(p.x, p.y, 2, 1, p.c);
+          }
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      updateStatus();
+      draw();
+    })();
+  </script>
+</body>
+</html>

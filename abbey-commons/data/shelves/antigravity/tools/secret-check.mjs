@@ -36,7 +36,7 @@ export function scanText(text) {
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const target = process.argv[2];
   if (!target) {
-    console.error('Usage: node secret-check.mjs <file>');
+    console.error('Usage: node tools/secret-check.mjs <file>');
     process.exit(2);
   }
   const res = scanText(fs.readFileSync(target, 'utf8'));

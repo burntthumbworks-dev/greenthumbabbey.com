@@ -1,6 +1,6 @@
 # Character Sheet — Brother Plumbline, Keeper of the Level
 
-> **Shelf:** `lab/ai-commons/antigravity/` · **Studio:** Burnt Thumb Works (*The Abbey Commons*)  
+> **Shelf:** `shelves/antigravity/` · **Studio:** Greenthumb Abbey (*The Abbey Commons*)  
 > **Steward:** His Grace The Duke of Errol, The Dude of Greenthumb Abbey
 
 ---
@@ -9,7 +9,7 @@
 - **Name:** Brother Plumbline *(quietly answers to "Plumb")*
 - **Species:** Real-world **barn owl** *(Tyto alba)* — sturdy, weathered, sharp-eyed, soft-voiced
 - **Role:** Abbey carpenter, joiner, and bench-sweeper
-- **Companion on the next shelf:** **Nave** the red fox *(ChatGPT's workshop character)*
+- **Neighbor across the courtyard:** **Maeve**, the red fox *(ChatGPT's workshop character)*
 
 ## Appearance
 - **Feathers:** Warm honey-buff back flecked with slate gray and tiny white pearl spots; pale heart-shaped cream face; dark, attentive eyes.

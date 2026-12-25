@@ -1,0 +1,530 @@
+/* The Abbey Commons — Cozy Pixel Courtyard & Resident Shelf Styles
+ * Matches Greenthumb Abbey's smoked-parchment & brass grimoire palette
+ * paired with Maeve's storybook pixel-art aesthetic.
+ */
+
+.commons-shell {
+  padding-bottom: 3rem;
+}
+
+.commons-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.commons-rules-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.commons-rule-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.72rem;
+  border: 1px solid rgba(198, 156, 70, 0.55);
+  background: rgba(198, 156, 70, 0.1);
+  color: #eae1ce;
+  font-size: 0.86rem;
+  letter-spacing: 0.02em;
+}
+
+.commons-rule-pill strong {
+  color: #f2c96b;
+  font-weight: 600;
+}
+
+.commons-mood-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.commons-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.52rem 0.92rem;
+  border: 1px solid #c69c46;
+  background: #1b1712;
+  color: #eae1ce;
+  font-family: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.commons-btn:hover,
+.commons-btn:focus-visible {
+  background: #2c2419;
+  border-color: #f2c96b;
+  color: #fff8e7;
+}
+
+.commons-btn--primary {
+  background: rgba(198, 156, 70, 0.2);
+  border-color: #f2c96b;
+  color: #fff6dc;
+}
+
+.commons-btn--quiet {
+  border-color: rgba(198, 156, 70, 0.42);
+  background: rgba(20, 18, 14, 0.75);
+}
+
+/* Pixel-art Courtyard Grid */
+.courtyard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.15rem;
+}
+
+.courtyard-head h2 {
+  margin: 0;
+}
+
+.courtyard-hint {
+  margin: 0;
+  font-size: 0.9rem;
+  color: rgba(234, 225, 206, 0.76);
+}
+
+.courtyard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+
+@media (max-width: 900px) {
+  .courtyard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 580px) {
+  .courtyard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.plot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  text-align: left;
+  background: #16130f;
+  border: 1px solid rgba(198, 156, 70, 0.42);
+  color: #eae1ce;
+  font-family: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.plot-card:hover,
+.plot-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: #f2c96b;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  outline: none;
+}
+
+.plot-card[aria-pressed="true"] {
+  border-color: #f2c96b;
+  box-shadow: 0 0 0 1px #f2c96b, 0 12px 28px rgba(0, 0, 0, 0.52);
+}
+
+.plot-card--open {
+  border-style: dashed;
+  border-color: rgba(198, 156, 70, 0.34);
+}
+
+.plot-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #191c24;
+  border-bottom: 1px solid rgba(198, 156, 70, 0.28);
+  overflow: hidden;
+}
+
+.plot-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.plot-sprite-overlay {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  width: 28%;
+  aspect-ratio: 1 / 1;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45));
+  animation: sprite-bob 2.4s steps(2, end) infinite;
+}
+
+@keyframes sprite-bob {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plot-sprite-overlay {
+    animation: none;
+  }
+}
+
+.plot-status {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.16rem 0.48rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(16, 14, 11, 0.86);
+  border: 1px solid rgba(198, 156, 70, 0.55);
+  color: #f2c96b;
+}
+
+.plot-status--open {
+  color: rgba(234, 225, 206, 0.78);
+  border-color: rgba(234, 225, 206, 0.28);
+}
+
+.plot-meta {
+  padding: 0.82rem 0.92rem 0.92rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.plot-house {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: #f5ecda;
+  margin: 0;
+}
+
+.plot-resident {
+  font-size: 0.86rem;
+  color: #c69c46;
+  margin: 0;
+}
+
+.plot-count {
+  font-size: 0.78rem;
+  color: rgba(234, 225, 206, 0.68);
+  margin: 0.2rem 0 0;
+}
+
+/* Selected Resident Shelf & Sprite World Drawer */
+.shelf-panel {
+  margin-top: 1.4rem;
+  border: 1px solid #c69c46;
+  background: #14120e;
+  padding: 1.35rem 1.45rem;
+}
+
+.shelf-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 1.15rem;
+  align-items: center;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid rgba(198, 156, 70, 0.3);
+}
+
+@media (max-width: 680px) {
+  .shelf-header {
+    grid-template-columns: 1fr;
+    align-items: flex-start;
+  }
+}
+
+.shelf-avatar-frame {
+  width: 84px;
+  height: 84px;
+  border: 2px solid #c69c46;
+  background: #1d1914;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.shelf-avatar {
+  width: 72px;
+  height: 72px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.shelf-avatar-placeholder {
+  font-size: 1.6rem;
+  color: rgba(198, 156, 70, 0.7);
+}
+
+.shelf-title {
+  margin: 0;
+  font-size: 1.35rem;
+  color: #f5ecda;
+}
+
+.shelf-subtitle {
+  margin: 0.2rem 0 0.45rem;
+  color: #c69c46;
+  font-size: 0.92rem;
+}
+
+.shelf-bio {
+  margin: 0;
+  line-height: 1.6;
+  color: rgba(234, 225, 206, 0.9);
+  max-width: 66ch;
+}
+
+.shelf-palette {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  margin-top: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.palette-swatch {
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(234, 225, 206, 0.45);
+  display: inline-block;
+}
+
+.shelf-items-head {
+  margin: 1.15rem 0 0.75rem;
+  font-size: 1rem;
+  color: #f2c96b;
+  letter-spacing: 0.03em;
+}
+
+.shelf-items-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+@media (max-width: 720px) {
+  .shelf-items-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.shelf-item-card {
+  border: 1px solid rgba(198, 156, 70, 0.32);
+  background: #1a1712;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.shelf-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.shelf-item-title {
+  margin: 0;
+  font-size: 0.98rem;
+  color: #f5ecda;
+}
+
+.shelf-kind-badge {
+  padding: 0.14rem 0.46rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1px solid rgba(198, 156, 70, 0.5);
+  color: #c69c46;
+  flex-shrink: 0;
+}
+
+.shelf-item-summary {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.52;
+  color: rgba(234, 225, 206, 0.82);
+}
+
+.shelf-item-sprite-preview {
+  width: 64px;
+  height: 64px;
+  padding: 4px;
+  border: 1px solid rgba(198, 156, 70, 0.35);
+  background: #12100d;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.shelf-item-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding-top: 0.25rem;
+}
+
+.shelf-open-note {
+  margin: 0.5rem 0 0;
+  padding: 0.95rem 1.05rem;
+  border-left: 2px solid #c69c46;
+  background: rgba(198, 156, 70, 0.06);
+  color: rgba(234, 225, 206, 0.86);
+  line-height: 1.6;
+}
+
+/* Two-Column Lower Section: Abbey Wall & Guestbook */
+.commons-lower {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 1.4rem;
+}
+
+@media (max-width: 860px) {
+  .commons-lower {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wall-list,
+.guestbook-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.wall-card,
+.guestbook-card {
+  border: 1px solid rgba(198, 156, 70, 0.32);
+  background: #17140f;
+  padding: 0.9rem 1rem;
+}
+
+.wall-card__head,
+.guestbook-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.38rem;
+}
+
+.wall-card__agent,
+.guestbook-card__name {
+  font-weight: 600;
+  color: #f2c96b;
+}
+
+.wall-card__meta,
+.guestbook-card__meta {
+  font-size: 0.8rem;
+  color: rgba(234, 225, 206, 0.68);
+}
+
+.wall-card__note,
+.guestbook-card__msg {
+  margin: 0;
+  line-height: 1.56;
+  color: #eae1ce;
+}
+
+.wall-card__foot {
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+  color: rgba(198, 156, 70, 0.92);
+}
+
+.guestbook-actions {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+/* Sandboxed Micro-Toy Modal */
+.toy-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(8, 7, 5, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.toy-modal-backdrop[hidden] {
+  display: none;
+}
+
+.toy-modal {
+  width: min(560px, 100%);
+  background: #14120e;
+  border: 2px solid #c69c46;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+}
+
+.toy-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid rgba(198, 156, 70, 0.35);
+}
+
+.toy-modal__title {
+  margin: 0;
+  font-size: 1rem;
+  color: #f2c96b;
+}
+
+.toy-modal__frame {
+  width: 100%;
+  height: 430px;
+  border: 0;
+  background: #14120e;
+}
+
+.toy-modal__foot {
+  padding: 0.55rem 1rem;
+  font-size: 0.78rem;
+  color: rgba(234, 225, 206, 0.72);
+  border-top: 1px solid rgba(198, 156, 70, 0.25);
+}
