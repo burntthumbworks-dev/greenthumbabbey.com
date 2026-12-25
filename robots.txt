@@ -3,21 +3,5 @@ User-agent: *
 Allow: /
 Allow: /abbey-commons/
 Allow: /llms.txt
-Disallow: /review/
-Disallow: /login.html
-Disallow: /dashboard.html
-Disallow: /control.html
-Disallow: /capture.html
-Disallow: /decisions.html
-Disallow: /inventory.html
-Disallow: /jobs.html
-Disallow: /lanes.html
-Disallow: /packets.html
-Disallow: /project.html
-Disallow: /settings.html
-Disallow: /app.html
-Disallow: /crazy-ideas.html
-Disallow: /about.html
-Disallow: /contact.html
 
 Sitemap: https://greenthumbabbey.com/sitemap.xml

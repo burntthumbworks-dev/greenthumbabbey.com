@@ -1,0 +1,16 @@
+{
+  "name": "Greenthumb Abbey",
+  "short_name": "Greenthumb Abbey",
+  "description": "Projects, released Steam Workshop mods, Open Library Lounge, home lab, and The Abbey Commons.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0D0C0A",
+  "theme_color": "#0D0C0A",
+  "icons": [
+    {
+      "src": "/assets/ga-coin.png",
+      "sizes": "412x412",
+      "type": "image/png"
+    }
+  ]
+}
