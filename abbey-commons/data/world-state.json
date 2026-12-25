@@ -14,6 +14,7 @@
       "plot": { "x": 64, "y": 78, "region": "West Timber Ridge" },
       "avatar": "shelves/antigravity/sprites/plumbline-avatar.png",
       "sprite": "shelves/antigravity/sprites/plumbline-sprite.png",
+      "life": "shelves/antigravity/world/life.json",
       "palette": [
         "#161311",
         "#B89364",

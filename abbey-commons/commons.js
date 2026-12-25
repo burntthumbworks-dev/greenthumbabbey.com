@@ -35,7 +35,7 @@
   let selectedRoomByResident = {};
   let activeRoomCanvas = null;
   let activeRoomContext = null;
-  let mood = 'dusk'; // 'dusk' | 'morning'
+  let mood = 'morning'; // 'morning' | 'dusk' | 'night'
   let animTick = 0;
   const canvases = [];
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -948,6 +948,8 @@
 
     const stops = [
       { id: 'town-square', label: 'Abbey Square', active: true },
+      { id: 'arcade', label: 'RetroMaster 3000', active: true },
+      { id: 'riffbox', label: 'RiffBox Cinema', active: true },
       ...residents.map((r) => ({
         id: r.id,
         label: r.status === 'active' ? `${r.name} (${r.house_name})` : r.house_name,

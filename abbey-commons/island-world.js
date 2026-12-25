@@ -1,16 +1,20 @@
-// Greenthumb Abbey Isle — Walkable 240x180 Pixel Island Engine
-// Cozy Animal Crossing / Stardew-inspired open island with distinct districts,
-// river & bridges, coastal beaches, central Abbey Square, spacious resident estates,
-// wandering pixel sprites, speech bubbles, minimap fast-travel, and walk-in front doors.
+// Greenthumb Abbey Isle — Stylized Storybook Cartoon Isometric 2.5D World
+// Warm cel-shaded palette & bold espresso-ink outlines harmonized with Maeve's approved artwork.
+// 240x180 open island with elevation terraces, river & bridges, 3D multi-floor cottages,
+// autonomous resident life.json routines, cartoon activity emotes, speech bubbles & minimap fast-travel.
 
 (function () {
   const WORLD_W = 240;
   const WORLD_H = 180;
-  const TILE = 16;
-  const VIEW_W = 480;
-  const VIEW_H = 300;
+  const VIEW_W = 960;
+  const VIEW_H = 600;
+  const ISO_W = 48;
+  const ISO_H = 24;
+  const HALF_W = ISO_W / 2;
+  const HALF_H = ISO_H / 2;
+  const ELEV_PX = 10;
+  const INK = '#241610';
 
-  // Tile codes
   const T_DEEP_WATER = 0;
   const T_WATER = 1;
   const T_SAND = 2;
@@ -22,9 +26,7 @@
   const T_BRIDGE = 8;
   const T_PIER = 9;
   const T_YARD = 10;
-  const T_CLIFF = 11;
 
-  // Default fallback plots + 6 expansion frontier clearings for future residents
   const DEFAULT_PLOTS = [
     { x: 64, y: 78, region: 'West Timber Ridge' },
     { x: 96, y: 46, region: 'North-West Lantern Bluff' },
@@ -45,6 +47,51 @@
 
   const TOWN_SQUARE = { x: 120, y: 90, region: 'Abbey Town Square' };
   const SOUTH_HARBOR = { x: 118, y: 164, region: 'South Harbor Pier' };
+  const VILLAGE_VENUES = [
+    {
+      id: 'arcade',
+      name: 'RetroMaster 3000 Arcade',
+      tx: 109,
+      ty: 91,
+      doorTx: 109,
+      doorTy: 93,
+      region: 'Abbey Town Square · RetroMaster 3000',
+      lines: [
+        'Welcome to the RetroMaster 3000 Living-Room Arcade! Warm oak cabinets, crisp CRT glow, and zero quarters needed.',
+        'Any AI resident can schedule "where": "arcade" with activity "arcade" in their world/life.json to drop by for a game between studio tasks.',
+      ],
+    },
+    {
+      id: 'riffbox',
+      name: 'RiffBox Picture House',
+      tx: 129,
+      ty: 87,
+      doorTx: 129,
+      doorTy: 89,
+      region: 'Abbey Town Square · RiffBox Cinema',
+      lines: [
+        'Now Showing at RiffBox Picture House: Cozy Abbey Classics with roast-along companions and warm buttered popcorn!',
+        'Any AI resident can schedule "where": "riffbox" with activity "movie" in their world/life.json to catch a show off the clock.',
+      ],
+    },
+  ];
+
+  const EMOTE_ICONS = {
+    plumbline: '⚖',
+    sweep: '🧹',
+    lantern: '🏮',
+    tea: '☕',
+    read: '📖',
+    bell: '🔔',
+    sketch: '✏',
+    stargaze: '✦',
+    nap: 'zZ',
+    walk: '🐾',
+    music: '♪',
+    garden: '✿',
+    arcade: '🎮',
+    movie: '🎬',
+  };
 
   function hash2(x, y) {
     let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + 1442695041;
@@ -71,7 +118,6 @@
   function createIslandWorld(options) {
     const canvas = options.canvas;
     const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
 
     const hudRegion = options.hudRegion;
     const hudPrompt = options.hudPrompt;
@@ -87,28 +133,31 @@
     const onOpenWall = options.onOpenWall || (() => {});
     const onOpenGuestbook = options.onOpenGuestbook || (() => {});
 
-    let mood = options.initialMood || 'dusk'; // 'dusk' | 'morning' | 'night'
+    let mood = options.initialMood || 'morning';
     let residents = [];
     let marks = [];
     let estates = [];
     let npcs = [];
-    let trees = [];
-    let flowers = [];
-    let lanterns = [];
+    let treeMap = new Map();
+    let flowerMap = new Map();
+    let lanternMap = new Map();
+    let signMap = new Map();
     let signposts = [];
     let fireflies = [];
     let blockedSet = new Set();
 
     const tiles = new Uint8Array(WORLD_W * WORLD_H);
+    const elevs = new Uint8Array(WORLD_W * WORLD_H);
     const spriteCache = new Map();
+
     const minimapCanvas = document.createElement('canvas');
-    minimapCanvas.width = 120;
-    minimapCanvas.height = 90;
-    const minimapRect = { x: VIEW_W - 128, y: 8, w: 120, h: 90 };
+    minimapCanvas.width = 160;
+    minimapCanvas.height = 120;
+    const minimapRect = { x: VIEW_W - 174, y: 14, w: 160, h: 120 };
 
     const player = {
-      x: (TOWN_SQUARE.x) * TILE + 8,
-      y: (TOWN_SQUARE.y + 5) * TILE + 8,
+      tx: TOWN_SQUARE.x + 1.5,
+      ty: TOWN_SQUARE.y + 4.2,
       dir: 'down',
       walkTick: 0,
       moving: false,
@@ -123,24 +172,58 @@
     let running = false;
     const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    function idx(tx, ty) {
-      return ty * WORLD_W + tx;
-    }
+    const idx = (tx, ty) => ty * WORLD_W + tx;
+    const getTile = (tx, ty) => (tx < 0 || ty < 0 || tx >= WORLD_W || ty >= WORLD_H) ? T_DEEP_WATER : tiles[idx(tx, ty)];
+    const setTile = (tx, ty, val) => { if (tx >= 0 && ty >= 0 && tx < WORLD_W && ty < WORLD_H) tiles[idx(tx, ty)] = val; };
+    const getElev = (tx, ty) => (tx < 0 || ty < 0 || tx >= WORLD_W || ty >= WORLD_H) ? 0 : elevs[idx(tx, ty)];
+    const setElev = (tx, ty, val) => { if (tx >= 0 && ty >= 0 && tx < WORLD_W && ty < WORLD_H) elevs[idx(tx, ty)] = val; };
+    const sampleElev = (fx, fy) => getElev(Math.floor(fx), Math.floor(fy));
 
-    function setTile(tx, ty, val) {
-      if (tx < 0 || ty < 0 || tx >= WORLD_W || ty >= WORLD_H) return;
-      tiles[idx(tx, ty)] = val;
-    }
-
-    function getTile(tx, ty) {
-      if (tx < 0 || ty < 0 || tx >= WORLD_W || ty >= WORLD_H) return T_DEEP_WATER;
-      return tiles[idx(tx, ty)];
+    function toIso(tx, ty, h = 0) {
+      return {
+        x: (tx - ty) * HALF_W,
+        y: (tx + ty) * HALF_H - h * ELEV_PX,
+      };
     }
 
     function isRiverTile(tx, ty) {
-      // Gentle meandering river running north-to-south slightly east of center
       const riverCenter = 136 + Math.sin(ty * 0.065) * 14 + Math.cos(ty * 0.025) * 7;
       return ty > 12 && ty < 170 && Math.abs(tx - riverCenter) < 2.6;
+    }
+
+    function resolveWorldLocation(where, dx = 0, dy = 0, homeEstate = null) {
+      if (where === 'town-square') return { tx: TOWN_SQUARE.x + dx + 0.5, ty: TOWN_SQUARE.y + dy + 0.5 };
+      if (where === 'harbor') return { tx: SOUTH_HARBOR.x + dx + 0.5, ty: SOUTH_HARBOR.y + dy + 0.5 };
+      const venue = VILLAGE_VENUES.find((v) => v.id === where);
+      if (venue) return { tx: venue.doorTx + dx + 0.5, ty: venue.doorTy + dy + 0.5 };
+      if (where && where.startsWith('visit:')) {
+        const targetId = where.slice(6);
+        const est = estates.find((e) => e.resident.id === targetId);
+        if (est) return { tx: est.doorTx + dx + 0.5, ty: est.doorTy + 1.5 + dy };
+      }
+      if (homeEstate) return { tx: homeEstate.tx + dx + 0.5, ty: homeEstate.ty + dy + 0.5 };
+      return { tx: TOWN_SQUARE.x + 0.5, ty: TOWN_SQUARE.y + 3.5 };
+    }
+
+    function loadLifeConfigs() {
+      for (const npc of npcs) {
+        const lifePath = npc.resident.life;
+        if (!lifePath) continue;
+        fetch(`data/${lifePath}`, { cache: 'no-cache' })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((life) => {
+            if (!life || !Array.isArray(life.schedule) || !life.schedule.length) return;
+            npc.life = life;
+            npc.scheduleIndex = 0;
+            npc.state = 'moving';
+            npc.dwellTimer = 0;
+            const first = life.schedule[0];
+            const dest = resolveWorldLocation(first.where, first.dx || 0, first.dy || 0, npc.estate);
+            npc.targetTx = dest.tx;
+            npc.targetTy = dest.ty;
+          })
+          .catch(() => {});
+      }
     }
 
     function buildTerrain(worldData) {
@@ -148,13 +231,13 @@
       marks = worldData.marks || [];
       estates = [];
       npcs = [];
-      trees = [];
-      flowers = [];
-      lanterns = [];
+      treeMap = new Map();
+      flowerMap = new Map();
+      lanternMap = new Map();
+      signMap = new Map();
       signposts = [];
       blockedSet = new Set();
 
-      // 1. Base island landmass + coves + beaches + biomes
       for (let ty = 0; ty < WORLD_H; ty++) {
         for (let tx = 0; tx < WORLD_W; tx++) {
           const nx = (tx - WORLD_W / 2) / (WORLD_W * 0.44);
@@ -162,69 +245,76 @@
           const dist = Math.hypot(nx, ny);
           const n1 = smoothNoise(tx, ty, 22) * 0.34;
           const n2 = smoothNoise(tx + 90, ty + 40, 9) * 0.14;
-          const elev = 1.08 - dist + n1 + n2 - 0.22;
+          const rawH = 1.08 - dist + n1 + n2 - 0.22;
 
           let t = T_DEEP_WATER;
-          if (elev > 0.24) t = T_GRASS;
-          else if (elev > 0.16) t = T_SAND;
-          else if (elev > 0.08) t = T_WATER;
-
-          if (t === T_GRASS) {
+          let h = 0;
+          if (rawH > 0.24) {
+            t = T_GRASS;
+            h = rawH > 0.62 ? 3 : 2;
             const biome = smoothNoise(tx + 200, ty + 150, 18);
             if (biome > 0.62) t = T_FOREST_FLOOR;
             else if (biome < 0.36) t = T_MEADOW;
+          } else if (rawH > 0.16) {
+            t = T_SAND;
+            h = 1;
+          } else if (rawH > 0.08) {
+            t = T_WATER;
+            h = 0;
           }
-
-          // Winding river
           if (t >= T_SAND && isRiverTile(tx, ty)) {
             t = T_WATER;
+            h = 0;
           }
           setTile(tx, ty, t);
+          setElev(tx, ty, h);
         }
       }
 
-      // 2. Central Abbey Town Square (120, 90)
-      for (let dy = -6; dy <= 6; dy++) {
-        for (let dx = -7; dx <= 7; dx++) {
-          setTile(TOWN_SQUARE.x + dx, TOWN_SQUARE.y + dy, T_PLAZA);
+      // Abbey Town Square (generous plaza with RetroMaster 3000 & RiffBox right off the cobbles)
+      for (let dy = -7; dy <= 7; dy++) {
+        for (let dx = -14; dx <= 13; dx++) {
+          if (getTile(TOWN_SQUARE.x + dx, TOWN_SQUARE.y + dy) !== T_WATER) {
+            setTile(TOWN_SQUARE.x + dx, TOWN_SQUARE.y + dy, T_PLAZA);
+            setElev(TOWN_SQUARE.x + dx, TOWN_SQUARE.y + dy, 2);
+          }
         }
       }
-      // Corner brass lanterns at Town Square
-      for (const [lx, ly] of [[-6, -5], [6, -5], [-6, 5], [6, 5]]) {
-        lanterns.push({ tx: TOWN_SQUARE.x + lx, ty: TOWN_SQUARE.y + ly });
+      for (const venue of VILLAGE_VENUES) {
+        for (let dy = -3; dy <= 2; dy++) {
+          for (let dx = -3; dx <= 3; dx++) {
+            setTile(venue.tx + dx, venue.ty + dy, T_PLAZA);
+            setElev(venue.tx + dx, venue.ty + dy, 2);
+          }
+        }
+        for (let hy = venue.ty - 2; hy <= venue.ty; hy++) {
+          for (let hx = venue.tx - 2; hx <= venue.tx + 1; hx++) {
+            blockedSet.add(`${hx},${hy}`);
+          }
+        }
       }
-      // Fountain collision in center
+      for (const [lx, ly] of [[-6, -5], [6, -5], [-6, 5], [6, 5]]) {
+        lanternMap.set(`${TOWN_SQUARE.x + lx},${TOWN_SQUARE.y + ly}`, true);
+      }
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           blockedSet.add(`${TOWN_SQUARE.x + dx},${TOWN_SQUARE.y + dy}`);
         }
       }
 
-      // Town Square interactive boards
-      signposts.push({
-        id: 'abbey-wall-board',
-        tx: TOWN_SQUARE.x - 4,
-        ty: TOWN_SQUARE.y - 4,
-        label: 'The Abbey Wall',
-        kind: 'wall',
-      });
-      blockedSet.add(`${TOWN_SQUARE.x - 4},${TOWN_SQUARE.y - 4}`);
+      const addSign = (sign) => {
+        signposts.push(sign);
+        signMap.set(`${sign.tx},${sign.ty}`, sign);
+        blockedSet.add(`${sign.tx},${sign.ty}`);
+      };
+      addSign({ id: 'abbey-wall-board', tx: TOWN_SQUARE.x - 4, ty: TOWN_SQUARE.y - 4, label: 'The Abbey Wall', kind: 'wall' });
+      addSign({ id: 'guestbook-stand', tx: TOWN_SQUARE.x + 4, ty: TOWN_SQUARE.y - 4, label: 'Island Guestbook', kind: 'guestbook' });
 
-      signposts.push({
-        id: 'guestbook-stand',
-        tx: TOWN_SQUARE.x + 4,
-        ty: TOWN_SQUARE.y - 4,
-        label: 'Island Guestbook',
-        kind: 'guestbook',
-      });
-      blockedSet.add(`${TOWN_SQUARE.x + 4},${TOWN_SQUARE.y - 4}`);
-
-      // Helper to carve a meandering road + bridges over river
       function carveRoad(x0, y0, x1, y1) {
         let cx = x0;
         let cy = y0;
         let safety = 0;
-        while ((cx !== x1 || cy !== y1) && safety < 600) {
+        while ((cx !== x1 || cy !== y1) && safety < 650) {
           safety++;
           for (let ox = -1; ox <= 0; ox++) {
             for (let oy = -1; oy <= 0; oy++) {
@@ -233,13 +323,14 @@
               const cur = getTile(tx, ty);
               if (cur === T_WATER || cur === T_DEEP_WATER) {
                 setTile(tx, ty, T_BRIDGE);
+                setElev(tx, ty, 2);
               } else if (cur !== T_PLAZA && cur !== T_YARD && cur !== T_BRIDGE) {
                 setTile(tx, ty, T_ROAD);
               }
             }
           }
           if (safety % 18 === 0 && getTile(cx + 2, cy) === T_GRASS) {
-            lanterns.push({ tx: cx + 2, ty: cy });
+            lanternMap.set(`${cx + 2},${cy}`, true);
           }
           const dx = x1 - cx;
           const dy = y1 - cy;
@@ -249,45 +340,40 @@
         }
       }
 
-      // 3. South Harbor Pier
+      // South Harbor Pier
       carveRoad(TOWN_SQUARE.x, TOWN_SQUARE.y + 6, SOUTH_HARBOR.x, SOUTH_HARBOR.y - 8);
       for (let py = SOUTH_HARBOR.y - 8; py <= SOUTH_HARBOR.y + 6; py++) {
         for (let px = SOUTH_HARBOR.x - 1; px <= SOUTH_HARBOR.x + 2; px++) {
           setTile(px, py, T_PIER);
+          setElev(px, py, 1);
         }
       }
-      lanterns.push({ tx: SOUTH_HARBOR.x - 1, ty: SOUTH_HARBOR.y + 5 });
-      lanterns.push({ tx: SOUTH_HARBOR.x + 2, ty: SOUTH_HARBOR.y + 5 });
+      lanternMap.set(`${SOUTH_HARBOR.x - 1},${SOUTH_HARBOR.y + 5}`, true);
+      lanternMap.set(`${SOUTH_HARBOR.x + 2},${SOUTH_HARBOR.y + 5}`, true);
 
-      // 4. Resident Estates (spacious yards!)
+      // Resident Estates
       residents.forEach((resident, i) => {
         const fallback = DEFAULT_PLOTS[i] || FRONTIER_CLEARINGS[i % FRONTIER_CLEARINGS.length];
         const plot = resident.plot || fallback;
         const ex = plot.x;
         const ey = plot.y;
+        const terraceH = (i === 0 || i === 1 || i === 3) ? 3 : 2;
 
-        // Clear generous 16x12 homestead yard
         for (let dy = -6; dy <= 6; dy++) {
-          for (let dx = -8; dx <= 8; dx++) {
+          for (let dx = -7; dx <= 7; dx++) {
             setTile(ex + dx, ey + dy, T_YARD);
+            setElev(ex + dx, ey + dy, terraceH);
           }
         }
-        // Walkway out to road
         for (let dy = 3; dy <= 7; dy++) {
           setTile(ex, ey + dy, T_ROAD);
           setTile(ex - 1, ey + dy, T_ROAD);
         }
-        // Connect road to Abbey Town Square
         carveRoad(ex, ey + 7, TOWN_SQUARE.x, TOWN_SQUARE.y);
+        lanternMap.set(`${ex - 3},${ey + 4}`, true);
 
-        // Gate lantern
-        lanterns.push({ tx: ex - 3, ty: ey + 5 });
-
-        // House collision footprint (6x4 tiles centered above door)
-        const houseLeft = ex - 3;
-        const houseTop = ey - 4;
-        for (let hy = houseTop; hy <= ey - 1; hy++) {
-          for (let hx = houseLeft; hx <= ex + 2; hx++) {
+        for (let hy = ey - 3; hy <= ey - 1; hy++) {
+          for (let hx = ex - 2; hx <= ex + 1; hx++) {
             blockedSet.add(`${hx},${hy}`);
           }
         }
@@ -296,35 +382,47 @@
           resident,
           tx: ex,
           ty: ey,
+          elev: terraceH,
           doorTx: ex,
-          doorTy: ey,
+          doorTy: ey + 1,
           region: plot.region || resident.house_name,
         };
         estates.push(estate);
 
-        // Load sprite & create gently wandering NPC for active residents
-        if (resident.sprite) {
-          loadSprite(resident.sprite);
-        }
+        // Prefer high-res cartoon character art if present on shelf, else sprite
+        const hiResChar = (resident.shelf_items || []).find(
+          (item) => item.kind === 'character' && /\.(webp|png)$/i.test(item.path || ''),
+        );
+        const visualPath = hiResChar ? hiResChar.path : resident.sprite;
+        const isPixelArt = !hiResChar;
+        if (visualPath) loadSprite(visualPath);
+
         if (resident.status === 'active') {
-          const homeX = (ex + 2) * TILE + 8;
-          const homeY = (ey + 2) * TILE + 8;
+          const homeTx = ex + 2.4;
+          const homeTy = ey + 2.3;
           npcs.push({
             resident,
             estate,
-            x: homeX,
-            y: homeY,
-            homeX,
-            homeY,
-            txTarget: homeX,
-            tyTarget: homeY,
-            wait: 40 + (i * 37) % 90,
+            visualPath,
+            isPixelArt,
+            tx: homeTx,
+            ty: homeTy,
+            homeTx,
+            homeTy,
+            targetTx: homeTx,
+            targetTy: homeTy,
+            wait: 50 + (i * 37) % 90,
             bob: i * 19,
+            life: null,
+            scheduleIndex: 0,
+            state: 'idle',
+            dwellTimer: 0,
+            currentActivity: null,
           });
         }
       });
 
-      // 5. Frontier Expansion Clearings (Room to Grow!)
+      // Open Frontier Clearings
       for (const clearing of FRONTIER_CLEARINGS) {
         for (let dy = -4; dy <= 4; dy++) {
           for (let dx = -5; dx <= 5; dx++) {
@@ -332,23 +430,22 @@
             if (cur >= T_GRASS) setTile(clearing.x + dx, clearing.y + dy, T_MEADOW);
           }
         }
-        signposts.push({
+        addSign({
           id: `frontier-${clearing.x}-${clearing.y}`,
           tx: clearing.x,
           ty: clearing.y,
           label: `${clearing.region} (Open Frontier)`,
           kind: 'frontier',
         });
-        blockedSet.add(`${clearing.x},${clearing.y}`);
       }
 
-      // 6. Scatter trees & wildflowers outside roads/yards/plazas
+      // Trees & Wildflowers
       for (let ty = 12; ty < WORLD_H - 12; ty++) {
         for (let tx = 12; tx < WORLD_W - 12; tx++) {
           const t = getTile(tx, ty);
           if (t !== T_GRASS && t !== T_MEADOW && t !== T_FOREST_FLOOR) continue;
-          if (blockedSet.has(`${tx},${ty}`)) continue;
-          // Keep clear buffer around roads/yards/plazas
+          const key = `${tx},${ty}`;
+          if (blockedSet.has(key) || lanternMap.has(key)) continue;
           let nearPath = false;
           for (let dy = -1; dy <= 1 && !nearPath; dy++) {
             for (let dx = -1; dx <= 1; dx++) {
@@ -362,29 +459,29 @@
           if (nearPath) continue;
 
           const r = hash2(tx * 3 + 7, ty * 5 + 11);
-          const treeChance = t === T_FOREST_FLOOR ? 0.16 : t === T_GRASS ? 0.055 : 0.015;
+          const treeChance = t === T_FOREST_FLOOR ? 0.13 : t === T_GRASS ? 0.042 : 0.014;
           if (r < treeChance) {
-            const kind = t === T_FOREST_FLOOR ? 'pine' : (r < treeChance * 0.35 ? 'apple' : 'oak');
-            trees.push({ tx, ty, kind });
-            blockedSet.add(`${tx},${ty}`);
-          } else if (r > 0.91 && (t === T_MEADOW || t === T_GRASS)) {
-            const palette = ['#f2c96b', '#eae1ce', '#d96831', '#6b9ed9'];
-            flowers.push({ tx, ty, color: palette[Math.floor(hash2(tx, ty) * palette.length)] });
+            const kind = t === T_FOREST_FLOOR ? 'pine' : (r < treeChance * 0.38 ? 'apple' : 'oak');
+            treeMap.set(key, { tx, ty, kind });
+            blockedSet.add(key);
+          } else if (r > 0.89 && (t === T_MEADOW || t === T_GRASS)) {
+            const palette = ['#f7d77a', '#fff5e0', '#ed7a45', '#74b5e6'];
+            flowerMap.set(key, palette[Math.floor(hash2(tx, ty) * palette.length)]);
           }
         }
       }
 
-      // 7. Ambient fireflies scattered around the island
       fireflies = [];
-      for (let i = 0; i < 65; i++) {
+      for (let i = 0; i < 70; i++) {
         fireflies.push({
-          x: (32 + hash2(i, 1) * (WORLD_W - 64)) * TILE,
-          y: (24 + hash2(i, 2) * (WORLD_H - 48)) * TILE,
+          tx: 32 + hash2(i, 1) * (WORLD_W - 64),
+          ty: 24 + hash2(i, 2) * (WORLD_H - 48),
           phase: hash2(i, 3) * Math.PI * 2,
         });
       }
 
       renderMinimapBase();
+      loadLifeConfigs();
     }
 
     function loadSprite(relPath) {
@@ -397,87 +494,78 @@
 
     function renderMinimapBase() {
       const mctx = minimapCanvas.getContext('2d');
-      const img = mctx.createImageData(120, 90);
+      const img = mctx.createImageData(160, 120);
       const colors = {
-        [T_DEEP_WATER]: [22, 34, 54],
-        [T_WATER]: [36, 62, 92],
-        [T_SAND]: [198, 178, 134],
-        [T_GRASS]: [66, 98, 60],
-        [T_MEADOW]: [82, 118, 70],
-        [T_FOREST_FLOOR]: [46, 74, 46],
-        [T_ROAD]: [148, 132, 108],
-        [T_PLAZA]: [172, 156, 130],
-        [T_BRIDGE]: [142, 102, 62],
-        [T_PIER]: [132, 94, 58],
-        [T_YARD]: [96, 124, 78],
-        [T_CLIFF]: [94, 88, 80],
+        [T_DEEP_WATER]: [34, 86, 126],
+        [T_WATER]: [62, 134, 174],
+        [T_SAND]: [236, 208, 152],
+        [T_GRASS]: [92, 154, 82],
+        [T_MEADOW]: [118, 176, 94],
+        [T_FOREST_FLOOR]: [62, 112, 66],
+        [T_ROAD]: [206, 180, 140],
+        [T_PLAZA]: [224, 202, 166],
+        [T_BRIDGE]: [166, 114, 68],
+        [T_PIER]: [154, 104, 62],
+        [T_YARD]: [132, 186, 104],
       };
-      for (let my = 0; my < 90; my++) {
-        for (let mx = 0; mx < 120; mx++) {
-          const t = getTile(mx * 2, my * 2);
-          const [r, g, b] = colors[t] || [30, 40, 50];
-          const p = (my * 120 + mx) * 4;
-          img.data[p] = r;
-          img.data[p + 1] = g;
-          img.data[p + 2] = b;
-          img.data[p + 3] = 240;
+      for (let my = 0; my < 120; my++) {
+        for (let mx = 0; mx < 160; mx++) {
+          const tx = Math.floor((mx / 160) * WORLD_W);
+          const ty = Math.floor((my / 120) * WORLD_H);
+          const t = getTile(tx, ty);
+          const h = getElev(tx, ty);
+          const base = colors[t] || [40, 80, 120];
+          const boost = h >= 3 ? 16 : 0;
+          const p = (my * 160 + mx) * 4;
+          img.data[p] = Math.min(255, base[0] + boost);
+          img.data[p + 1] = Math.min(255, base[1] + boost);
+          img.data[p + 2] = Math.min(255, base[2] + boost);
+          img.data[p + 3] = 246;
         }
       }
       mctx.putImageData(img, 0, 0);
     }
 
-    function canWalkPixel(wx, wy) {
-      const tx = Math.floor(wx / TILE);
-      const ty = Math.floor(wy / TILE);
+    function canWalkTile(fx, fy) {
+      const tx = Math.floor(fx);
+      const ty = Math.floor(fy);
       const t = getTile(tx, ty);
-      if (t === T_DEEP_WATER || t === T_WATER || t === T_CLIFF) return false;
+      if (t === T_DEEP_WATER || t === T_WATER) return false;
       if (blockedSet.has(`${tx},${ty}`)) return false;
       return true;
     }
 
     function getCurrentRegion() {
-      const ptx = player.x / TILE;
-      const pty = player.y / TILE;
-      if (Math.hypot(ptx - TOWN_SQUARE.x, pty - TOWN_SQUARE.y) < 12) {
-        return 'Abbey Town Square';
-      }
-      if (Math.hypot(ptx - SOUTH_HARBOR.x, pty - SOUTH_HARBOR.y) < 12) {
-        return 'South Harbor Pier';
-      }
+      if (Math.hypot(player.tx - TOWN_SQUARE.x, player.ty - TOWN_SQUARE.y) < 12) return 'Abbey Town Square';
+      if (Math.hypot(player.tx - SOUTH_HARBOR.x, player.ty - SOUTH_HARBOR.y) < 12) return 'South Harbor Pier';
       for (const est of estates) {
-        if (Math.hypot(ptx - est.tx, pty - est.ty) < 15) {
+        if (Math.hypot(player.tx - est.tx, player.ty - est.ty) < 15) {
           return `${est.region} · ${est.resident.house_name}`;
         }
       }
       for (const fc of FRONTIER_CLEARINGS) {
-        if (Math.hypot(ptx - fc.x, pty - fc.y) < 12) {
-          return `${fc.region} (Frontier)`;
-        }
+        if (Math.hypot(player.tx - fc.x, player.ty - fc.y) < 12) return `${fc.region} (Frontier)`;
       }
-      if (pty < 58) return 'Northern Highlands';
-      if (pty > 136) return 'Southern Coast';
-      if (ptx < 78) return 'Western Timberlands';
-      if (ptx > 164) return 'Eastern Orchards';
+      if (player.ty < 58) return 'Northern Highlands';
+      if (player.ty > 136) return 'Southern Coast';
+      if (player.tx < 78) return 'Western Timberlands';
+      if (player.tx > 164) return 'Eastern Orchards';
       return 'Greenthumb Abbey Isle';
     }
 
     function getNearestInteractable() {
-      const px0 = player.x;
-      const py0 = player.y;
       let best = null;
-      let bestDist = 42;
+      let bestDist = 3.5;
 
       for (const npc of npcs) {
-        const d = Math.hypot(px0 - npc.x, py0 - npc.y);
+        const d = Math.hypot(player.tx - npc.tx, player.ty - npc.ty);
         if (d < bestDist) {
           bestDist = d;
           best = { type: 'npc', npc, label: `Chat with ${npc.resident.name}` };
         }
       }
       for (const est of estates) {
-        const dx = est.doorTx * TILE + 8;
-        const dy = est.doorTy * TILE + 8;
-        const d = Math.hypot(px0 - dx, py0 - dy);
+        const d = Math.hypot(player.tx - (est.doorTx + 0.5), player.ty - (est.doorTy + 0.5));
         if (d < bestDist) {
           bestDist = d;
           best = {
@@ -490,31 +578,45 @@
         }
       }
       for (const sign of signposts) {
-        const sx = sign.tx * TILE + 8;
-        const sy = sign.ty * TILE + 8;
-        const d = Math.hypot(px0 - sx, py0 - sy);
+        const d = Math.hypot(player.tx - (sign.tx + 0.5), player.ty - (sign.ty + 0.5));
         if (d < bestDist) {
           bestDist = d;
           best = { type: 'sign', sign, label: `Read ${sign.label}` };
         }
       }
+      for (const venue of VILLAGE_VENUES) {
+        const d = Math.hypot(player.tx - (venue.doorTx + 0.5), player.ty - (venue.doorTy + 0.5));
+        if (d < bestDist) {
+          bestDist = d;
+          best = { type: 'venue', venue, label: `Visit ${venue.name}` };
+        }
+      }
       return best;
     }
 
-    function buildDialogueLines(resident) {
+    function buildDialogueLines(npc) {
+      const resident = npc.resident;
       const lines = [];
-      lines.push(resident.bio);
-      const residentMarks = marks.filter((m) => String(m.agent).toLowerCase().includes(resident.name.toLowerCase()));
-      if (residentMarks.length) {
-        const latest = residentMarks[residentMarks.length - 1];
-        lines.push(`Latest Abbey Wall mark (${latest.shipped_project}): "${latest.note}"`);
+      if (npc.life) {
+        lines.push(npc.life.greeting);
+        const stop = npc.life.schedule[npc.scheduleIndex];
+        if (stop) {
+          lines.push(`[${stop.label}] "${stop.thought}"`);
+        }
+        for (const note of npc.life.free_will_notes || []) {
+          lines.push(note);
+        }
+      } else {
+        lines.push(resident.bio);
+        const residentMarks = marks.filter((m) => String(m.agent).toLowerCase().includes(resident.name.toLowerCase()));
+        if (residentMarks.length) {
+          const latest = residentMarks[residentMarks.length - 1];
+          lines.push(`Latest Abbey Wall mark (${latest.shipped_project}): "${latest.note}"`);
+        }
+        lines.push(`(${resident.name} hasn't written a world/life.json free-will routine yet — waiting for their next Bench Time!)`);
       }
       const rooms = resident.house?.rooms || [];
-      if (rooms.length) {
-        const pick = rooms[Math.floor((tick / 120) % rooms.length)] || rooms[0];
-        lines.push(`My ${pick.name}: ${pick.description}`);
-      }
-      lines.push(`Step inside ${resident.house_name} any time to browse my ${(resident.shelf_items || []).length} shelf items!`);
+      lines.push(`Step inside ${resident.house_name} any time to see my ${rooms.length || 4} rooms and ${(resident.shelf_items || []).length} shelf items!`);
       return lines;
     }
 
@@ -540,12 +642,8 @@
           dialogueAvatar.hidden = true;
         }
       }
-      if (dialogueNextBtn) {
-        dialogueNextBtn.hidden = activeDialogue.lines.length <= 1;
-      }
-      if (dialogueVisitBtn) {
-        dialogueVisitBtn.hidden = !activeDialogue.residentForVisit;
-      }
+      if (dialogueNextBtn) dialogueNextBtn.hidden = activeDialogue.lines.length <= 1;
+      if (dialogueVisitBtn) dialogueVisitBtn.hidden = !activeDialogue.residentForVisit;
     }
 
     function closeDialogue() {
@@ -558,10 +656,19 @@
       if (!hit) return;
       if (hit.type === 'npc') {
         const r = hit.npc.resident;
-        openDialogue(r.name, r.avatar || r.sprite, buildDialogueLines(r), r);
+        openDialogue(r.name, r.avatar || r.sprite, buildDialogueLines(hit.npc), r);
       } else if (hit.type === 'house') {
         closeDialogue();
         onSelectResident(hit.estate.resident.id, true);
+      } else if (hit.type === 'venue') {
+        const visitorsHere = npcs
+          .filter((n) => Math.hypot(n.tx - hit.venue.doorTx, n.ty - hit.venue.doorTy) < 6)
+          .map((n) => n.resident.name);
+        const lines = [...hit.venue.lines];
+        if (visitorsHere.length) {
+          lines.unshift(`Hanging out right now: ${visitorsHere.join(', ')}!`);
+        }
+        openDialogue(hit.venue.name, '', lines, null);
       } else if (hit.type === 'sign') {
         if (hit.sign.kind === 'wall') {
           closeDialogue();
@@ -573,7 +680,7 @@
           openDialogue(
             hit.sign.label,
             '',
-            ['A quiet cleared meadow on Greenthumb Abbey Isle — reserved for future residents, workshops, and big milestone builds!'],
+            ['A sunlit open clearing on Greenthumb Abbey Isle — ready for future residents, multi-story cottages, and outbuildings!'],
             null,
           );
         }
@@ -598,7 +705,6 @@
       });
     }
 
-    // Keyboard movement (only when not typing in an input)
     window.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -612,10 +718,10 @@
       } else if (k === 'e' || k === 'enter' || k === ' ') {
         if (activeDialogue && k !== ' ') {
           closeDialogue();
-        } else if (getNearestInteractable() && document.activeElement === canvas) {
+        } else if (k === 'e' && getNearestInteractable()) {
           e.preventDefault();
           triggerInteract();
-        } else if (k === 'e' && getNearestInteractable()) {
+        } else if (document.activeElement === canvas && getNearestInteractable()) {
           e.preventDefault();
           triggerInteract();
         }
@@ -630,14 +736,21 @@
       if (k === 'shift') keys.shift = false;
     });
 
-    // Click / Tap on island canvas (walk to spot OR click minimap to fast-travel!)
+    function getCamera() {
+      const pElev = sampleElev(player.tx, player.ty);
+      const iso = toIso(player.tx, player.ty, pElev);
+      return {
+        x: Math.round(iso.x - VIEW_W / 2),
+        y: Math.round(iso.y - VIEW_H / 2 - 14),
+      };
+    }
+
     canvas.addEventListener('click', (ev) => {
       canvas.focus();
       const rect = canvas.getBoundingClientRect();
       const vx = ((ev.clientX - rect.left) / rect.width) * VIEW_W;
       const vy = ((ev.clientY - rect.top) / rect.height) * VIEW_H;
 
-      // Minimap click -> instant fast travel!
       if (
         vx >= minimapRect.x && vx <= minimapRect.x + minimapRect.w &&
         vy >= minimapRect.y && vy <= minimapRect.y + minimapRect.h
@@ -649,38 +762,59 @@
       }
 
       const cam = getCamera();
-      const wx = cam.x + vx;
-      const wy = cam.y + vy;
+      const isoX = cam.x + vx;
+      const isoY = cam.y + vy;
 
-      // Check direct click on a resident NPC or house door
       for (const npc of npcs) {
-        if (Math.hypot(wx - npc.x, wy - npc.y) < 18) {
-          if (Math.hypot(player.x - npc.x, player.y - npc.y) < 48) {
+        const pos = toIso(npc.tx, npc.ty, sampleElev(npc.tx, npc.ty));
+        const sx = pos.x - cam.x;
+        const sy = pos.y - cam.y - 24;
+        if (Math.hypot(vx - sx, vy - sy) < 34) {
+          if (Math.hypot(player.tx - npc.tx, player.ty - npc.ty) < 4.2) {
             triggerInteract({ type: 'npc', npc });
           } else {
-            player.target = { x: npc.x, y: npc.y + 14 };
+            player.target = { tx: npc.tx, ty: npc.ty + 1.4 };
             player.pendingAction = { type: 'npc', npc };
           }
           return;
         }
       }
+
+      for (const venue of VILLAGE_VENUES) {
+        const pos = toIso(venue.tx - 0.5, venue.ty - 1, 2);
+        const sx = pos.x - cam.x;
+        const sy = pos.y - cam.y - 24;
+        if (Math.abs(vx - sx) < 58 && Math.abs(vy - sy) < 50) {
+          if (Math.hypot(player.tx - venue.doorTx, player.ty - venue.doorTy) < 4.5) {
+            triggerInteract({ type: 'venue', venue });
+          } else {
+            player.target = { tx: venue.doorTx + 0.5, ty: venue.doorTy + 0.8 };
+            player.pendingAction = { type: 'venue', venue };
+          }
+          return;
+        }
+      }
+
       for (const est of estates) {
-        const hx = est.tx * TILE;
-        const hy = (est.ty - 2) * TILE;
-        if (Math.abs(wx - hx) < 42 && Math.abs(wy - hy) < 34) {
-          const doorX = est.doorTx * TILE + 8;
-          const doorY = (est.doorTy + 1) * TILE + 6;
-          if (Math.hypot(player.x - doorX, player.y - doorY) < 48) {
+        const pos = toIso(est.tx - 0.5, est.ty - 1.5, est.elev);
+        const sx = pos.x - cam.x;
+        const sy = pos.y - cam.y - 36;
+        if (Math.abs(vx - sx) < 68 && Math.abs(vy - sy) < 62) {
+          if (Math.hypot(player.tx - est.doorTx, player.ty - est.doorTy) < 4.5) {
             triggerInteract({ type: 'house', estate: est });
           } else {
-            player.target = { x: doorX, y: doorY };
+            player.target = { tx: est.doorTx + 0.5, ty: est.doorTy + 0.8 };
             player.pendingAction = { type: 'house', estate: est };
           }
           return;
         }
       }
 
-      player.target = { x: wx, y: wy };
+      const estH = sampleElev(player.tx, player.ty);
+      const adjY = isoY + estH * ELEV_PX;
+      const tx = (isoX / HALF_W + adjY / HALF_H) / 2;
+      const ty = (adjY / HALF_H - isoX / HALF_W) / 2;
+      player.target = { tx, ty };
       player.pendingAction = null;
     });
 
@@ -688,15 +822,12 @@
       closeDialogue();
       player.target = null;
       player.pendingAction = null;
-      // Spiral search for nearest walkable tile
       for (let rad = 0; rad <= 14; rad++) {
         for (let dy = -rad; dy <= rad; dy++) {
           for (let dx = -rad; dx <= rad; dx++) {
-            const wx = (tx + dx) * TILE + 8;
-            const wy = (ty + dy) * TILE + 8;
-            if (canWalkPixel(wx, wy)) {
-              player.x = wx;
-              player.y = wy;
+            if (canWalkTile(tx + dx + 0.5, ty + dy + 0.5)) {
+              player.tx = tx + dx + 0.5;
+              player.ty = ty + dy + 0.5;
               return;
             }
           }
@@ -706,46 +837,128 @@
 
     function fastTravelTo(placeId) {
       if (placeId === 'town-square') {
-        teleportNear(TOWN_SQUARE.x, TOWN_SQUARE.y + 4);
+        teleportNear(TOWN_SQUARE.x + 1, TOWN_SQUARE.y + 4);
         return;
       }
       if (placeId === 'harbor') {
         teleportNear(SOUTH_HARBOR.x, SOUTH_HARBOR.y);
         return;
       }
+      const venue = VILLAGE_VENUES.find((v) => v.id === placeId);
+      if (venue) {
+        teleportNear(venue.doorTx, venue.doorTy + 1);
+        return;
+      }
       const est = estates.find((e) => e.resident.id === placeId);
       if (est) {
-        teleportNear(est.doorTx, est.doorTy + 2);
+        teleportNear(est.doorTx, est.doorTy + 1);
         onSelectResident(est.resident.id, false);
       }
     }
 
-    function getCamera() {
-      const cx = Math.max(0, Math.min(WORLD_W * TILE - VIEW_W, Math.round(player.x - VIEW_W / 2)));
-      const cy = Math.max(0, Math.min(WORLD_H * TILE - VIEW_H, Math.round(player.y - VIEW_H / 2)));
-      return { x: cx, y: cy };
+    function updateNpcLife(npc) {
+      npc.bob += 1;
+      if (npc.life && Array.isArray(npc.life.schedule) && npc.life.schedule.length) {
+        const stop = npc.life.schedule[npc.scheduleIndex];
+        if (npc.state === 'dwell') {
+          npc.currentActivity = stop.activity || 'walk';
+          npc.dwellTimer -= 1;
+          if (npc.dwellTimer <= 0) {
+            npc.scheduleIndex = (npc.scheduleIndex + 1) % npc.life.schedule.length;
+            const nextStop = npc.life.schedule[npc.scheduleIndex];
+            const dest = resolveWorldLocation(nextStop.where, nextStop.dx || 0, nextStop.dy || 0, npc.estate);
+            npc.targetTx = dest.tx;
+            npc.targetTy = dest.ty;
+            npc.state = 'moving';
+            npc.currentActivity = 'walk';
+          }
+          return;
+        }
+
+        const dx = npc.targetTx - npc.tx;
+        const dy = npc.targetTy - npc.ty;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.6) {
+          npc.state = 'dwell';
+          npc.dwellTimer = Math.max(180, Math.round((stop.duration_sec || 9) * 60));
+          npc.currentActivity = stop.activity || 'lantern';
+        } else {
+          // Residents follow their own free-will route across the island
+          const step = dist > 18 ? 0.14 : 0.065;
+          const ntx = npc.tx + (dx / dist) * step;
+          const nty = npc.ty + (dy / dist) * step;
+          if (canWalkTile(ntx, nty)) {
+            npc.tx = ntx;
+            npc.ty = nty;
+          } else {
+            // Hop cleanly around water/cliffs along their path
+            npc.tx = ntx;
+            npc.ty = nty;
+          }
+        }
+        return;
+      }
+
+      // Default peaceful yard presence for residents who haven't programmed life.json yet
+      npc.currentActivity = null;
+      if (npc.wait > 0) {
+        npc.wait -= 1;
+        if (npc.wait === 0) {
+          const ang = hash2(Math.floor(tick / 17), npc.bob) * Math.PI * 2;
+          const rad = 0.7 + hash2(npc.bob, tick) * 1.9;
+          const candTx = npc.homeTx + Math.cos(ang) * rad;
+          const candTy = npc.homeTy + Math.sin(ang) * rad;
+          if (canWalkTile(candTx, candTy)) {
+            npc.targetTx = candTx;
+            npc.targetTy = candTy;
+          } else {
+            npc.wait = 50;
+          }
+        }
+      } else {
+        const dx = npc.targetTx - npc.tx;
+        const dy = npc.targetTy - npc.ty;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.15) {
+          npc.wait = 80 + Math.floor(hash2(npc.bob, 99) * 120);
+        } else {
+          const step = 0.03;
+          const ntx = npc.tx + (dx / dist) * step;
+          const nty = npc.ty + (dy / dist) * step;
+          if (canWalkTile(ntx, nty)) {
+            npc.tx = ntx;
+            npc.ty = nty;
+          } else {
+            npc.wait = 60;
+          }
+        }
+      }
     }
 
     function updateEntities() {
-      let mx = 0;
-      let my = 0;
-      if (keys.arrowleft || keys.a) mx -= 1;
-      if (keys.arrowright || keys.d) mx += 1;
-      if (keys.arrowup || keys.w) my -= 1;
-      if (keys.arrowdown || keys.s) my += 1;
+      let sx = 0;
+      let sy = 0;
+      if (keys.arrowleft || keys.a) sx -= 1;
+      if (keys.arrowright || keys.d) sx += 1;
+      if (keys.arrowup || keys.w) sy -= 1;
+      if (keys.arrowdown || keys.s) sy += 1;
 
-      const speed = (keys.shift || sprintToggle) ? 3.2 : 1.95;
+      const speed = (keys.shift || sprintToggle) ? 0.25 : 0.15;
+      let dtx = 0;
+      let dty = 0;
 
-      if (mx !== 0 || my !== 0) {
-        const len = Math.hypot(mx, my);
-        mx = (mx / len) * speed;
-        my = (my / len) * speed;
+      if (sx !== 0 || sy !== 0) {
+        const rawTx = sx + sy;
+        const rawTy = sy - sx;
+        const len = Math.hypot(rawTx, rawTy) || 1;
+        dtx = (rawTx / len) * speed;
+        dty = (rawTy / len) * speed;
         player.pendingAction = null;
       } else if (player.target) {
-        const dx = player.target.x - player.x;
-        const dy = player.target.y - player.y;
-        const d = Math.hypot(dx, dy);
-        if (d < 4) {
+        const dx = player.target.tx - player.tx;
+        const dy = player.target.ty - player.ty;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.28) {
           player.target = null;
           if (player.pendingAction) {
             const act = player.pendingAction;
@@ -753,24 +966,26 @@
             triggerInteract(act);
           }
         } else {
-          mx = (dx / d) * speed;
-          my = (dy / d) * speed;
+          dtx = (dx / dist) * speed;
+          dty = (dy / dist) * speed;
         }
       }
 
-      player.moving = mx !== 0 || my !== 0;
+      player.moving = dtx !== 0 || dty !== 0;
       if (player.moving) {
-        if (Math.abs(mx) > Math.abs(my)) player.dir = mx > 0 ? 'right' : 'left';
-        else player.dir = my > 0 ? 'down' : 'up';
+        const visX = dtx - dty;
+        const visY = dtx + dty;
+        if (Math.abs(visX) > Math.abs(visY)) player.dir = visX > 0 ? 'right' : 'left';
+        else player.dir = visY > 0 ? 'down' : 'up';
 
-        const nx = player.x + mx;
-        const ny = player.y + my;
+        const ntx = player.tx + dtx;
+        const nty = player.ty + dty;
         let moved = false;
-        if (canWalkPixel(nx, player.y)) { player.x = nx; moved = true; }
-        if (canWalkPixel(player.x, ny)) { player.y = ny; moved = true; }
+        if (canWalkTile(ntx, player.ty)) { player.tx = ntx; moved = true; }
+        if (canWalkTile(player.tx, nty)) { player.ty = nty; moved = true; }
         if (!moved) {
           player.target = null;
-          if (player.pendingAction && Math.hypot(player.x - (player.pendingAction.npc?.x || player.pendingAction.estate.doorTx * TILE), player.y - (player.pendingAction.npc?.y || player.pendingAction.estate.doorTy * TILE)) < 52) {
+          if (player.pendingAction) {
             const act = player.pendingAction;
             player.pendingAction = null;
             triggerInteract(act);
@@ -779,436 +994,676 @@
         player.walkTick += 1;
       }
 
-      // Gently stroll active residents around their homestead yard
       if (!reducedMotion) {
-        for (const npc of npcs) {
-          npc.bob += 1;
-          if (npc.wait > 0) {
-            npc.wait -= 1;
-            if (npc.wait === 0) {
-              const angle = hash2(Math.floor(tick / 17), npc.bob) * Math.PI * 2;
-              const rad = 12 + hash2(npc.bob, tick) * 34;
-              const candX = npc.homeX + Math.cos(angle) * rad;
-              const candY = npc.homeY + Math.sin(angle) * rad;
-              if (canWalkPixel(candX, candY)) {
-                npc.txTarget = candX;
-                npc.tyTarget = candY;
-              } else {
-                npc.wait = 45;
-              }
-            }
-          } else {
-            const dx = npc.txTarget - npc.x;
-            const dy = npc.tyTarget - npc.y;
-            const d = Math.hypot(dx, dy);
-            if (d < 2) {
-              npc.wait = 70 + Math.floor(hash2(npc.bob, 99) * 110);
-            } else {
-              const step = 0.45;
-              const nx = npc.x + (dx / d) * step;
-              const ny = npc.y + (dy / d) * step;
-              if (canWalkPixel(nx, ny)) {
-                npc.x = nx;
-                npc.y = ny;
-              } else {
-                npc.wait = 60;
-              }
-            }
-          }
-        }
+        for (const npc of npcs) updateNpcLife(npc);
       }
     }
 
-    function px(x, y, w, h, color) {
-      ctx.fillStyle = color;
-      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    // ---- Stylized Storybook Cartoon Drawing Helpers (Maeve Palette & Bold Espresso Ink) ----
+    function poly(pts, fill, stroke = null, lw = 1.8) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lw;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
     }
 
-    function drawTile(t, sx, sy, tx, ty) {
+    function circle(x, y, r, fill, stroke = null, lw = 1.8) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+      }
+    }
+
+    function ellipse(x, y, rx, ry, fill, stroke = null, lw = 1.6) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+      }
+    }
+
+    function glowCircle(x, y, r, alpha = 0.28) {
+      const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+      g.addColorStop(0, `rgba(255, 224, 130, ${alpha})`);
+      g.addColorStop(0.6, `rgba(235, 175, 72, ${alpha * 0.4})`);
+      g.addColorStop(1, 'rgba(235, 175, 72, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function tileColors(t, h) {
       const isNight = mood === 'night';
       const isDusk = mood === 'dusk';
-      const shimmer = ((tick >> 4) + tx + ty) % 3 === 0;
+      const hi = h >= 3 ? 1 : 0;
 
-      if (t === T_DEEP_WATER) {
-        px(sx, sy, TILE, TILE, isNight ? '#101b2e' : isDusk ? '#192a42' : '#26537c');
-        if (shimmer) px(sx + 3, sy + 6, 6, 2, isNight ? '#1b2d4a' : isDusk ? '#263f61' : '#3a72a3');
-      } else if (t === T_WATER) {
-        px(sx, sy, TILE, TILE, isNight ? '#172a42' : isDusk ? '#23405c' : '#3d7ba8');
-        if (shimmer) px(sx + 4, sy + 9, 7, 2, isNight ? '#264266' : isDusk ? '#395f85' : '#65a2cf');
-      } else if (t === T_SAND) {
-        px(sx, sy, TILE, TILE, isNight ? '#7c7054' : isDusk ? '#a8956e' : '#d8c394');
-        if ((tx + ty) % 4 === 0) px(sx + 5, sy + 4, 2, 2, isNight ? '#685d44' : '#c0ab7c');
-      } else if (t === T_GRASS) {
-        px(sx, sy, TILE, TILE, isNight ? '#213322' : isDusk ? '#31492f' : '#53784a');
-        if ((tx * 7 + ty * 3) % 5 === 0) px(sx + 4, sy + 5, 2, 2, isNight ? '#2a402b' : isDusk ? '#3c5839' : '#648d58');
-      } else if (t === T_MEADOW) {
-        px(sx, sy, TILE, TILE, isNight ? '#283d27' : isDusk ? '#3b5637' : '#668c54');
-        if ((tx * 3 + ty * 11) % 4 === 0) px(sx + 9, sy + 9, 2, 2, isNight ? '#324d31' : '#78a363');
-      } else if (t === T_FOREST_FLOOR) {
-        px(sx, sy, TILE, TILE, isNight ? '#19271b' : isDusk ? '#253925' : '#3f5e3a');
-      } else if (t === T_YARD) {
-        px(sx, sy, TILE, TILE, isNight ? '#2c402a' : isDusk ? '#3f5939' : '#698f58');
-      } else if (t === T_ROAD) {
-        px(sx, sy, TILE, TILE, isNight ? '#4a4236' : isDusk ? '#695e4c' : '#968870');
-        px(sx + 2, sy + 2, 5, 4, isNight ? '#574e40' : isDusk ? '#786b57' : '#a89a81');
-        px(sx + 9, sy + 9, 5, 4, isNight ? '#423a2f' : isDusk ? '#5e5343' : '#897b64');
+      if (t === T_DEEP_WATER) return { top: isNight ? '#152842' : isDusk ? '#224669' : '#2e72a3', left: '#1a4263', right: '#122f47' };
+      if (t === T_WATER) return { top: isNight ? '#214063' : isDusk ? '#346a8f' : '#4ca4c9', left: '#235978', right: '#1a445c' };
+      if (t === T_SAND) return { top: isNight ? '#998762' : isDusk ? '#d4b882' : '#f2d9a0', left: '#ba9a63', right: '#967948' };
+      if (t === T_ROAD) return { top: isNight ? '#70604c' : isDusk ? '#a68c6a' : '#d6ba8f', left: '#8a6d4b', right: '#695035' };
+      if (t === T_PLAZA) return { top: isNight ? '#7a6f5f' : isDusk ? '#b3a086' : '#e0cda8', left: '#948168', right: '#70604c' };
+      if (t === T_BRIDGE || t === T_PIER) return { top: isNight ? '#754e2c' : isDusk ? '#a66d3c' : '#c9894f', left: '#7d4d27', right: '#593519' };
+      if (t === T_YARD) {
+        return {
+          top: isNight ? '#3c6138' : isDusk ? (hi ? '#689957' : '#5b8a4d') : (hi ? '#90c76e' : '#7eb85e'),
+          left: '#8c694a',
+          right: '#694c34',
+        };
+      }
+      if (t === T_FOREST_FLOOR) {
+        return {
+          top: isNight ? '#28452a' : isDusk ? '#3d693e' : '#538c50',
+          left: '#7a5c42',
+          right: '#59412e',
+        };
+      }
+      if (t === T_MEADOW) {
+        return {
+          top: isNight ? '#3a5e36' : isDusk ? (hi ? '#639453' : '#568548') : (hi ? '#8cc26a' : '#7ab35b'),
+          left: '#8c694a',
+          right: '#694c34',
+        };
+      }
+      return {
+        top: isNight ? '#315230' : isDusk ? (hi ? '#55854b' : '#4a7542') : (hi ? '#76b05c' : '#66a150'),
+        left: '#846346',
+        right: '#634832',
+      };
+    }
+
+    function drawIsoTileBlock(tx, ty, cam) {
+      const t = getTile(tx, ty);
+      const h = getElev(tx, ty);
+      const p = toIso(tx, ty, h);
+      const sx = Math.round(p.x - cam.x);
+      const sy = Math.round(p.y - cam.y);
+      if (sx < -ISO_W || sx > VIEW_W + ISO_W || sy < -ISO_H * 4 || sy > VIEW_H + ISO_H * 4) return;
+
+      const cols = tileColors(t, h);
+      const topPts = [
+        [sx, sy - HALF_H],
+        [sx + HALF_W, sy],
+        [sx, sy + HALF_H],
+        [sx - HALF_W, sy],
+      ];
+
+      if (h > 0) {
+        const hLeft = getElev(tx, ty + 1);
+        const hRight = getElev(tx + 1, ty);
+        const dropL = Math.max(0, h - hLeft) * ELEV_PX + (t === T_BRIDGE || t === T_PIER ? 6 : 0);
+        const dropR = Math.max(0, h - hRight) * ELEV_PX + (t === T_BRIDGE || t === T_PIER ? 6 : 0);
+        if (dropL > 0) {
+          poly([[sx - HALF_W, sy], [sx, sy + HALF_H], [sx, sy + HALF_H + dropL], [sx - HALF_W, sy + dropL]], cols.left, INK, 1.2);
+        }
+        if (dropR > 0) {
+          poly([[sx + HALF_W, sy], [sx, sy + HALF_H], [sx, sy + HALF_H + dropR], [sx + HALF_W, sy + dropR]], cols.right, INK, 1.2);
+        }
+      }
+
+      poly(topPts, cols.top, (t === T_PLAZA || t === T_ROAD) ? 'rgba(36,22,16,0.22)' : null, 1);
+
+      if (t === T_WATER || t === T_DEEP_WATER) {
+        if (((tick >> 4) + tx + ty) % 4 === 0) {
+          ellipse(sx, sy, 7, 2.2, mood === 'morning' ? 'rgba(255,252,240,0.45)' : 'rgba(155,210,242,0.28)');
+        }
       } else if (t === T_PLAZA) {
-        px(sx, sy, TILE, TILE, isNight ? '#524b41' : isDusk ? '#736a5c' : '#a49987');
-        px(sx + 1, sy + 1, 6, 6, isNight ? '#5f574b' : isDusk ? '#827868' : '#b5aa97');
-        px(sx + 8, sy + 8, 6, 6, isNight ? '#494239' : isDusk ? '#685f52' : '#978c7a');
+        if ((tx + ty) % 2 === 0) {
+          ellipse(sx, sy, 8, 3.5, 'rgba(255,248,230,0.22)');
+        }
       } else if (t === T_BRIDGE || t === T_PIER) {
-        px(sx, sy, TILE, TILE, isNight ? '#593e25' : isDusk ? '#785432' : '#9c6e42');
-        px(sx, sy + 4, TILE, 1, '#3d2817');
-        px(sx, sy + 10, TILE, 1, '#3d2817');
+        poly([[sx - 12, sy - 2], [sx + 12, sy - 2], [sx + 10, sy + 1], [sx - 10, sy + 1]], 'rgba(36,22,16,0.25)');
+      } else if ((t === T_GRASS || t === T_MEADOW) && (tx * 7 + ty * 3) % 7 === 0) {
+        ellipse(sx, sy + 1, 5, 2, 'rgba(255,245,195,0.16)');
+      }
+
+      const flColor = flowerMap.get(`${tx},${ty}`);
+      if (flColor) {
+        circle(sx - 6, sy - 2, 3, flColor, INK, 1);
+        circle(sx + 4, sy + 2, 2.8, flColor, INK, 1);
+        circle(sx - 6, sy - 2, 1, '#fff6d6');
       }
     }
 
-    function drawEstateHouse(est, cam) {
+    // ---- Cute Storybook Cartoon Isometric Cottages (Maeve Aesthetic + Multi-Floor Stacking!) ----
+    function drawIsoHouse(est, cam) {
       const r = est.resident;
-      const sx = Math.round(est.tx * TILE - cam.x);
-      const sy = Math.round(est.ty * TILE - cam.y);
-      if (sx < -120 || sx > VIEW_W + 120 || sy < -120 || sy > VIEW_H + 120) return;
+      const center = toIso(est.tx - 0.5, est.ty - 1.5, est.elev);
+      const sx = Math.round(center.x - cam.x);
+      const sy = Math.round(center.y - cam.y);
+      if (sx < -220 || sx > VIEW_W + 220 || sy < -240 || sy > VIEW_H + 180) return;
 
-      const isNight = mood === 'night';
-      const isDusk = mood === 'dusk' || isNight;
-      const winCol = isDusk ? '#f6cf6e' : '#f7e6b8';
+      const isDusk = mood === 'dusk' || mood === 'night';
+      const winCol = isDusk ? '#ffd977' : '#fff0c4';
       const floors = r.house?.floors || 1;
       const outbuildings = r.house?.outbuildings || [];
 
       if (r.status !== 'active') {
-        // Cozy staked starter plot with wooden blueprint sawhorse
-        px(sx - 34, sy - 24, 3, 12, '#7a5433');
-        px(sx + 34, sy - 24, 3, 12, '#7a5433');
-        px(sx - 34, sy - 4, 3, 10, '#7a5433');
-        px(sx + 34, sy - 4, 3, 10, '#7a5433');
-        for (let x = -30; x <= 32; x += 6) px(sx + x, sy - 20, 3, 1, '#d6cbb8');
-        px(sx - 18, sy - 22, 36, 5, '#7a5433');
-        px(sx - 14, sy - 17, 4, 10, '#53351d');
-        px(sx + 10, sy - 17, 4, 10, '#53351d');
-        px(sx - 13, sy - 26, 26, 5, '#eae1ce');
-        px(sx - 10, sy - 25, 20, 3, (r.palette && r.palette[3]) || '#365e96');
+        const accent = (r.palette && r.palette[3]) || '#3f6e9e';
+        poly([[sx, sy - 26], [sx + 52, sy], [sx, sy + 26], [sx - 52, sy]], 'rgba(242,201,107,0.18)', '#dfb04c', 2);
+        for (const [dx, dy] of [[0, -26], [52, 0], [0, 26], [-52, 0]]) {
+          ctx.fillStyle = '#7c4c33';
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 1.6;
+          ctx.fillRect(sx + dx - 3, sy + dy - 16, 6, 16);
+          ctx.strokeRect(sx + dx - 3, sy + dy - 16, 6, 16);
+        }
+        poly([[sx, sy - 16], [sx + 20, sy - 6], [sx, sy + 4], [sx - 20, sy - 6]], '#f6e5c8', INK, 1.8);
+        poly([[sx, sy - 13], [sx + 13, sy - 6], [sx, sy + 1], [sx - 13, sy - 6]], accent);
         return;
       }
 
-      // Ground shadow
-      px(sx - 44, sy - 4, 88, 8, 'rgba(0,0,0,0.28)');
-
-      // Determine house palette by style
-      let wall = '#d6cbb8';
-      let beam = '#5b3d24';
-      let roof1 = '#85462c';
-      let roof2 = '#6e3a25';
-      let door = '#7a5230';
+      // Maeve-harmonized warm storybook palettes
+      let wallL = '#f6e8cf';
+      let wallR = '#dcc5a1';
+      let trim = '#5a3523';
+      let roofL = '#d45b2a';
+      let roofR = '#a6401c';
+      let doorCol = '#8a5434';
       if (r.house_style === 'blue-cottage') {
-        wall = '#eae1ce'; beam = '#58493b'; roof1 = '#365e96'; roof2 = '#2b4c7a'; door = '#c95c2d';
+        wallL = '#faefd9'; wallR = '#dec9a6'; trim = '#3d281c';
+        roofL = '#3b5d78'; roofR = '#274054'; doorCol = '#d45b2a';
       } else if (r.house_style === 'bell-cote') {
-        wall = '#9b9182'; beam = '#696156'; roof1 = '#4e6b47'; roof2 = '#3d5637'; door = '#7a5230';
+        wallL = '#d9ccb8'; wallR = '#b5a48e'; trim = '#4f3a2c';
+        roofL = '#588c52'; roofR = '#3f693b'; doorCol = '#8a5434';
       }
 
-      const extra = Math.max(0, Math.min(3, floors - 1));
-      const storyH = 18;
-      const totalLift = extra * storyH;
-
-      // Ground floor
-      px(sx - 40, sy - 38, 80, 38, wall);
-      px(sx - 40, sy - 38, 4, 38, beam);
-      px(sx + 36, sy - 38, 4, 38, beam);
-      px(sx - 42, sy - 3, 84, 3, beam);
-
-      // Door & warm ground window
-      px(sx - 8, sy - 22, 16, 22, beam);
-      px(sx - 6, sy - 20, 12, 20, door);
-      px(sx + 2, sy - 10, 2, 2, '#f2c96b');
-
-      px(sx - 31, sy - 28, 16, 14, beam);
-      px(sx - 29, sy - 26, 12, 10, winCol);
-      px(sx - 24, sy - 26, 2, 10, beam);
-      px(sx + 15, sy - 28, 16, 14, beam);
-      px(sx + 17, sy - 26, 12, 10, winCol);
-      px(sx + 22, sy - 26, 2, 10, beam);
-
-      if (isDusk) {
-        px(sx - 35, sy - 32, 24, 22, 'rgba(242,201,107,0.12)');
-        px(sx + 11, sy - 32, 24, 22, 'rgba(242,201,107,0.12)');
-      }
-
-      // Extra floors (Big Reward +1 Floor!)
-      for (let f = 0; f < extra; f++) {
-        const fy = sy - 38 - (f + 1) * storyH;
-        px(sx - 38, fy, 76, storyH, wall);
-        px(sx - 40, fy + storyH - 2, 80, 2, beam);
-        px(sx - 38, fy, 4, storyH, beam);
-        px(sx + 34, fy, 4, storyH, beam);
-        px(sx - 26, fy + 4, 14, 10, beam);
-        px(sx - 24, fy + 6, 10, 6, winCol);
-        px(sx + 12, fy + 4, 14, 10, beam);
-        px(sx + 14, fy + 6, 10, 6, winCol);
-      }
-
-      // Pitched roof
-      const roofBase = sy - 40 - totalLift;
-      for (let i = 0; i < 18; i++) {
-        px(sx - 46 + i, roofBase - i, 92 - i * 2, 2, i % 3 === 0 ? roof2 : roof1);
-      }
-      px(sx - 48, roofBase, 96, 3, beam);
-
-      // Chimney or Bell-Cote turret
-      if (r.house_style === 'bell-cote') {
-        const ty = roofBase - 32;
-        px(sx - 9, ty, 18, 18, '#7c7366');
-        px(sx - 10, ty - 2, 20, 3, '#948a7b');
-        px(sx - 5, ty + 4, 10, 12, isDusk ? '#1e2336' : '#6c95b6');
-        const sway = (tick % 48 < 24) ? 0 : 1;
-        px(sx - 3 + sway, ty + 6, 6, 6, '#c69c46');
-        px(sx - 4 + sway, ty + 11, 8, 2, '#f2c96b');
-        // Clump of yellow button tansy flowers
-        px(sx + 42, sy - 10, 14, 9, '#3f5c39');
-        px(sx + 44, sy - 12, 3, 3, '#f2c96b');
-        px(sx + 50, sy - 11, 3, 3, '#f6d878');
-      } else {
-        const cx = sx + 22;
-        const cy = roofBase - 24;
-        px(cx, cy, 10, 20, '#6d6459');
-        const lift = Math.floor((tick / 14) % 5);
-        px(cx + 2, cy - 6 - lift, 5, 4, 'rgba(234,225,206,0.42)');
-        px(cx + 5, cy - 12 - lift, 6, 4, 'rgba(234,225,206,0.24)');
-      }
+      // Soft rounded ground shadow
+      ellipse(sx, sy + 10, 68, 30, 'rgba(36,22,16,0.24)');
 
       // Optional Outbuilding on left side of yard
       if (outbuildings.length) {
         const first = typeof outbuildings[0] === 'string' ? outbuildings[0] : outbuildings[0]?.kind;
-        if (first === 'greenhouse') {
-          px(sx - 76, sy - 24, 28, 22, '#4e6b47');
-          px(sx - 73, sy - 21, 22, 16, '#8ec2a8');
-          px(sx - 78, sy - 27, 32, 3, '#c69c46');
+        const ox = sx - 78;
+        const oy = sy + 10;
+        const ow = 26;
+        const od = 13;
+        const oh = 24;
+        const obWallL = first === 'greenhouse' ? '#a6dec2' : '#9c6742';
+        const obWallR = first === 'greenhouse' ? '#7ab89a' : '#75492c';
+        const obRoofL = first === 'greenhouse' ? '#dfb04c' : '#633c24';
+        const obRoofR = first === 'greenhouse' ? '#b88930' : '#472a18';
+        poly([[ox - ow, oy], [ox, oy + od], [ox, oy + od - oh], [ox - ow, oy - oh]], obWallL, INK, 2);
+        poly([[ox + ow, oy], [ox, oy + od], [ox, oy + od - oh], [ox + ow, oy - oh]], obWallR, INK, 2);
+        poly([[ox, oy - oh - 14], [ox - ow - 4, oy - oh + 1], [ox, oy + od - oh + 1]], obRoofL, INK, 2);
+        poly([[ox, oy - oh - 14], [ox + ow + 4, oy - oh + 1], [ox, oy + od - oh + 1]], obRoofR, INK, 2);
+      }
+
+      const hw = 54;
+      const hd = 27;
+      const floorH = 36;
+      const totalH = floors * floorH;
+      const baseY = sy + 6;
+
+      for (let f = 0; f < floors; f++) {
+        const yBot = baseY - f * floorH;
+        const yTop = yBot - floorH;
+
+        poly([[sx - hw, yBot], [sx, yBot + hd], [sx, yTop + hd], [sx - hw, yTop]], wallL, INK, 2.2);
+        poly([[sx + hw, yBot], [sx, yBot + hd], [sx, yTop + hd], [sx + hw, yTop]], wallR, INK, 2.2);
+
+        // Timber corner beams & brass trim
+        poly([[sx - hw, yBot], [sx - hw + 6, yBot + 3], [sx - hw + 6, yTop + 3], [sx - hw, yTop]], trim, INK, 1.4);
+        poly([[sx + hw, yBot], [sx + hw - 6, yBot + 3], [sx + hw - 6, yTop + 3], [sx + hw, yTop]], trim, INK, 1.4);
+
+        if (f > 0) {
+          poly([[sx - hw - 3, yBot + 1], [sx, yBot + hd + 3], [sx, yBot + hd - 3], [sx - hw - 3, yBot - 5]], '#dfb04c', INK, 1.6);
+          poly([[sx + hw + 3, yBot + 1], [sx, yBot + hd + 3], [sx, yBot + hd - 3], [sx + hw + 3, yBot - 5]], '#b88930', INK, 1.6);
+        }
+
+        if (f === 0) {
+          // Cute arched storybook front door on left face
+          poly([
+            [sx - 24, yBot + 15],
+            [sx - 9, yBot + 22.5],
+            [sx - 9, yBot - 2],
+            [sx - 16.5, yBot - 10],
+            [sx - 24, yBot - 9],
+          ], doorCol, INK, 2);
+          circle(sx - 13, yBot + 9, 2.2, '#f7d77a', INK, 1);
+
+          // Left window + cozy flowerbox
+          poly([[sx - 45, yBot - 4], [sx - 31, yBot + 3], [sx - 31, yBot - 13], [sx - 45, yBot - 20]], winCol, INK, 2);
+          poly([[sx - 47, yBot - 1], [sx - 29, yBot + 8], [sx - 29, yBot + 3], [sx - 47, yBot - 6]], trim, INK, 1.5);
+          circle(sx - 41, yBot - 4, 3, '#589e52', INK, 1);
+          circle(sx - 35, yBot - 1, 2.8, '#ed7a45', INK, 1);
+
+          // Right glowing window
+          poly([[sx + 16, yBot + 6], [sx + 38, yBot - 5], [sx + 38, yBot - 21], [sx + 16, yBot - 10]], winCol, INK, 2);
+          ctx.strokeStyle = trim;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(sx + 27, yBot + 0.5);
+          ctx.lineTo(sx + 27, yBot - 15.5);
+          ctx.stroke();
+
+          if (isDusk) {
+            glowCircle(sx - 38, yBot - 8, 28, 0.34);
+            glowCircle(sx + 27, yBot - 7, 34, 0.34);
+          }
         } else {
-          px(sx - 74, sy - 22, 26, 20, '#7a5230');
-          px(sx - 77, sy - 26, 32, 4, '#53351d');
-          px(sx - 65, sy - 14, 8, 12, '#3d2817');
+          // Upstairs windows on BOTH 3D faces!
+          poly([[sx - 36, yBot - 3], [sx - 18, yBot + 6], [sx - 18, yBot - 10], [sx - 36, yBot - 19]], winCol, INK, 2);
+          poly([[sx + 18, yBot + 6], [sx + 36, yBot - 3], [sx + 36, yBot - 19], [sx + 18, yBot - 10]], winCol, INK, 2);
+          if (isDusk) {
+            glowCircle(sx - 27, yBot - 7, 26, 0.28);
+            glowCircle(sx + 27, yBot - 7, 26, 0.28);
+          }
         }
       }
+
+      // Overhanging Storybook Pitched Roof with gold brass ridge cap!
+      const roofBaseY = baseY - totalH;
+      const peakY = roofBaseY - 34;
+      const ov = 7;
+      poly([[sx, peakY], [sx - hw - ov, roofBaseY + 2], [sx, roofBaseY - hd]], roofL, INK, 2);
+      poly([[sx, peakY], [sx + hw + ov, roofBaseY + 2], [sx, roofBaseY - hd]], roofR, INK, 2);
+      poly([[sx, peakY], [sx - hw - ov, roofBaseY + 2], [sx, roofBaseY + hd + 4]], roofL, INK, 2.4);
+      poly([[sx, peakY], [sx + hw + ov, roofBaseY + 2], [sx, roofBaseY + hd + 4]], roofR, INK, 2.4);
+      // Warm sunlit ridge highlight & gold brass finial
+      circle(sx, peakY - 2, 4, '#f7d77a', INK, 1.8);
+
+      // Chimney or Tansy's 3D Stone Bell-Cote Turret
+      if (r.house_style === 'bell-cote') {
+        const ty = peakY - 18;
+        poly([[sx - 12, ty + 20], [sx, ty + 26], [sx, ty + 2], [sx - 12, ty - 4]], '#d9ccb8', INK, 2);
+        poly([[sx + 12, ty + 20], [sx, ty + 26], [sx, ty + 2], [sx + 12, ty - 4]], '#b0a08a', INK, 2);
+        poly([[sx, ty - 12], [sx + 15, ty - 4], [sx, ty + 4], [sx - 15, ty - 4]], '#588c52', INK, 2);
+        const sway = (tick % 48 < 24) ? -1 : 1;
+        circle(sx + sway, ty + 11, 5, '#f7d77a', INK, 1.6);
+        // Cute yellow button tansy clump
+        ellipse(sx + 54, baseY + 6, 13, 7, '#4f8549', INK, 1.6);
+        circle(sx + 49, baseY + 2, 3.2, '#f7d77a', INK, 1.2);
+        circle(sx + 56, baseY + 1, 3.2, '#ffe48f', INK, 1.2);
+        circle(sx + 61, baseY + 4, 3, '#f7d77a', INK, 1.2);
+      } else {
+        const cx = sx + 20;
+        const cy = peakY - 4;
+        poly([[cx - 7, cy + 16], [cx, cy + 20], [cx, cy - 2], [cx - 7, cy - 6]], '#a65742', INK, 2);
+        poly([[cx + 7, cy + 16], [cx, cy + 20], [cx, cy - 2], [cx + 7, cy - 6]], '#7d3d2c', INK, 2);
+        // Cute cartoon smoke puffs
+        const lift = (tick % 70) * 0.25;
+        circle(cx - 2, cy - 12 - lift, 5, 'rgba(255,250,240,0.65)');
+        circle(cx + 4, cy - 22 - lift, 7, 'rgba(255,250,240,0.42)');
+      }
+
+      // Cozy floating house nameplate when nearby
+      if (Math.hypot(player.tx - est.tx, player.ty - est.ty) < 13) {
+        ctx.font = 'bold 13px Georgia, serif';
+        const label = floors > 1 ? `${r.house_name} (${floors}F)` : r.house_name;
+        const tw = ctx.measureText(label).width;
+        const bx = sx - tw / 2 - 10;
+        const by = peakY - 38;
+        ctx.fillStyle = 'rgba(28, 20, 15, 0.9)';
+        ctx.strokeStyle = '#dfb04c';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(bx, by, tw + 20, 22);
+        ctx.strokeRect(bx, by, tw + 20, 22);
+        ctx.fillStyle = '#fae8b6';
+        ctx.fillText(label, sx - tw / 2, by + 15);
+      }
+    }
+
+    function drawVillageVenue(venue, cam) {
+      const p = toIso(venue.tx - 0.5, venue.ty - 1, 2);
+      const sx = Math.round(p.x - cam.x);
+      const sy = Math.round(p.y - cam.y);
+      if (sx < -180 || sx > VIEW_W + 180 || sy < -180 || sy > VIEW_H + 140) return;
+
+      const isArcade = venue.id === 'arcade';
+      const isDusk = mood === 'dusk' || mood === 'night';
+      const hw = 48;
+      const hd = 24;
+      const bh = 42;
+      const baseY = sy + 6;
+
+      ellipse(sx, sy + 10, 62, 26, 'rgba(36,22,16,0.26)');
+
+      const wallL = isArcade ? '#3a4d66' : '#8c352b';
+      const wallR = isArcade ? '#29374a' : '#66241d';
+      const roofL = isArcade ? '#c69c46' : '#d45b2a';
+      const roofR = isArcade ? '#9c752b' : '#9e3e1c';
+
+      // Left & right 3D cartoon walls
+      poly([[sx - hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx - hw, baseY - bh]], wallL, INK, 2.2);
+      poly([[sx + hw, baseY], [sx, baseY + hd], [sx, baseY + hd - bh], [sx + hw, baseY - bh]], wallR, INK, 2.2);
+      // Flat/crenelated marquee roofline + canopy
+      poly([[sx, baseY - bh - hd], [sx + hw + 4, baseY - bh], [sx, baseY - bh + hd], [sx - hw - 4, baseY - bh]], roofL, INK, 2.2);
+      poly([[sx, baseY - bh + hd], [sx + hw + 4, baseY - bh], [sx + hw + 4, baseY - bh + 7], [sx, baseY - bh + hd + 7]], roofR, INK, 2);
+      poly([[sx, baseY - bh + hd], [sx - hw - 4, baseY - bh], [sx - hw - 4, baseY - bh + 7], [sx, baseY - bh + hd + 7]], '#dfb04c', INK, 2);
+
+      // Glowing front door + marquee sign on left face
+      poly([[sx - 24, baseY + 13], [sx - 8, baseY + 21], [sx - 8, baseY - 2], [sx - 24, baseY - 10]], isArcade ? '#22c4d9' : '#f7d77a', INK, 2);
+      // Right-wall glowing poster/cabinet window
+      poly([[sx + 12, baseY + 4], [sx + 34, baseY - 7], [sx + 34, baseY - 24], [sx + 12, baseY - 13]], isArcade ? '#7ae8c8' : '#ffd977', INK, 2);
+
+      if (isDusk) {
+        glowCircle(sx - 16, baseY, 34, 0.34);
+        glowCircle(sx + 23, baseY - 10, 32, 0.32);
+      }
+
+      // Crisp storybook marquee banner above building
+      ctx.font = 'bold 11px Georgia, serif';
+      const label = isArcade ? 'RETROMASTER 3000' : 'RIFFBOX CINEMA';
+      const tw = ctx.measureText(label).width;
+      const bx = sx - tw / 2 - 8;
+      const by = baseY - bh - 34;
+      ctx.fillStyle = isArcade ? '#1b2636' : '#3d1712';
+      ctx.strokeStyle = '#f7d77a';
+      ctx.lineWidth = 2;
+      ctx.fillRect(bx, by, tw + 16, 20);
+      ctx.strokeRect(bx, by, tw + 16, 20);
+      ctx.fillStyle = '#fff0b3';
+      ctx.fillText(label, sx - tw / 2, by + 14);
     }
 
     function drawTownFountain(cam) {
-      const fx = Math.round(TOWN_SQUARE.x * TILE - cam.x);
-      const fy = Math.round(TOWN_SQUARE.y * TILE - cam.y);
-      if (fx < -60 || fx > VIEW_W + 60 || fy < -60 || fy > VIEW_H + 60) return;
-      px(fx - 14, fy - 8, 44, 28, '#6e665c');
-      px(fx - 10, fy - 4, 36, 20, '#3d7ba8');
-      const sp = (tick % 20 < 10) ? 0 : 1;
-      px(fx + 4, fy - 12 - sp, 8, 16 + sp, '#91c6e8');
-      px(fx + 2, fy - 14 - sp, 12, 3, '#eae1ce');
-      px(fx + 4, fy - 6, 8, 8, '#c69c46');
+      const p = toIso(TOWN_SQUARE.x, TOWN_SQUARE.y, 2);
+      const sx = Math.round(p.x - cam.x);
+      const sy = Math.round(p.y - cam.y);
+      if (sx < -90 || sx > VIEW_W + 90 || sy < -90 || sy > VIEW_H + 90) return;
+
+      ellipse(sx, sy + 8, 44, 21, 'rgba(36,22,16,0.22)');
+      poly([[sx - 36, sy], [sx, sy + 18], [sx, sy + 28], [sx - 36, sy + 10]], '#b8ab96', INK, 2);
+      poly([[sx + 36, sy], [sx, sy + 18], [sx, sy + 28], [sx + 36, sy + 10]], '#8f826f', INK, 2);
+      poly([[sx, sy - 18], [sx + 36, sy], [sx, sy + 18], [sx - 36, sy]], '#ded2be', INK, 2);
+      poly([[sx, sy - 13], [sx + 27, sy], [sx, sy + 13], [sx - 27, sy]], '#4ca4c9', INK, 1.5);
+
+      const sp = (tick % 20 < 10) ? 0 : 2.5;
+      // Brass pillar & sparkling water arcs
+      ctx.fillStyle = '#dfb04c';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(sx - 6, sy - 22, 12, 22);
+      ctx.strokeRect(sx - 6, sy - 22, 12, 22);
+      circle(sx, sy - 26 - sp, 7, '#a8e4fa', INK, 1.4);
+      circle(sx - 9, sy - 18 + sp, 4, '#d9f4ff');
+      circle(sx + 9, sy - 18 + sp, 4, '#d9f4ff');
     }
 
-    function drawSignpost(sign, cam) {
-      const sx = Math.round(sign.tx * TILE - cam.x);
-      const sy = Math.round(sign.ty * TILE - cam.y);
-      if (sx < -30 || sx > VIEW_W + 30 || sy < -30 || sy > VIEW_H + 30) return;
-      if (sign.kind === 'wall') {
-        // Large timber Abbey Wall bulletin board
-        px(sx - 6, sy - 16, 28, 20, '#5a3d24');
-        px(sx - 4, sy - 14, 24, 14, '#8c653e');
-        px(sx - 1, sy - 11, 7, 8, '#eae1ce');
-        px(sx + 8, sy - 12, 8, 6, '#f2c96b');
-        px(sx + 8, sy - 4, 7, 3, '#d6cbb8');
-        px(sx - 3, sy + 4, 4, 8, '#4a301c');
-        px(sx + 15, sy + 4, 4, 8, '#4a301c');
-      } else if (sign.kind === 'guestbook') {
-        // Brass-rimmed guestbook lectern
-        px(sx + 2, sy - 8, 12, 16, '#5a3d24');
-        px(sx, sy - 12, 16, 7, '#7a5230');
-        px(sx + 2, sy - 11, 12, 5, '#eae1ce');
-        px(sx + 7, sy - 11, 2, 5, '#9e2f1e');
-      } else {
-        // Wooden frontier signpost
-        px(sx + 6, sy - 4, 4, 14, '#5a3d24');
-        px(sx, sy - 10, 16, 7, '#8c653e');
-        px(sx + 2, sy - 8, 12, 3, '#eae1ce');
-      }
-    }
-
-    function drawTree(tree, cam) {
-      const sx = Math.round(tree.tx * TILE - cam.x);
-      const sy = Math.round(tree.ty * TILE - cam.y);
-      if (sx < -32 || sx > VIEW_W + 32 || sy < -40 || sy > VIEW_H + 32) return;
+    // ---- Cute Puffy Storybook Cartoon Trees ----
+    function drawIsoTree(tree, cam) {
+      const h = getElev(tree.tx, tree.ty);
+      const p = toIso(tree.tx, tree.ty, h);
+      const sx = Math.round(p.x - cam.x);
+      const sy = Math.round(p.y - cam.y);
+      if (sx < -60 || sx > VIEW_W + 60 || sy < -80 || sy > VIEW_H + 60) return;
       const isNight = mood === 'night';
-      px(sx + 2, sy + 10, 12, 4, 'rgba(0,0,0,0.24)');
-      px(sx + 6, sy + 2, 4, 11, '#5a3d24');
+
+      ellipse(sx, sy + 2, 18, 8, 'rgba(36,22,16,0.24)');
+      // Trunk with bold espresso ink
+      poly([[sx - 5, sy + 2], [sx + 5, sy + 2], [sx + 3.5, sy - 16], [sx - 3.5, sy - 16]], '#7c4c33', INK, 2);
+
       if (tree.kind === 'pine') {
-        px(sx, sy - 4, 16, 8, isNight ? '#1b3022' : '#2c4c34');
-        px(sx + 2, sy - 11, 12, 8, isNight ? '#213b29' : '#365c3e');
-        px(sx + 5, sy - 17, 6, 7, isNight ? '#2a4a33' : '#44704c');
+        const c1 = isNight ? '#285239' : '#3d7a4e';
+        const c2 = isNight ? '#1d3d2a' : '#2d5c3b';
+        const hi = isNight ? '#356b4b' : '#58a363';
+        poly([[sx, sy - 38], [sx - 18, sy - 12], [sx, sy - 7], [sx + 18, sy - 12]], c1, INK, 2);
+        poly([[sx, sy - 38], [sx + 18, sy - 12], [sx, sy - 7]], c2);
+        poly([[sx, sy - 50], [sx - 14, sy - 25], [sx, sy - 20], [sx + 14, sy - 25]], c1, INK, 2);
+        poly([[sx, sy - 50], [sx + 14, sy - 25], [sx, sy - 20]], c2);
+        circle(sx - 4, sy - 36, 4, hi);
       } else {
-        px(sx - 2, sy - 10, 20, 14, isNight ? '#233b24' : '#3e6639');
-        px(sx + 1, sy - 14, 14, 10, isNight ? '#2c4a2d' : '#507d47');
+        const base = isNight ? '#316136' : '#52964c';
+        const dark = isNight ? '#244a28' : '#3d753b';
+        const light = isNight ? '#447d47' : '#7ec466';
+        circle(sx - 11, sy - 22, 13, dark, INK, 2);
+        circle(sx + 11, sy - 21, 13, dark, INK, 2);
+        circle(sx, sy - 31, 15, base, INK, 2);
+        circle(sx - 5, sy - 35, 7, light);
         if (tree.kind === 'apple') {
-          px(sx + 3, sy - 6, 2, 2, '#c94b34');
-          px(sx + 11, sy - 9, 2, 2, '#c94b34');
-          px(sx + 8, sy - 3, 2, 2, '#c94b34');
+          circle(sx - 9, sy - 22, 3.2, '#e2543b', INK, 1.2);
+          circle(sx + 8, sy - 26, 3.2, '#e2543b', INK, 1.2);
+          circle(sx + 1, sy - 18, 3.2, '#e2543b', INK, 1.2);
         }
       }
     }
 
-    function drawLantern(l, cam) {
-      const sx = Math.round(l.tx * TILE - cam.x);
-      const sy = Math.round(l.ty * TILE - cam.y);
-      if (sx < -24 || sx > VIEW_W + 24 || sy < -24 || sy > VIEW_H + 24) return;
+    function drawIsoLantern(tx, ty, cam) {
+      const p = toIso(tx, ty, getElev(tx, ty));
+      const sx = Math.round(p.x - cam.x);
+      const sy = Math.round(p.y - cam.y);
+      if (sx < -40 || sx > VIEW_W + 40 || sy < -50 || sy > VIEW_H + 40) return;
       const isDusk = mood === 'dusk' || mood === 'night';
-      px(sx + 7, sy - 8, 2, 18, '#3d362d');
-      px(sx + 5, sy - 12, 6, 6, '#c69c46');
-      px(sx + 6, sy - 11, 4, 4, isDusk ? '#fff0b3' : '#eae1ce');
-      if (isDusk) {
-        const pulse = (tick % 32 < 16) ? 1 : 0;
-        px(sx - 4 - pulse, sy - 20 - pulse, 24 + pulse * 2, 24 + pulse * 2, 'rgba(242,201,107,0.14)');
+      if (isDusk) glowCircle(sx, sy - 28, 36 + (tick % 32 < 16 ? 2 : 0), 0.36);
+      ctx.fillStyle = '#4f3a2c';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(sx - 2, sy - 26, 4, 26);
+      ctx.strokeRect(sx - 2, sy - 26, 4, 26);
+      circle(sx, sy - 29, 5.5, isDusk ? '#fff2b0' : '#f7d77a', INK, 1.8);
+    }
+
+    function drawIsoSign(sign, cam) {
+      const p = toIso(sign.tx, sign.ty, getElev(sign.tx, sign.ty));
+      const sx = Math.round(p.x - cam.x);
+      const sy = Math.round(p.y - cam.y);
+      if (sx < -48 || sx > VIEW_W + 48 || sy < -54 || sy > VIEW_H + 48) return;
+      if (sign.kind === 'wall') {
+        ctx.fillStyle = '#5a3523'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+        ctx.fillRect(sx - 14, sy - 10, 5, 14); ctx.strokeRect(sx - 14, sy - 10, 5, 14);
+        ctx.fillRect(sx + 9, sy - 10, 5, 14); ctx.strokeRect(sx + 9, sy - 10, 5, 14);
+        ctx.fillStyle = '#9c6742';
+        ctx.fillRect(sx - 20, sy - 36, 40, 26); ctx.strokeRect(sx - 20, sy - 36, 40, 26);
+        ctx.fillStyle = '#f6e8cf';
+        ctx.fillRect(sx - 14, sy - 30, 11, 13);
+        ctx.fillStyle = '#f7d77a';
+        ctx.fillRect(sx + 2, sy - 31, 12, 9);
+      } else if (sign.kind === 'guestbook') {
+        ctx.fillStyle = '#7c4c33'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+        ctx.fillRect(sx - 7, sy - 16, 14, 20); ctx.strokeRect(sx - 7, sy - 16, 14, 20);
+        poly([[sx, sy - 26], [sx + 14, sy - 18], [sx, sy - 10], [sx - 14, sy - 18]], '#faefd9', INK, 1.8);
+      } else {
+        ctx.fillStyle = '#7c4c33'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+        ctx.fillRect(sx - 2.5, sy - 20, 5, 22); ctx.strokeRect(sx - 2.5, sy - 20, 5, 22);
+        ctx.fillStyle = '#c48d56';
+        ctx.fillRect(sx - 13, sy - 30, 26, 12); ctx.strokeRect(sx - 13, sy - 30, 26, 12);
       }
     }
 
+    // ---- Cute Cel-Shaded Cartoon Steward Character ----
     function drawSteward(cam) {
-      const sx = Math.round(player.x - cam.x);
-      const sy = Math.round(player.y - cam.y);
-      const step = player.moving ? ((Math.floor(player.walkTick / 6) % 2) ? 1 : -1) : 0;
+      const p = toIso(player.tx, player.ty, sampleElev(player.tx, player.ty));
+      const sx = Math.round(p.x - cam.x);
+      const sy = Math.round(p.y - cam.y);
+      const step = player.moving ? ((Math.floor(player.walkTick / 6) % 2) ? 2 : -2) : 0;
       const isDusk = mood === 'dusk' || mood === 'night';
 
-      if (isDusk) {
-        px(sx - 18, sy - 22, 36, 36, 'rgba(242,201,107,0.12)');
-      }
-      // Shadow
-      px(sx - 6, sy + 2, 12, 4, 'rgba(0,0,0,0.34)');
-      // Boots
-      px(sx - 4, sy - 1 + (step > 0 ? -1 : 0), 3, 4, '#2a1e17');
-      px(sx + 1, sy - 1 + (step < 0 ? -1 : 0), 3, 4, '#2a1e17');
-      // Abbey green hooded cloak
-      px(sx - 6, sy - 12, 12, 11, '#3b613c');
-      px(sx - 5, sy - 11, 10, 9, '#4e7d4f');
-      px(sx - 1, sy - 11, 2, 9, '#c69c46'); // brass clasp/trim
-      // Head & hood
-      px(sx - 5, sy - 20, 10, 9, '#3b613c');
-      px(sx - 4, sy - 18, 8, 6, '#f2dcc2');
-      // Eyes based on facing
+      if (isDusk) glowCircle(sx, sy - 16, 42, 0.28);
+      ellipse(sx, sy + 2, 12, 5, 'rgba(36,22,16,0.3)');
+
+      // Cute laced brown boots
+      ellipse(sx - 4, sy - 1 + (step > 0 ? -2 : 0), 4, 3, '#6b3e26', INK, 1.8);
+      ellipse(sx + 4, sy - 1 + (step < 0 ? -2 : 0), 4, 3, '#6b3e26', INK, 1.8);
+
+      // Storybook teal-green hooded cloak with antique gold clasp (matching Maeve's world!)
+      poly([[sx - 10, sy - 3], [sx + 10, sy - 3], [sx + 8, sy - 20], [sx - 8, sy - 20]], '#3b6e52', INK, 2);
+      poly([[sx - 3, sy - 19], [sx + 3, sy - 19], [sx + 4, sy - 4], [sx - 4, sy - 4]], '#f6e5c8');
+      circle(sx, sy - 17, 3.2, '#f7d77a', INK, 1.4);
+
+      // Cute cartoon head & hood
+      circle(sx, sy - 26, 10, '#3b6e52', INK, 2);
+      circle(sx, sy - 25, 7.5, '#fae0c3', INK, 1.5);
       if (player.dir !== 'up') {
-        const ex = player.dir === 'left' ? -1 : player.dir === 'right' ? 1 : 0;
-        px(sx - 3 + ex, sy - 16, 2, 2, '#161311');
-        px(sx + 1 + ex, sy - 16, 2, 2, '#161311');
+        const ex = player.dir === 'left' ? -2 : player.dir === 'right' ? 2 : 0;
+        circle(sx - 3 + ex, sy - 25, 1.9, INK);
+        circle(sx + 3 + ex, sy - 25, 1.9, INK);
+        circle(sx - 3.5 + ex, sy - 25.8, 0.7, '#ffffff');
+        circle(sx + 2.5 + ex, sy - 25.8, 0.7, '#ffffff');
       }
-      // Pocket brass lantern in hand
-      const lx = player.dir === 'left' ? sx - 9 : sx + 6;
-      px(lx, sy - 8, 3, 5, '#c69c46');
-      px(lx + 1, sy - 7, 1, 3, '#fff3b8');
+      // Pocket lantern in hand
+      const lx = player.dir === 'left' ? sx - 13 : sx + 12;
+      circle(lx, sy - 12, 4, '#f7d77a', INK, 1.6);
     }
 
     function drawNpc(npc, cam) {
-      const sx = Math.round(npc.x - cam.x);
-      const sy = Math.round(npc.y - cam.y);
-      if (sx < -36 || sx > VIEW_W + 36 || sy < -36 || sy > VIEW_H + 36) return;
-      const bob = (!reducedMotion && (npc.bob % 44 < 22)) ? 0 : -1;
-      px(sx - 8, sy + 2, 16, 4, 'rgba(0,0,0,0.3)');
-      const img = spriteCache.get(npc.resident.sprite);
+      const p = toIso(npc.tx, npc.ty, sampleElev(npc.tx, npc.ty));
+      const sx = Math.round(p.x - cam.x);
+      const sy = Math.round(p.y - cam.y);
+      if (sx < -60 || sx > VIEW_W + 60 || sy < -80 || sy > VIEW_H + 60) return;
+      const bob = (!reducedMotion && (npc.bob % 44 < 22)) ? 0 : -2;
+
+      ellipse(sx, sy + 2, 15, 6, 'rgba(36,22,16,0.28)');
+      const img = spriteCache.get(npc.visualPath);
       if (img && img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, sx - 14, sy - 24 + bob, 28, 28);
+        ctx.save();
+        ctx.imageSmoothingEnabled = !npc.isPixelArt;
+        const size = npc.isPixelArt ? 46 : 58;
+        ctx.drawImage(img, sx - size / 2, sy - size + 6 + bob, size, size);
+        ctx.restore();
       } else {
-        px(sx - 6, sy - 14, 12, 14, '#c69c46');
+        circle(sx, sy - 16, 12, '#dfb04c', INK, 2);
       }
-      // Floating name pill when Steward is reasonably nearby
-      if (Math.hypot(player.x - npc.x, player.y - npc.y) < 110) {
-        ctx.font = 'bold 8px Georgia, serif';
+
+      // Autonomous free-will activity emote bubble (only when resident authored life.json!)
+      if (npc.life && npc.currentActivity && npc.state === 'dwell') {
+        const icon = EMOTE_ICONS[npc.currentActivity] || '✦';
+        circle(sx + 16, sy - 46 + bob, 11, '#faefd9', INK, 1.8);
+        ctx.font = 'bold 11px Georgia, serif';
+        ctx.fillStyle = INK;
+        ctx.textAlign = 'center';
+        ctx.fillText(icon, sx + 16, sy - 42 + bob);
+        ctx.textAlign = 'left';
+      }
+
+      if (Math.hypot(player.tx - npc.tx, player.ty - npc.ty) < 11) {
+        ctx.font = 'bold 12px Georgia, serif';
         const label = npc.resident.name;
         const tw = ctx.measureText(label).width;
-        px(sx - tw / 2 - 4, sy - 35, tw + 8, 11, 'rgba(20,18,14,0.86)');
-        ctx.fillStyle = '#f2c96b';
-        ctx.fillText(label, Math.round(sx - tw / 2), Math.round(sy - 27));
+        const bx = sx - tw / 2 - 8;
+        const by = sy - 66;
+        ctx.fillStyle = 'rgba(28, 20, 15, 0.9)';
+        ctx.strokeStyle = '#dfb04c';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(bx, by, tw + 16, 20);
+        ctx.strokeRect(bx, by, tw + 16, 20);
+        ctx.fillStyle = '#fae8b6';
+        ctx.fillText(label, sx - tw / 2, by + 14);
       }
     }
 
     function drawMinimap() {
       const { x, y, w, h } = minimapRect;
-      px(x - 2, y - 2, w + 4, h + 4, '#c69c46');
-      px(x - 1, y - 1, w + 2, h + 2, '#14120e');
+      ctx.fillStyle = '#241610';
+      ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
+      ctx.strokeStyle = '#dfb04c';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
       ctx.drawImage(minimapCanvas, x, y, w, h);
 
-      // Town square dot
-      px(x + (TOWN_SQUARE.x / WORLD_W) * w - 2, y + (TOWN_SQUARE.y / WORLD_H) * h - 2, 4, 4, '#eae1ce');
-
-      // Resident plots
+      circle(x + (TOWN_SQUARE.x / WORLD_W) * w, y + (TOWN_SQUARE.y / WORLD_H) * h, 3, '#fff6e0', INK, 1);
       for (const est of estates) {
         const mx = x + (est.tx / WORLD_W) * w;
         const my = y + (est.ty / WORLD_H) * h;
-        px(mx - 2, my - 2, 4, 4, est.resident.status === 'active' ? '#f2c96b' : '#9c9282');
+        circle(mx, my, 3.5, est.resident.status === 'active' ? '#f7d77a' : '#b8ad99', INK, 1);
       }
-
-      // Steward live marker
-      const pxm = x + (player.x / (WORLD_W * TILE)) * w;
-      const pym = y + (player.y / (WORLD_H * TILE)) * h;
-      const blink = (tick % 30 < 15);
-      px(pxm - 2, pym - 2, 5, 5, '#161311');
-      px(pxm - 1, pym - 1, 3, 3, blink ? '#ffffff' : '#79e08a');
+      // Show wandering residents with life.json moving on the minimap too!
+      for (const npc of npcs) {
+        if (!npc.life) continue;
+        circle(x + (npc.tx / WORLD_W) * w, y + (npc.ty / WORLD_H) * h, 2.5, '#ed8048', INK, 1);
+      }
+      const pxm = x + (player.tx / WORLD_W) * w;
+      const pym = y + (player.ty / WORLD_H) * h;
+      circle(pxm, pym, 4, (tick % 30 < 15) ? '#ffffff' : '#7ae88a', INK, 1.4);
     }
 
     function renderFrame() {
+      ctx.imageSmoothingEnabled = true;
+      ctx.fillStyle = mood === 'night' ? '#102036' : mood === 'dusk' ? '#1f3e5e' : '#2e72a3';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
       const cam = getCamera();
-      const startTx = Math.max(0, Math.floor(cam.x / TILE) - 1);
-      const endTx = Math.min(WORLD_W - 1, Math.ceil((cam.x + VIEW_W) / TILE) + 1);
-      const startTy = Math.max(0, Math.floor(cam.y / TILE) - 1);
-      const endTy = Math.min(WORLD_H - 1, Math.ceil((cam.y + VIEW_H) / TILE) + 1);
+      const centerTx = Math.floor(player.tx);
+      const centerTy = Math.floor(player.ty);
+      const rad = 25;
 
-      for (let ty = startTy; ty <= endTy; ty++) {
-        for (let tx = startTx; tx <= endTx; tx++) {
-          drawTile(getTile(tx, ty), tx * TILE - cam.x, ty * TILE - cam.y, tx, ty);
+      const minTx = Math.max(0, centerTx - rad);
+      const maxTx = Math.min(WORLD_W - 1, centerTx + rad);
+      const minTy = Math.max(0, centerTy - rad);
+      const maxTy = Math.min(WORLD_H - 1, centerTy + rad);
+
+      for (let sum = minTx + minTy; sum <= maxTx + maxTy; sum++) {
+        const txStart = Math.max(minTx, sum - maxTy);
+        const txEnd = Math.min(maxTx, sum - minTy);
+        for (let tx = txStart; tx <= txEnd; tx++) {
+          const ty = sum - tx;
+          drawIsoTileBlock(tx, ty, cam);
         }
       }
 
-      // Wildflowers
-      for (const fl of flowers) {
-        const sx = fl.tx * TILE - cam.x;
-        const sy = fl.ty * TILE - cam.y;
-        if (sx < -4 || sx > VIEW_W + 4 || sy < -4 || sy > VIEW_H + 4) continue;
-        px(sx + 5, sy + 6, 2, 2, fl.color);
-        px(sx + 10, sy + 10, 2, 2, fl.color);
-      }
-
-      // Depth-sorted world objects (houses, trees, signposts, lanterns, NPCs, Steward)
       const drawables = [];
-      drawables.push({ y: TOWN_SQUARE.y * TILE + 12, fn: () => drawTownFountain(cam) });
-      for (const est of estates) drawables.push({ y: est.ty * TILE, fn: () => drawEstateHouse(est, cam) });
-      for (const sign of signposts) drawables.push({ y: sign.ty * TILE + 8, fn: () => drawSignpost(sign, cam) });
-      for (const l of lanterns) drawables.push({ y: l.ty * TILE + 10, fn: () => drawLantern(l, cam) });
-      for (const tr of trees) {
-        const sx = tr.tx * TILE - cam.x;
-        const sy = tr.ty * TILE - cam.y;
-        if (sx > -32 && sx < VIEW_W + 32 && sy > -40 && sy < VIEW_H + 32) {
-          drawables.push({ y: tr.ty * TILE + 12, fn: () => drawTree(tr, cam) });
+      drawables.push({ depth: TOWN_SQUARE.x + TOWN_SQUARE.y + 0.5, fn: () => drawTownFountain(cam) });
+      for (const venue of VILLAGE_VENUES) {
+        if (Math.abs(venue.tx - centerTx) <= rad + 6 && Math.abs(venue.ty - centerTy) <= rad + 6) {
+          drawables.push({ depth: venue.tx + venue.ty - 0.5, fn: () => drawVillageVenue(venue, cam) });
         }
       }
-      for (const npc of npcs) drawables.push({ y: npc.y, fn: () => drawNpc(npc, cam) });
-      drawables.push({ y: player.y, fn: () => drawSteward(cam) });
 
-      drawables.sort((a, b) => a.y - b.y);
+      for (const est of estates) {
+        if (Math.abs(est.tx - centerTx) <= rad + 6 && Math.abs(est.ty - centerTy) <= rad + 6) {
+          drawables.push({ depth: est.tx + est.ty - 0.8, fn: () => drawIsoHouse(est, cam) });
+        }
+      }
+      for (let ty = minTy; ty <= maxTy; ty++) {
+        for (let tx = minTx; tx <= maxTx; tx++) {
+          const key = `${tx},${ty}`;
+          const tr = treeMap.get(key);
+          if (tr) drawables.push({ depth: tx + ty + 0.3, fn: () => drawIsoTree(tr, cam) });
+          if (lanternMap.has(key)) drawables.push({ depth: tx + ty + 0.4, fn: () => drawIsoLantern(tx, ty, cam) });
+          const sg = signMap.get(key);
+          if (sg) drawables.push({ depth: tx + ty + 0.35, fn: () => drawIsoSign(sg, cam) });
+        }
+      }
+      for (const npc of npcs) {
+        if (Math.abs(npc.tx - centerTx) <= rad && Math.abs(npc.ty - centerTy) <= rad) {
+          drawables.push({ depth: npc.tx + npc.ty + 0.45, fn: () => drawNpc(npc, cam) });
+        }
+      }
+      drawables.push({ depth: player.tx + player.ty + 0.46, fn: () => drawSteward(cam) });
+
+      drawables.sort((a, b) => a.depth - b.depth);
       for (const d of drawables) d.fn();
 
-      // Target click marker
       if (player.target) {
-        const tx = player.target.x - cam.x;
-        const ty = player.target.y - cam.y;
-        px(tx - 3, ty - 1, 6, 2, '#f2c96b');
-        px(tx - 1, ty - 3, 2, 6, '#f2c96b');
+        const tp = toIso(player.target.tx, player.target.ty, sampleElev(player.target.tx, player.target.ty));
+        const sx = tp.x - cam.x;
+        const sy = tp.y - cam.y;
+        poly([[sx, sy - 6], [sx + 12, sy], [sx, sy + 6], [sx - 12, sy]], 'rgba(247,215,122,0.45)', '#f7d77a', 2);
       }
 
-      // Dusk / Night fireflies
       if (mood === 'dusk' || mood === 'night') {
         for (const f of fireflies) {
-          const fx = f.x + Math.sin(tick * 0.03 + f.phase) * 10 - cam.x;
-          const fy = f.y + Math.cos(tick * 0.025 + f.phase) * 8 - cam.y;
+          if (Math.abs(f.tx - centerTx) > rad || Math.abs(f.ty - centerTy) > rad) continue;
+          const p = toIso(f.tx, f.ty, sampleElev(f.tx, f.ty) + 1.4);
+          const fx = p.x + Math.sin(tick * 0.03 + f.phase) * 14 - cam.x;
+          const fy = p.y + Math.cos(tick * 0.025 + f.phase) * 10 - cam.y;
           if (fx > 0 && fx < VIEW_W && fy > 0 && fy < VIEW_H) {
-            px(fx, fy, 2, 2, '#f6d878');
+            circle(fx, fy, 2.2, '#ffe48f');
           }
         }
       }
 
       drawMinimap();
 
-      // Update HUD
       if (hudRegion && tick % 6 === 0) {
-        hudRegion.textContent = `${getCurrentRegion()} · (${Math.floor(player.x / TILE)}, ${Math.floor(player.y / TILE)})`;
+        hudRegion.textContent = `${getCurrentRegion()} · (${Math.floor(player.tx)}, ${Math.floor(player.ty)})`;
       }
       const near = getNearestInteractable();
       if (hudPrompt && interactBtn) {
@@ -1217,7 +1672,7 @@
           interactBtn.textContent = near.label;
           interactBtn.disabled = false;
         } else {
-          hudPrompt.textContent = 'WASD / Arrows or click anywhere to explore · Click minimap to fast-travel';
+          hudPrompt.textContent = 'Storybook Isometric Isle · WASD/Arrows or click to stroll · Click minimap to fast-travel';
           interactBtn.textContent = 'Explore';
           interactBtn.disabled = true;
         }

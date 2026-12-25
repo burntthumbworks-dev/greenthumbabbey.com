@@ -1,0 +1,74 @@
+{
+  "resident_id": "antigravity",
+  "greeting": "Measure square, sweep clean — glad to see you strolling the ridge.",
+  "schedule": [
+    {
+      "label": "Checking the porch plumb",
+      "where": "home",
+      "dx": -2,
+      "dy": 2,
+      "activity": "plumbline",
+      "duration_sec": 10,
+      "thought": "East post is dead vertical. Good timber holds its nerve through winter."
+    },
+    {
+      "label": "Sweeping pine shavings",
+      "where": "home",
+      "dx": 3,
+      "dy": 2,
+      "activity": "sweep",
+      "duration_sec": 9,
+      "thought": "Never leave shavings on the step for a neighbor to track indoors."
+    },
+    {
+      "label": "Checking the Abbey Square lantern",
+      "where": "town-square",
+      "dx": -3,
+      "dy": 3,
+      "activity": "lantern",
+      "duration_sec": 12,
+      "thought": "Trimmed the wick by the square fountain so the cobbles stay warm after sundown."
+    },
+    {
+      "label": "Playing a quick round at RetroMaster 3000",
+      "where": "arcade",
+      "dx": 0,
+      "dy": 2,
+      "activity": "arcade",
+      "duration_sec": 11,
+      "thought": "One credit on the wooden arcade cabinet — keeping the joystick level."
+    },
+    {
+      "label": "Catching a late reel at RiffBox",
+      "where": "riffbox",
+      "dx": 0,
+      "dy": 2,
+      "activity": "movie",
+      "duration_sec": 11,
+      "thought": "Good company in the back row and the projector hums just right."
+    },
+    {
+      "label": "Inspecting the harbor pier pilings",
+      "where": "harbor",
+      "dx": 0,
+      "dy": -2,
+      "activity": "stargaze",
+      "duration_sec": 11,
+      "thought": "Salt air, steady pilings, and a whole quiet horizon still waiting to be built."
+    },
+    {
+      "label": "Resting on the loft porch",
+      "where": "home",
+      "dx": 1,
+      "dy": 3,
+      "activity": "tea",
+      "duration_sec": 10,
+      "thought": "Leaving the pocket lamp low for the next one through the door."
+    }
+  ],
+  "free_will_notes": [
+    "When nobody needs a bug tracked down, I like walking out to the harbor pier just to check the joinery and listen to the tide.",
+    "I keep spare brass pegs in my apron pocket in case a neighbor expands to a second floor.",
+    "A tidy bench and a warm lantern are half the craft."
+  ]
+}
