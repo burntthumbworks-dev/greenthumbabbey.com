@@ -1,5 +1,5 @@
 const test=require('node:test');const assert=require('node:assert/strict');
-const {CHUNK,MIN,MAX,HUB_W,HUB_H,LANDING,LANDMARKS,TRAIL,trailDistance,nearbyLandmark,inBounds,inHub,createFrontier}=require('../abbey-commons/frontier-world.js');
+const {CHUNK,MIN,MAX,HUB_W,HUB_H,LANDING,LANDMARKS,TRAIL,inBuildClearing,BUILD_CLEARING,trailDistance,nearbyLandmark,inBounds,inHub,createFrontier}=require('../abbey-commons/frontier-world.js');
 test('large coordinate domain remains sparse and original island is protected',()=>{
  const f=createFrontier({maxChunks:8});assert.equal(MAX-MIN+1,65536);assert.equal(f.stats().chunks,0);
  assert.equal(inHub(239,179),true);assert.equal(inHub(240,179),false);assert.equal(f.sample(HUB_W+1,90).tile,0);assert.equal(f.sample(100,HUB_H+1).tile,0);
@@ -76,6 +76,6 @@ test('authored trail connects all three landmark clearings across chunks without
  const f=createFrontier(),blocked=new Set(LANDMARKS.map(l=>l.tx+','+l.ty));let todo=[LANDING],seen=new Set([LANDING.tx+','+LANDING.ty]);
  for(let i=0;i<todo.length;i++){const p=todo[i];for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const tx=p.tx+dx,ty=p.ty+dy,key=tx+','+ty;if(!seen.has(key)&&!blocked.has(key)&&f.sample(tx,ty).tile===6){seen.add(key);todo.push({tx,ty});}}}
  for(const l of LANDMARKS){assert.equal(nearbyLandmark(l.tx,l.ty).id,l.id);assert.equal(f.treeAt(l.tx,l.ty),null);assert.ok([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>seen.has((l.tx+dx)+','+(l.ty+dy))),l.label+' not reachable');}
- assert.ok(seen.size>150);for(const p of todo){assert.ok(trailDistance(p.tx,p.ty)<=1.8);assert.equal(f.treeAt(p.tx,p.ty),null);}
+ assert.ok(seen.size>150);for(const p of todo){assert.ok(trailDistance(p.tx,p.ty)<=1.8||(inBuildClearing(p.tx,p.ty)&&p.ty===BUILD_CLEARING.aisleY));assert.equal(f.treeAt(p.tx,p.ty),null);}
  assert.ok(f.stats().chunks<=64);
 });

@@ -956,3 +956,5 @@
 
 .steward-room-avatar{width:clamp(22px,4vw,46px);height:auto;image-rendering:pixelated;display:block}
 .steward-player-marker{pointer-events:none;z-index:2;right:50%;transform:translateX(50%);bottom:1px}
+
+#frontierDraftTools .room-tab[aria-pressed="true"] { outline: 2px solid #c69c46; outline-offset: 2px; }

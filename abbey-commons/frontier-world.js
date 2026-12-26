@@ -6,11 +6,17 @@
   const HUB_W = 240, HUB_H = 180;
   const LANDING = Object.freeze({tx: 320, ty: 90});
   const WATER = 1, DEEP = 0, SAND = 2, GRASS = 3, MEADOW = 4, FOREST = 5, ROAD = 6;
+  // The practice camp is a small authored clearing, not a resident plot or grant.
+  // Its perimeter and central aisle are always a public walking route.
+  const BUILD_CLEARING=Object.freeze({id:'lantern-rest-practice-camp',label:'Lantern Rest Practice Camp',
+    minX:386,maxX:396,minY:139,maxY:145,aisleY:142,entry:Object.freeze({tx:395,ty:142})});
+  const inBuildClearing=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=BUILD_CLEARING.minX&&x<=BUILD_CLEARING.maxX&&y>=BUILD_CLEARING.minY&&y<=BUILD_CLEARING.maxY;
+  const isBuildCell=(x,y)=>inBuildClearing(x,y)&&x>=387&&x<=393&&y>139&&y<145&&y!==142&&trailDistance(x,y)>1.8;
   // Deliberate original local route, not a change to the entire procedural domain.
   const LANDMARKS=Object.freeze([
     Object.freeze({id:'copperbloom',tx:361,ty:102,label:'Copperbloom Meadow',lines:['Wild grasses frame a sheltered resting place. Follow the stone causeway east to Bramblewatch Rise.']}),
     Object.freeze({id:'bramblewatch',tx:410,ty:114,label:'Bramblewatch Rise',lines:['A wind-brushed overlook above the bramble woods. Keep south along the trail for Lantern Rest.']}),
-    Object.freeze({id:'lantern-rest',tx:397,ty:142,label:'Lantern Rest',lines:['The marked trail ends in a quiet clearing. Return along the path or use the minimap to explore.']})
+    Object.freeze({id:'lantern-rest',tx:397,ty:142,label:'Lantern Rest',lines:['The marked trail ends in a quiet clearing. A gold-marked local practice camp lies to the west; no resident plot or shared land may be claimed here.']})
   ]);
   const TRAIL=Object.freeze([[320,90],[344,85],[361,102],[388,92],[410,114],[412,130],[397,142]].map(p=>Object.freeze(p)));
   function segmentDist(x,y,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);}
@@ -46,6 +52,7 @@
       // A bounded causeway is guaranteed walkable; nearby clearings have
       // native meadow tiles and do not distort the original starter island.
       if(trailDistance(x,y)<=1.8)return [ROAD,2];
+      if(inBuildClearing(x,y))return [y===BUILD_CLEARING.aisleY?ROAD:MEADOW,2];
       if(nearbyLandmark(x,y,5))return [MEADOW,2];
       const arrival=Math.hypot(x-LANDING.tx,y-LANDING.ty);
       const broad=noise(x,y,176,seed);
@@ -87,7 +94,7 @@
     }
     return {sample,treeAt,stats:()=>({chunks:cache.size,capacity,bytes:cache.size*CHUNK*CHUNK*2})};
   }
-  const api=Object.freeze({CHUNK,MIN,MAX,HUB_W,HUB_H,LANDING,LANDMARKS,TRAIL,trailDistance,nearbyLandmark,inBounds,inHub,createFrontier});
+  const api=Object.freeze({CHUNK,MIN,MAX,HUB_W,HUB_H,LANDING,LANDMARKS,TRAIL,BUILD_CLEARING,inBuildClearing,isBuildCell,trailDistance,nearbyLandmark,inBounds,inHub,createFrontier});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.AbbeyFrontier=api;
 })(globalThis);

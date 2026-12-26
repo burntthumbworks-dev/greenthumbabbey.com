@@ -200,6 +200,8 @@
     const onCycleMood = options.onCycleMood || (() => {});
     const onCycleFastTravel = options.onCycleFastTravel || (() => {});
     const onBuildsChanged = options.onBuildsChanged || (() => {});
+    const onFrontierDraftChanged = options.onFrontierDraftChanged || (() => {});
+    const onFrontierDraftNotice = options.onFrontierDraftNotice || (() => {});
     const onPositionChanged = options.onPositionChanged || (() => {});
 
     let moodSetting = options.initialMood || 'auto';
@@ -216,6 +218,8 @@
     };
     let stewardMode = false;
     let activeBuildTool = 'oak';
+    const frontierDraft=window.AbbeyFrontierDraft?.createDraft();
+    let frontierDraftMode=false, frontierTool='flower';
     let gamepadConnected = false;
     let prevPadButtons = [];
     let weatherParticles = [];
@@ -269,7 +273,8 @@
     }
 
     const idx = (tx, ty) => ty * WORLD_W + tx;
-    const getTile = (tx, ty) => inHub(tx,ty) ? tiles[idx(tx,ty)] : (frontier?.sample(tx,ty).tile ?? T_DEEP_WATER);
+    const getTile = (tx, ty) => inHub(tx,ty) ? tiles[idx(tx,ty)] :
+      (frontierDraft?.at(tx,ty)==='path'?T_ROAD:(frontier?.sample(tx,ty).tile ?? T_DEEP_WATER));
     const setTile = (tx, ty, val) => { if (tx >= 0 && ty >= 0 && tx < WORLD_W && ty < WORLD_H) tiles[idx(tx, ty)] = val; };
     const getElev = (tx, ty) => inHub(tx,ty) ? elevs[idx(tx,ty)] : (frontier?.sample(tx,ty).elev ?? 0);
     const setElev = (tx, ty, val) => { if (tx >= 0 && ty >= 0 && tx < WORLD_W && ty < WORLD_H) elevs[idx(tx, ty)] = val; };
@@ -660,12 +665,14 @@
       const t = getTile(tx, ty);
       if (t === T_DEEP_WATER || t === T_WATER) return false;
       if (blockedSet.has(`${tx},${ty}`)) return false;
+      if(frontierDraft?.isSolidAt(tx,ty))return false;
       if (!inHub(tx,ty) && frontier?.treeAt(tx,ty,t)) return false;
       return true;
     }
 
     function getCurrentRegion() {
       if (!inHub(Math.floor(player.tx),Math.floor(player.ty))) {
+        if(window.AbbeyFrontier?.inBuildClearing(Math.floor(player.tx),Math.floor(player.ty)))return 'Frontier · Lantern Rest Practice Camp';
         const landmark=window.AbbeyFrontier?.nearbyLandmark(player.tx,player.ty);return landmark?`Frontier · ${landmark.label}`:`Frontier · ${Math.floor(player.tx)}, ${Math.floor(player.ty)}`;
       }
       if (Math.hypot(player.tx - TOWN_SQUARE.x, player.ty - TOWN_SQUARE.y) < 15) return 'Abbey Town Square';
@@ -768,6 +775,7 @@
     }
 
     function triggerInteract(target = null) {
+      if(!target&&frontierDraftMode){const p=frontierTarget();applyFrontierAt(p.tx,p.ty);return;}
       const hit = target || getNearestInteractable();
       if (!hit) return;
       if (hit.type === 'npc') {
@@ -832,7 +840,7 @@
       } else if (k === 'shift') keys.shift = true;
       else if (k === 'e' || k === 'enter' || k === ' ') {
         if (activeDialogue && k !== ' ') closeDialogue();
-        else if ((k === 'e' || document.activeElement === canvas) && getNearestInteractable()) {
+        else if ((k === 'e' || document.activeElement === canvas) && (frontierDraftMode || getNearestInteractable())) {
           e.preventDefault();
           triggerInteract();
         }
@@ -848,6 +856,19 @@
     function getCamera() {
       const iso = toIso(player.tx, player.ty, sampleElev(player.tx, player.ty));
       return { x: Math.round(iso.x - VIEW_W / 2), y: Math.round(iso.y - VIEW_H / 2 - 8) };
+    }
+
+    function frontierTarget(){
+      const delta={right:[1,-1],left:[-1,1],up:[-1,-1],down:[1,1]}[player.dir]||[1,1];
+      return {tx:Math.floor(player.tx)+delta[0],ty:Math.floor(player.ty)+delta[1]};
+    }
+
+    function applyFrontierAt(tx,ty){
+      if(!frontierDraftMode||!frontierDraft)return;
+      if(Math.hypot(tx+.5-player.tx,ty+.5-player.ty)>8){onFrontierDraftNotice('Walk closer to the practice tile first.');return;}
+      const result=frontierDraft.apply(frontierTool,tx,ty,player);
+      if(result.changed)onFrontierDraftChanged(frontierDraft.snapshot());
+      else onFrontierDraftNotice(result.message);
     }
 
     function applyStewardBuildAt(tx, ty) {
@@ -887,7 +908,7 @@
       const isoX = cam.x + vx;
       const isoY = cam.y + vy;
 
-      if (!stewardMode) {
+      if (!stewardMode&&!frontierDraftMode) {
         const homePos = toIso(stewardEstateVisual.tx-.5, stewardEstateVisual.ty-1.5, stewardEstateVisual.elev);
         if (Math.abs(vx-(homePos.x-cam.x))<42 && Math.abs(vy-(homePos.y-cam.y-20))<36) {
           if (Math.hypot(player.tx-stewardEstateVisual.doorTx,player.ty-stewardEstateVisual.doorTy)<4.5) triggerInteract({type:'steward-home'});
@@ -926,6 +947,11 @@
       const tx = (isoX / HALF_W + adjY / HALF_H) / 2;
       const ty = (adjY / HALF_H - isoX / HALF_W) / 2;
 
+      if(frontierDraftMode){
+        const bx=Math.round(tx),by=Math.round(ty);
+        if(window.AbbeyFrontier.isBuildCell(bx,by)){applyFrontierAt(bx,by);return;}
+        player.target={tx,ty};player.pendingAction=null;return;
+      }
       if (stewardMode) { applyStewardBuildAt(Math.floor(tx), Math.floor(ty)); return; }
       player.target = { tx, ty };
       player.pendingAction = null;
@@ -952,6 +978,9 @@
     function fastTravelTo(placeId) {
       if (placeId === 'town-square') { teleportNear(TOWN_SQUARE.x + 1, TOWN_SQUARE.y + 4); return; }
       if (placeId === 'harbor') { teleportNear(SOUTH_HARBOR.x, SOUTH_HARBOR.y); return; }
+      if(placeId==='frontier-camp'&&frontier){
+        const e=window.AbbeyFrontier.BUILD_CLEARING.entry;teleportNear(e.tx,e.ty);return;
+      }
       if (placeId === 'frontier' && frontier) {
         const landing = window.AbbeyFrontier.LANDING;
         teleportNear(landing.tx, landing.ty);
@@ -993,7 +1022,8 @@
         if (activeDialogue) {
           if (activeDialogue.lines.length > 1) { activeDialogue.index = (activeDialogue.index + 1) % activeDialogue.lines.length; renderDialogue(); }
           else closeDialogue();
-        } else if (stewardMode) applyStewardBuildAt(Math.floor(player.tx), Math.floor(player.ty));
+        } else if(frontierDraftMode){const p=frontierTarget();applyFrontierAt(p.tx,p.ty);}
+        else if (stewardMode) applyStewardBuildAt(Math.floor(player.tx), Math.floor(player.ty));
         else triggerInteract();
       }
       if (just(1) && activeDialogue) closeDialogue();
@@ -1700,7 +1730,14 @@
         const txStart = Math.max(minTx, sum - maxTy);
         const txEnd = Math.min(maxTx, sum - minTy);
         for (let tx = txStart; tx <= txEnd; tx++) {
-          drawIsoTile(tx, sum - tx, cam);
+          const ty=sum-tx;
+          drawIsoTile(tx,ty,cam);
+          if(frontierDraftMode&&window.AbbeyFrontier.isBuildCell(tx,ty)){
+            const p=toIso(tx,ty,getElev(tx,ty)),x=p.x-cam.x,y=p.y-cam.y;
+            px(x-12,y-1,3,2,'#d8ad59');px(x+9,y-1,3,2,'#d8ad59');
+            const target=frontierTarget();
+            if(target.tx===tx&&target.ty===ty){px(x-2,y-2,4,4,'#fff1ae');}
+          }
         }
       }
 
@@ -1728,7 +1765,8 @@
           drawables.push({ depth: est.tx + est.ty - 0.8, fn: () => drawPixelHouse(est, cam) });
         }
       }
-      for (const pl of stewardBuilds.placements || []) {
+      const localFrontierProps=frontierDraft?.snapshot().placements||[];
+      for (const pl of [...(stewardBuilds.placements||[]),...localFrontierProps]) {
         if (Math.abs(pl.tx - centerTx) <= rad + 4 && Math.abs(pl.ty - centerTy) <= rad + 4) {
           drawables.push({ depth: pl.tx + pl.ty + 0.32, fn: () => drawStewardPlacement(pl, cam) });
         }
@@ -1801,7 +1839,12 @@
       }
       const near = getNearestInteractable();
       if (hudPrompt && interactBtn) {
-        if (stewardMode) {
+        if(frontierDraftMode){
+          const p=frontierTarget();
+          hudPrompt.textContent='LOCAL CAMP DRAFT · Gold-marked tiles only · Click to build or walk the aisle';
+          interactBtn.textContent='Apply '+frontierTool+' at '+p.tx+', '+p.ty;
+          interactBtn.disabled=!window.AbbeyFrontier.isBuildCell(p.tx,p.ty);
+        } else if (stewardMode) {
           hudPrompt.textContent = `STEWARD BUILD MODE (${activeBuildTool}) — Click any tile or press Gamepad A to place`;
           interactBtn.textContent = `Place ${activeBuildTool}`;
           interactBtn.disabled = false;
@@ -1828,6 +1871,10 @@
     return {
       init(worldData, extra = {}) {
         if (extra.townHall) townHallData = extra.townHall;
+        if(frontierDraft&&typeof extra.frontierDraftText==='string'){
+          const result=frontierDraft.replace(extra.frontierDraftText);
+          if(!result.ok)onFrontierDraftNotice('Saved camp draft was invalid and was not loaded: '+result.message);
+        }
         if (extra.stewardBuilds && Array.isArray(extra.stewardBuilds.placements)) {
           stewardBuilds = structuredClone(extra.stewardBuilds);
         }
@@ -1846,7 +1893,21 @@
         getAtlas();
         renderFrame();
       },
-      setStewardMode(enabled) { stewardMode = Boolean(enabled); renderFrame(); },
+      setStewardMode(enabled) { stewardMode = Boolean(enabled); if(stewardMode)frontierDraftMode=false; renderFrame(); },
+      setFrontierDraftMode(enabled){
+        frontierDraftMode=Boolean(enabled)&&Boolean(frontierDraft);
+        if(frontierDraftMode){stewardMode=false;closeDialogue();player.target=null;player.pendingAction=null;}
+        renderFrame();return frontierDraftMode;
+      },
+      setFrontierTool(tool){if(tool==='erase'||window.AbbeyFrontierDraft?.KINDS.includes(tool))frontierTool=tool;},
+      getFrontierDraft(){return frontierDraft?.snapshot()||null;},
+      importFrontierDraft(text){
+        if(!frontierDraft||!frontierDraftMode)return {ok:false,message:'Open the local camp draft first.'};
+        const result=frontierDraft.replace(text,player);
+        if(result.ok){onFrontierDraftChanged(frontierDraft.snapshot());renderFrame();}
+        else onFrontierDraftNotice(result.message);
+        return result;
+      },
       setBuildTool(tool) { activeBuildTool = tool || 'oak'; },
       getStewardBuilds() { return structuredClone(stewardBuilds); },
       toggleSprint() { sprintToggle = !sprintToggle; return sprintToggle; },

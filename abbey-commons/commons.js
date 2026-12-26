@@ -33,6 +33,10 @@
   const guestbookSignLink = document.getElementById('guestbookSignLink');
 
   const STEWARD_DRAFT_KEY = 'abbey_steward_builds_draft_v1';
+  const FRONTIER_DRAFT_KEY='abbey.frontier-camp-draft.v1';
+  const frontierDraftBar=document.getElementById('frontierDraftBar');
+  const frontierDraftToggle=document.getElementById('btnFrontierDraftToggle');
+  const frontierDraftStatus=document.getElementById('frontierDraftStatus');
   const STEWARD_PAT_KEY = 'abbey_steward_session_pat';
   let islandController = null;
   let fastTravelStops = [];
@@ -1099,6 +1103,7 @@
       { id: 'has-hall', label: 'HAS Observatory', active: true },
       { id: 'steward-estate', label: "Steward's Estate", active: true },
       { id: 'frontier', label: 'Frontier Landing', active: true },
+      { id: 'frontier-camp', label: 'Lantern Rest Camp', active: true },
       ...residents.map((r) => ({
         id: r.id,
         label: r.status === 'active' ? `${r.name} (${r.house_name})` : r.house_name,
@@ -1116,12 +1121,51 @@
       btn.addEventListener('click', () => {
         fastTravelIdx = idxStop;
         if(stewardHomeController?.isOpen()) { closeStewardHome(); selectResident(selectedId,false); }
+        if(stop.id!=='frontier-camp'&&!frontierDraftBar?.hidden)setFrontierDraftOpen(false);
         setCourtyardView('island');
         islandController.fastTravelTo(stop.id);
         if (islandCanvas) islandCanvas.focus();
       });
       fastTravelBar.appendChild(btn);
     }
+  }
+
+  function frontierNotice(message){if(frontierDraftStatus)frontierDraftStatus.textContent=message;}
+  function setFrontierDraftOpen(enabled){
+    if(!islandController||!window.AbbeyFrontierDraft)return;
+    if(enabled&&stewardHomeController?.isOpen()){closeStewardHome();selectResident(selectedId,false);}
+    const opened=islandController.setFrontierDraftMode(enabled);
+    if(frontierDraftBar)frontierDraftBar.hidden=!opened;
+    if(frontierDraftToggle)frontierDraftToggle.setAttribute('aria-expanded',String(opened));
+    if(opened){
+      if(stewardBuildBar)stewardBuildBar.hidden=true;
+      if(btnStewardUnlock)btnStewardUnlock.textContent='🔒 Steward Mode';
+      if(btnStewardPublish)btnStewardPublish.hidden=true;
+      setCourtyardView('island');islandController.fastTravelTo('frontier-camp');islandCanvas?.focus();
+    }
+  }
+
+  function wireFrontierDraft(){
+    frontierDraftToggle?.addEventListener('click',()=>setFrontierDraftOpen(Boolean(frontierDraftBar?.hidden)));
+    document.getElementById('btnFrontierDraftClose')?.addEventListener('click',()=>setFrontierDraftOpen(false));
+    const tools=document.getElementById('frontierDraftTools');
+    tools?.querySelectorAll('[data-frontier-tool]').forEach(btn=>btn.addEventListener('click',()=>{
+      tools.querySelectorAll('[data-frontier-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+      islandController.setFrontierTool(btn.dataset.frontierTool);islandCanvas?.focus();
+    }));
+    document.getElementById('btnFrontierDraftDownload')?.addEventListener('click',()=>{
+      const draft=islandController.getFrontierDraft();if(!draft)return;
+      const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));
+      const a=document.createElement('a');a.href=url;a.download='lantern-rest-camp-draft.json';a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);frontierNotice('Draft exported for review. The shared world has not changed.');
+    });
+    const input=document.getElementById('frontierDraftFile');
+    document.getElementById('btnFrontierDraftImport')?.addEventListener('click',()=>input?.click());
+    input?.addEventListener('change',async()=>{
+      const file=input.files?.[0];input.value='';if(!file)return;
+      if(file.size>window.AbbeyFrontierDraft.MAX_BYTES){frontierNotice('Draft is larger than 8 KiB. Nothing changed.');return;}
+      try{islandController.importFrontierDraft(await file.text());}catch{frontierNotice('Could not read that file. Nothing changed.');}
+    });
   }
 
   function wireStewardMode() {
@@ -1137,6 +1181,7 @@
       if (stewardAuthBackdrop) stewardAuthBackdrop.hidden = true;
     }
     function setUnlocked(on) {
+      if(on)setFrontierDraftOpen(false);
       if (stewardBuildBar) stewardBuildBar.hidden = !on;
       if (btnStewardUnlock) btnStewardUnlock.textContent = on ? '🔓 Steward Mode ON' : '🔒 Steward Mode';
       if (btnStewardPublish) btnStewardPublish.hidden = !on || !sessionStorage.getItem(STEWARD_PAT_KEY);
@@ -1281,19 +1326,26 @@
           onCycleFastTravel: (dir) => {
             if (!fastTravelStops.length) return;
             fastTravelIdx = (fastTravelIdx + dir + fastTravelStops.length) % fastTravelStops.length;
+            if(fastTravelStops[fastTravelIdx].id!=='frontier-camp'&&!frontierDraftBar?.hidden)setFrontierDraftOpen(false);
             islandController.fastTravelTo(fastTravelStops[fastTravelIdx].id);
           },
           onPositionChanged: (position) => {
             try { localStorage.setItem('abbey.position.v1', JSON.stringify(position)); } catch { /* local storage optional */ }
+          },
+          onFrontierDraftNotice: frontierNotice,
+          onFrontierDraftChanged: draft=>{
+            try{localStorage.setItem(FRONTIER_DRAFT_KEY,JSON.stringify(draft));frontierNotice('Local draft saved · '+draft.placements.length+' / 28 practice tiles used.');}
+            catch{frontierNotice('Draft changed in this session. Browser storage is unavailable; export before leaving.');}
           },
           onBuildsChanged: (builds) => {
             try { localStorage.setItem(STEWARD_DRAFT_KEY, JSON.stringify(builds)); } catch { /* ignore */ }
             if (stewardStatus) stewardStatus.textContent = `Draft saved locally (${builds.placements.length} Steward placements).`;
           },
         });
-        islandController.init(worldState, { townHall, stewardBuilds });
+        let frontierDraftText=null;try{frontierDraftText=localStorage.getItem(FRONTIER_DRAFT_KEY);}catch{/* optional storage */}
+        islandController.init(worldState, { townHall, stewardBuilds, frontierDraftText });
         buildFastTravel(worldState.residents || []);
-        wireStewardMode();
+        wireStewardMode();wireFrontierDraft();
         if (btnIslandSprint) {
           btnIslandSprint.addEventListener('click', () => {
             const on = islandController.toggleSprint();

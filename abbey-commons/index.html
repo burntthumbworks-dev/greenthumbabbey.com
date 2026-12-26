@@ -21,7 +21,7 @@
   <link rel="apple-touch-icon" href="../assets/ga-coin.png">
   <link rel="manifest" href="../site.webmanifest">
   <link rel="stylesheet" href="../css/grimoire.css?v=20261215b">
-  <link rel="stylesheet" href="commons.css?v=20261226walk1">
+  <link rel="stylesheet" href="commons.css?v=20261226camp1">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -127,6 +127,7 @@
           <div class="commons-mood-controls">
             <button class="commons-btn" id="btnMoodToggle" type="button">Time: Live Clock</button>
             <button class="commons-btn commons-btn--quiet" id="btnStewardUnlock" type="button">🔒 Steward Mode</button>
+            <button class="commons-btn commons-btn--quiet" id="btnFrontierDraftToggle" type="button" aria-expanded="false" aria-controls="frontierDraftBar">⛺ Camp Draft</button>
             <a class="commons-btn commons-btn--quiet" href="data/town-hall.json" target="_blank" rel="noopener">Town Hall JSON ↗</a>
           </div>
         </div>
@@ -187,6 +188,31 @@
               <button class="commons-btn commons-btn--quiet" id="btnIslandSprint" type="button">Sprint: Off</button>
               <button class="commons-btn commons-btn--primary" id="btnIslandInteract" type="button" disabled>Explore</button>
             </div>
+          </div>
+
+          <div class="steward-bar" id="frontierDraftBar" hidden aria-label="Local Frontier Camp Draft">
+            <div class="steward-bar__head">
+              <strong>Lantern Rest Practice Camp</strong>
+              <div class="steward-bar__actions">
+                <button class="commons-btn commons-btn--quiet" id="btnFrontierDraftDownload" type="button">Export draft JSON</button>
+                <button class="commons-btn commons-btn--quiet" id="btnFrontierDraftImport" type="button">Import draft JSON</button>
+                <input id="frontierDraftFile" type="file" accept="application/json,.json" hidden />
+                <button class="commons-btn commons-btn--quiet" id="btnFrontierDraftClose" type="button">Finish drafting</button>
+              </div>
+            </div>
+            <p class="courtyard-hint">Private to this browser, not a grant of land or shared ownership. Build on gold-marked practice tiles only; public paths, the sign and resident homes stay protected. Export for the Steward to review. No login, no publication.</p>
+            <div class="steward-tools" id="frontierDraftTools" role="group" aria-label="Camp draft tools">
+              <button class="room-tab" type="button" data-frontier-tool="flower" aria-pressed="true">Flowers</button>
+              <button class="room-tab" type="button" data-frontier-tool="path" aria-pressed="false">Path</button>
+              <button class="room-tab" type="button" data-frontier-tool="lantern" aria-pressed="false">Lantern</button>
+              <button class="room-tab" type="button" data-frontier-tool="bench" aria-pressed="false">Bench</button>
+              <button class="room-tab" type="button" data-frontier-tool="campfire" aria-pressed="false">Campfire</button>
+              <button class="room-tab" type="button" data-frontier-tool="fence" aria-pressed="false">Fence</button>
+              <button class="room-tab" type="button" data-frontier-tool="gazebo" aria-pressed="false">Gazebo</button>
+              <button class="room-tab" type="button" data-frontier-tool="oak" aria-pressed="false">Oak</button>
+              <button class="room-tab" type="button" data-frontier-tool="erase" aria-pressed="false">Erase</button>
+            </div>
+            <p class="courtyard-hint" id="frontierDraftStatus" aria-live="polite">Choose a prop. Gold dots mark the edit tiles; use E / controller A for the tile ahead.</p>
           </div>
 
           <div class="steward-bar" id="stewardBuildBar" hidden aria-label="Steward Build Mode toolbar">
@@ -325,9 +351,10 @@
 
   <script src="../js/grimoire.js?v=20261215b"></script>
   <script src="pixel-atlas.js?v=20261226walk1"></script>
-  <script src="frontier-world.js?v=20261226trail1"></script>
-  <script src="island-world.js?v=20261226trail1"></script>
+  <script src="frontier-world.js?v=20261226camp1"></script>
+  <script src="frontier-draft.js?v=20261226camp1"></script>
+  <script src="island-world.js?v=20261226camp1"></script>
   <script src="steward-home.js?v=20261226walk1"></script>
-  <script src="commons.js?v=20261225home1"></script>
+  <script src="commons.js?v=20261226camp1"></script>
 </body>
 </html>
