@@ -874,7 +874,26 @@
     shelfPanel.appendChild(grid);
   }
 
+  let stewardHomeController = null;
+  function closeStewardHome() {
+    if (stewardHomeController) stewardHomeController.close();
+    stewardHomeController = null;
+  }
+  function openStewardHome() {
+    if (!shelfPanel || !window.AbbeyStewardHome) return;
+    activeRoomCanvas = null; activeRoomContext = null;
+    closeStewardHome();
+    stewardHomeController = window.AbbeyStewardHome.mount(shelfPanel,{onClose:()=>{
+      closeStewardHome();
+      selectResident(selectedId,false);
+      islandCanvas?.focus();
+    }});
+    shelfPanel.scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'nearest'});
+    shelfPanel.querySelector('button')?.focus({preventScroll:true});
+  }
+
   function selectResident(id, shouldScroll = false) {
+    closeStewardHome();
     selectedId = id;
     for (const btn of courtyardGrid.querySelectorAll('.plot-card')) {
       btn.setAttribute('aria-pressed', btn.dataset.residentId === id ? 'true' : 'false');
@@ -1096,6 +1115,7 @@
       btn.textContent = stop.label;
       btn.addEventListener('click', () => {
         fastTravelIdx = idxStop;
+        if(stewardHomeController?.isOpen()) { closeStewardHome(); selectResident(selectedId,false); }
         setCourtyardView('island');
         islandController.fastTravelTo(stop.id);
         if (islandCanvas) islandCanvas.focus();
@@ -1249,6 +1269,11 @@
           dialogueNextBtn: document.getElementById('btnDialogueNext'),
           dialogueCloseBtn: document.getElementById('btnDialogueClose'),
           onSelectResident: (id, shouldScroll) => selectResident(id, shouldScroll),
+          onOpenStewardHome: openStewardHome,
+          onHomeGamepad: input => {
+            if(!stewardHomeController?.isOpen()) return false;
+            stewardHomeController.pad(input); return true;
+          },
           onOpenWall: () => document.getElementById('abbey-wall')?.scrollIntoView({ behavior: 'smooth' }),
           onOpenGuestbook: () => document.getElementById('guestbook')?.scrollIntoView({ behavior: 'smooth' }),
           onGamepadChange: (connected) => { if (gamepadBadge) gamepadBadge.hidden = !connected; },

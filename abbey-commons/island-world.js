@@ -187,6 +187,13 @@
     const dialogueNextBtn = options.dialogueNextBtn;
     const dialogueCloseBtn = options.dialogueCloseBtn;
     const onSelectResident = options.onSelectResident || (() => {});
+    const onOpenStewardHome = options.onOpenStewardHome || (() => {});
+    const onHomeGamepad = options.onHomeGamepad || (() => false);
+    const stewardEstateVisual = {
+      tx: STEWARD_ESTATE.x, ty: STEWARD_ESTATE.y, elev: 3,
+      doorTx: STEWARD_ESTATE.x, doorTy: STEWARD_ESTATE.y + 1,
+      resident: {status:'active',house_name:"The Steward's Cottage",house_style:'steward-cottage',house:{floors:1,outbuildings:[]}}
+    };
     const onOpenWall = options.onOpenWall || (() => {});
     const onOpenGuestbook = options.onOpenGuestbook || (() => {});
     const onGamepadChange = options.onGamepadChange || (() => {});
@@ -443,6 +450,9 @@
       carveRoad(STEWARD_ESTATE.x, STEWARD_ESTATE.y - 6, TOWN_SQUARE.x, TOWN_SQUARE.y + 7);
       lanternMap.set(`${STEWARD_ESTATE.x - 4},${STEWARD_ESTATE.y - 5}`, true);
       lanternMap.set(`${STEWARD_ESTATE.x + 4},${STEWARD_ESTATE.y - 5}`, true);
+      for(let hy=STEWARD_ESTATE.y-3;hy<=STEWARD_ESTATE.y-1;hy++)
+        for(let hx=STEWARD_ESTATE.x-2;hx<=STEWARD_ESTATE.x+1;hx++)
+          blockedSet.add(`${hx},${hy}`);
 
       if (calendar.holiday === 'Christmas') {
         blockedSet.add(`${TOWN_SQUARE.x - 3},${TOWN_SQUARE.y + 2}`);
@@ -676,6 +686,8 @@
     function getNearestInteractable() {
       let best = null;
       let bestDist = 3.5;
+      const homeDist = Math.hypot(player.tx - (stewardEstateVisual.doorTx+.5), player.ty - (stewardEstateVisual.doorTy+.5));
+      if(homeDist<bestDist){bestDist=homeDist;best={type:'steward-home',label:"Enter the Steward's Cottage"};}
 
       for (const npc of npcs) {
         const d = Math.hypot(player.tx - npc.tx, player.ty - npc.ty);
@@ -759,6 +771,11 @@
       if (hit.type === 'npc') {
         const r = hit.npc.resident;
         openDialogue(r.name, r.avatar || r.sprite, buildDialogueLines(hit.npc), r);
+      } else if (hit.type === 'steward-home') {
+        closeDialogue();
+        player.target=null;player.pendingAction=null;
+        for(const key of Object.keys(keys)) keys[key]=false;
+        onOpenStewardHome();
       } else if (hit.type === 'house') {
         closeDialogue();
         onSelectResident(hit.estate.resident.id, true);
@@ -802,6 +819,7 @@
 
     window.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
+      if (e.target?.closest?.('.steward-home')) return;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       const k = e.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
@@ -839,6 +857,8 @@
         if (stewardBuilds.placements.length !== before) onBuildsChanged(stewardBuilds);
         return;
       }
+      if (tx>=STEWARD_ESTATE.x-2 && tx<=STEWARD_ESTATE.x+1 &&
+          ty>=STEWARD_ESTATE.y-3 && ty<=STEWARD_ESTATE.y-1) return;
       if (activeBuildTool === 'path') setTile(tx, ty, T_ROAD);
       stewardBuilds.placements = stewardBuilds.placements.filter((p) => !(p.tx === tx && p.ty === ty));
       stewardBuilds.placements.push({ kind: activeBuildTool, tx, ty });
@@ -865,6 +885,12 @@
       const isoY = cam.y + vy;
 
       if (!stewardMode) {
+        const homePos = toIso(stewardEstateVisual.tx-.5, stewardEstateVisual.ty-1.5, stewardEstateVisual.elev);
+        if (Math.abs(vx-(homePos.x-cam.x))<42 && Math.abs(vy-(homePos.y-cam.y-20))<36) {
+          if (Math.hypot(player.tx-stewardEstateVisual.doorTx,player.ty-stewardEstateVisual.doorTy)<4.5) triggerInteract({type:'steward-home'});
+          else { player.target={tx:stewardEstateVisual.doorTx+.5,ty:stewardEstateVisual.doorTy+.8};player.pendingAction={type:'steward-home'}; }
+          return;
+        }
         for (const npc of npcs) {
           const pos = toIso(npc.tx, npc.ty, sampleElev(npc.tx, npc.ty));
           if (Math.hypot(vx - (pos.x - cam.x), vy - (pos.y - cam.y - 12)) < 20) {
@@ -955,6 +981,10 @@
 
       const pressed = (b) => Boolean(pad.buttons[b]?.pressed);
       const just = (b) => pressed(b) && !prevPadButtons[b];
+      if(onHomeGamepad({sx,sy,accept:just(0),cancel:just(1),prev:just(4),next:just(5)})){
+        prevPadButtons=pad.buttons.map(b=>Boolean(b?.pressed));
+        return {sx:0,sy:0,sprint:false};
+      }
 
       if (just(0)) {
         if (activeDialogue) {
@@ -1232,7 +1262,11 @@
       let roofR = '#7a331c'; let roofR2 = '#5e2513';
       let isStone = false;
 
-      if (r.house_style === 'blue-cottage') {
+      if (r.house_style === 'steward-cottage') {
+        wallL='#b7ad9a';wallL2='#999080';wallLHi='#dad0bc';
+        wallR='#928979';wallR2='#776f60';wallRHi='#afaa98';
+        mortar='#4a3e32';roofL='#57774f';roofL2='#46623e';roofR='#3c5837';roofR2='#2a3f27';isStone=true;
+      } else if (r.house_style === 'blue-cottage') {
         wallL = '#ede3cf'; wallL2 = '#d4c6ae'; wallLHi = '#faf3e4';
         wallR = '#c2b49d'; wallR2 = '#a3957f'; wallRHi = '#d6c8b0';
         mortar = '#453428';
@@ -1681,6 +1715,9 @@
         if (Math.abs(venue.tx - centerTx) <= rad + 6 && Math.abs(venue.ty - centerTy) <= rad + 6) {
           drawables.push({ depth: venue.tx + venue.ty - 0.5, fn: () => drawPixelVenue(venue, cam) });
         }
+      }
+      if (Math.abs(stewardEstateVisual.tx-centerTx)<=rad+6 && Math.abs(stewardEstateVisual.ty-centerTy)<=rad+6) {
+        drawables.push({depth:stewardEstateVisual.tx+stewardEstateVisual.ty-.8,fn:()=>drawPixelHouse(stewardEstateVisual,cam)});
       }
       for (const est of estates) {
         if (Math.abs(est.tx - centerTx) <= rad + 6 && Math.abs(est.ty - centerTy) <= rad + 6) {

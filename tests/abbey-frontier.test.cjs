@@ -38,7 +38,8 @@ test('island controller travels to frontier, draws tiles, and returns to origina
  fetch:async()=>({ok:false})});
  realm.window=realm;
  for(const file of ['frontier-world.js','pixel-atlas.js','island-world.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),realm,{filename:file});
- const hud={textContent:''};const ctl=realm.AbbeyIslandWorld.createIslandWorld({canvas:makeCanvas(),hudRegion:hud,initialMood:'morning'});
+ const hud={textContent:''};let homeOpened=false;const interactBtn={addEventListener(type,fn){this[type]=fn;}};
+ const ctl=realm.AbbeyIslandWorld.createIslandWorld({canvas:makeCanvas(),hudRegion:hud,hudPrompt:{textContent:''},interactBtn,initialMood:'morning',onOpenStewardHome:()=>{homeOpened=true;}});
  const world=JSON.parse(fs.readFileSync(path.join(root,'data/world-state.json'),'utf8'));
  ctl.init(world,{});
  assert.match(hud.textContent,/Town Square/);
@@ -58,4 +59,10 @@ test('island controller travels to frontier, draws tiles, and returns to origina
  for(let i=0;i<6;i++)frames.shift()();
  assert.match(hud.textContent,/Town Square/);
  assert.equal(ctl.getEstates().length,estateCount);
+ ctl.fastTravelTo('steward-estate');for(let i=0;i<6;i++)frames.shift()();
+ assert.match(hud.textContent,/Steward's Estate/);
+ assert.match(interactBtn.textContent,/Enter the Steward's Cottage/);
+ interactBtn.click();assert.equal(homeOpened,true);
+ assert.equal(ctl.getEstates().length,estateCount);
+
 });
