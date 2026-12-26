@@ -112,6 +112,8 @@
   if (tocBackdrop) {
     tocBackdrop.addEventListener("click", function (e) {
       if (e.target === tocBackdrop) closeToc();
+      var tocLink = e.target.closest && e.target.closest("a.toc-link");
+      if (tocLink) closeToc();
     });
   }
 
@@ -512,12 +514,19 @@
 (function () {
   "use strict";
   document.querySelectorAll("[data-copy-id]").forEach(function (btn) {
+    var origLabel = btn.textContent;
+    var timer = null;
     btn.addEventListener("click", function () {
       var id = btn.getAttribute("data-copy-id");
       var done = function () {
-        var old = btn.textContent;
-        btn.textContent = "Copied";
-        setTimeout(function () { btn.textContent = old; }, 1400);
+        if (timer) window.clearTimeout(timer);
+        btn.textContent = "Copied #" + id;
+        btn.classList.add("is-copied");
+        timer = window.setTimeout(function () {
+          btn.textContent = origLabel;
+          btn.classList.remove("is-copied");
+          timer = null;
+        }, 1800);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(id).then(done, done);

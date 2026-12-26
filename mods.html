@@ -20,7 +20,7 @@
   <link rel="icon" href="assets/ga-coin.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/ga-coin.png">
   <link rel="manifest" href="site.webmanifest">
-  <link rel="stylesheet" href="css/grimoire.css?v=20261215b">
+  <link rel="stylesheet" href="css/grimoire.css?v=20261226a">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -55,7 +55,7 @@
       </nav>
 
       <div class="grimoire-header__action">
-        <button class="index-trigger" type="button" data-toc-open aria-haspopup="dialog" aria-expanded="false" aria-controls="folio-index-drawer">
+        <button class="index-trigger" type="button" data-toc-open aria-label="Open Index" aria-haspopup="dialog" aria-expanded="false" aria-controls="folio-index-drawer">
           <svg class="index-trigger__glyph" viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <rect x="2.5" y="2.5" width="15" height="15" stroke="currentColor" stroke-width="1.2"/>
             <line x1="6.5" y1="2.5" x2="6.5" y2="17.5" stroke="currentColor" stroke-width="1.1"/>
@@ -113,7 +113,7 @@
   <main id="main" class="grimoire-main">
     <div class="ornament-divider ornament-divider--bleed" aria-hidden="true"></div>
     <div class="tome-shell tome-page">
-      <section class="folio-frame" aria-labelledby="page-title">
+      <section class="folio-frame folio-frame--intro" aria-labelledby="page-title">
         <nav class="breadcrumb-line" aria-label="Breadcrumb">
           <a href="index.html">Greenthumb Abbey</a>
           <span aria-hidden="true">/</span>
@@ -128,7 +128,7 @@
 
       <section class="folio-frame" id="mods-reader" data-folio-reader aria-label="Mods">
         <div class="folio-reader__bar">
-          <div class="folio-tabs" role="tablist" aria-label="Mods">
+          <div class="folio-tabs folio-tabs--two" role="tablist" aria-label="Mods">
             <button class="folio-tab" type="button" role="tab" id="tab-zomboid" aria-controls="panel-zomboid" aria-selected="true" data-folio-tab>
               <svg class="folio-tab__icon" viewBox="0 0 36 36" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="14" stroke="#C69C46" stroke-width="1.6"/><line x1="18" y1="6" x2="18" y2="30" stroke="#EAE1CE" stroke-width="1.4"/><path d="M12 24h12M14.5 28h7" stroke="rgba(198,156,70,0.8)" stroke-width="1.2"/><polygon points="18,8 21,14 18,12.5 15,14" fill="#9E2F1E"/></svg>
               <span>Project Zomboid</span>
@@ -237,6 +237,6 @@
     </div>
   </footer>
 
-  <script src="js/grimoire.js?v=20261215b"></script>
+  <script src="js/grimoire.js?v=20261226a"></script>
 </body>
 </html>
