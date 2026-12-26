@@ -2320,3 +2320,67 @@ body {
   filter: sepia(0.32) saturate(0.55) brightness(0.68) contrast(1.08);
   opacity: 0.8;
 }
+
+/* Real mod artwork: banners, posters, atlas maps & screenshot galleries */
+.mod-media-banner {
+  margin: 14px 0 18px;
+  padding: 6px;
+  background: var(--vellum-inset);
+  border: 1px solid var(--brass-line);
+  box-shadow: inset 0 0 0 3px var(--vellum-dark), 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.mod-media-banner img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mod-media-banner figcaption {
+  padding: 8px 4px 2px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  color: var(--parchment-muted);
+}
+
+.mod-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+
+.mod-gallery figure {
+  margin: 0;
+  padding: 5px;
+  background: var(--vellum-inset);
+  border: 1px solid var(--brass-hairline);
+}
+
+.mod-gallery img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mod-gallery figcaption {
+  padding: 6px 2px 2px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--parchment-muted);
+}
+
+.mod-card-poster {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid rgba(198, 156, 70, 0.4);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+}
+
+@media (max-width: 640px) {
+  .mod-gallery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
