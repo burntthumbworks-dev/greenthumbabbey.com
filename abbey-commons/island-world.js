@@ -193,6 +193,7 @@
     const onCycleMood = options.onCycleMood || (() => {});
     const onCycleFastTravel = options.onCycleFastTravel || (() => {});
     const onBuildsChanged = options.onBuildsChanged || (() => {});
+    const onPositionChanged = options.onPositionChanged || (() => {});
 
     let moodSetting = options.initialMood || 'auto';
     let calendar = getCalendarInfo();
@@ -223,6 +224,8 @@
     let fireflies = [];
     let blockedSet = new Set();
 
+    const frontier = window.AbbeyFrontier?.createFrontier();
+    const inHub = (tx, ty) => tx >= 0 && ty >= 0 && tx < WORLD_W && ty < WORLD_H;
     const tiles = new Uint8Array(WORLD_W * WORLD_H);
     const elevs = new Uint8Array(WORLD_W * WORLD_H);
     const spriteCache = new Map();
@@ -259,9 +262,9 @@
     }
 
     const idx = (tx, ty) => ty * WORLD_W + tx;
-    const getTile = (tx, ty) => (tx < 0 || ty < 0 || tx >= WORLD_W || ty >= WORLD_H) ? T_DEEP_WATER : tiles[idx(tx, ty)];
+    const getTile = (tx, ty) => inHub(tx,ty) ? tiles[idx(tx,ty)] : (frontier?.sample(tx,ty).tile ?? T_DEEP_WATER);
     const setTile = (tx, ty, val) => { if (tx >= 0 && ty >= 0 && tx < WORLD_W && ty < WORLD_H) tiles[idx(tx, ty)] = val; };
-    const getElev = (tx, ty) => (tx < 0 || ty < 0 || tx >= WORLD_W || ty >= WORLD_H) ? 0 : elevs[idx(tx, ty)];
+    const getElev = (tx, ty) => inHub(tx,ty) ? elevs[idx(tx,ty)] : (frontier?.sample(tx,ty).elev ?? 0);
     const setElev = (tx, ty, val) => { if (tx >= 0 && ty >= 0 && tx < WORLD_W && ty < WORLD_H) elevs[idx(tx, ty)] = val; };
     const sampleElev = (fx, fy) => getElev(Math.floor(fx), Math.floor(fy));
 
@@ -645,10 +648,14 @@
       const t = getTile(tx, ty);
       if (t === T_DEEP_WATER || t === T_WATER) return false;
       if (blockedSet.has(`${tx},${ty}`)) return false;
+      if (!inHub(tx,ty) && frontier?.treeAt(tx,ty,t)) return false;
       return true;
     }
 
     function getCurrentRegion() {
+      if (!inHub(Math.floor(player.tx),Math.floor(player.ty))) {
+        return `Frontier · ${Math.floor(player.tx)}, ${Math.floor(player.ty)}`;
+      }
       if (Math.hypot(player.tx - TOWN_SQUARE.x, player.ty - TOWN_SQUARE.y) < 15) return 'Abbey Town Square';
       if (Math.hypot(player.tx - STEWARD_ESTATE.x, player.ty - STEWARD_ESTATE.y) < 12) return "The Steward's Estate";
       if (Math.hypot(player.tx - 124, player.ty - 38) < 10) return 'HAS Observatory';
@@ -845,8 +852,10 @@
       const vy = ((ev.clientY - rect.top) / rect.height) * VIEW_H;
 
       if (vx >= minimapRect.x && vx <= minimapRect.x + minimapRect.w && vy >= minimapRect.y && vy <= minimapRect.y + minimapRect.h) {
-        const tx = Math.round(((vx - minimapRect.x) / minimapRect.w) * WORLD_W);
-        const ty = Math.round(((vy - minimapRect.y) / minimapRect.h) * WORLD_H);
+        const outside = frontier && !inHub(Math.floor(player.tx),Math.floor(player.ty));
+        const origin = outside ? frontierMapOrigin() : {tx:0,ty:0};
+        const tx = origin.tx + Math.round(((vx - minimapRect.x) / minimapRect.w) * (outside ? 96 : WORLD_W));
+        const ty = origin.ty + Math.round(((vy - minimapRect.y) / minimapRect.h) * (outside ? 72 : WORLD_H));
         teleportNear(tx, ty);
         return;
       }
@@ -903,6 +912,7 @@
             if (canWalkTile(tx + dx + 0.5, ty + dy + 0.5)) {
               player.tx = tx + dx + 0.5;
               player.ty = ty + dy + 0.5;
+              onPositionChanged({tx:player.tx,ty:player.ty});
               return;
             }
           }
@@ -913,6 +923,11 @@
     function fastTravelTo(placeId) {
       if (placeId === 'town-square') { teleportNear(TOWN_SQUARE.x + 1, TOWN_SQUARE.y + 4); return; }
       if (placeId === 'harbor') { teleportNear(SOUTH_HARBOR.x, SOUTH_HARBOR.y); return; }
+      if (placeId === 'frontier' && frontier) {
+        const landing = window.AbbeyFrontier.LANDING;
+        teleportNear(landing.tx, landing.ty);
+        return;
+      }
       if (placeId === 'steward-estate') { teleportNear(STEWARD_ESTATE.x, STEWARD_ESTATE.y + 3); return; }
       const venue = VILLAGE_VENUES.find((v) => v.id === placeId);
       if (venue) { teleportNear(venue.doorTx, venue.doorTy + 1); return; }
@@ -1065,6 +1080,7 @@
           if (player.pendingAction) { const act = player.pendingAction; player.pendingAction = null; triggerInteract(act); }
         }
         player.walkTick += 1;
+        if (tick % 60 === 0 && moved) onPositionChanged({tx:player.tx,ty:player.ty});
       }
 
       if (!reducedMotion) {
@@ -1154,8 +1170,8 @@
       if (sx < -ISO_W || sx > VIEW_W + ISO_W || sy < -36 || sy > VIEW_H + 36) return;
 
       const v = (tx * 3 + ty * 7) & 1;
-      const v3 = (tx * 5 + ty * 3) % 3;
-      const wf = (Math.floor(tick / 18) + tx + ty) % 3;
+      const v3 = ((tx * 5 + ty * 3) % 3 + 3) % 3;
+      const wf = ((Math.floor(tick / 18) + tx + ty) % 3 + 3) % 3;
 
       let sprite = a.tiles.grass[v3];
       if (t === T_DEEP_WATER) sprite = a.tiles.deepWater[wf];
@@ -1593,10 +1609,24 @@
       }
     }
 
+    function frontierMapOrigin() {
+      return {tx:Math.floor(player.tx/8)*8-48, ty:Math.floor(player.ty/8)*8-36};
+    }
     function drawMinimap() {
       const { x, y, w, h } = minimapRect;
       px(x - 2, y - 2, w + 4, h + 4, INK);
       px(x - 1, y - 1, w + 2, h + 2, '#c69c46');
+      if (frontier && !inHub(Math.floor(player.tx),Math.floor(player.ty))) {
+        const origin=frontierMapOrigin();
+        for(let my=0;my<18;my++) for(let mx=0;mx<24;mx++) {
+          const tile=getTile(origin.tx+mx*4+2,origin.ty+my*4+2);
+          const color=['#183a56','#2e6686','#d8c7a5','#548848','#669854','#365e36'][tile] || '#548848';
+          px(x+mx*4,y+my*4,4,4,color);
+        }
+        const pxm=x+player.tx-origin.tx,pym=y+player.ty-origin.ty;
+        px(pxm-2,pym-2,4,4,INK);px(pxm-1,pym-1,2,2,'#ffffff');
+        return;
+      }
       ctx.drawImage(minimapCanvas, x, y, w, h);
 
       px(x + (TOWN_SQUARE.x / WORLD_W) * w - 1, y + (TOWN_SQUARE.y / WORLD_H) * h - 1, 3, 3, '#fff6e0');
@@ -1623,10 +1653,10 @@
       const centerTy = Math.floor(player.ty);
       const rad = 20;
 
-      const minTx = Math.max(0, centerTx - rad);
-      const maxTx = Math.min(WORLD_W - 1, centerTx + rad);
-      const minTy = Math.max(0, centerTy - rad);
-      const maxTy = Math.min(WORLD_H - 1, centerTy + rad);
+      const minTx = Math.max(frontier ? window.AbbeyFrontier.MIN : 0, centerTx - rad);
+      const maxTx = Math.min(frontier ? window.AbbeyFrontier.MAX : WORLD_W - 1, centerTx + rad);
+      const minTy = Math.max(frontier ? window.AbbeyFrontier.MIN : 0, centerTy - rad);
+      const maxTy = Math.min(frontier ? window.AbbeyFrontier.MAX : WORLD_H - 1, centerTy + rad);
 
       for (let sum = minTx + minTy; sum <= maxTx + maxTy; sum++) {
         const txStart = Math.max(minTx, sum - maxTy);
@@ -1665,7 +1695,8 @@
       for (let ty = minTy; ty <= maxTy; ty++) {
         for (let tx = minTx; tx <= maxTx; tx++) {
           const key = `${tx},${ty}`;
-          const tr = treeMap.get(key);
+          const frontierKind = !inHub(tx,ty) && frontier?.treeAt(tx,ty,getTile(tx,ty));
+          const tr = treeMap.get(key) || (frontierKind ? {tx,ty,kind:frontierKind} : null);
           if (tr && a?.trees[tr.kind]) {
             const img = a.trees[tr.kind];
             drawables.push({
@@ -1779,6 +1810,13 @@
       getStewardBuilds() { return structuredClone(stewardBuilds); },
       toggleSprint() { sprintToggle = !sprintToggle; return sprintToggle; },
       fastTravelTo,
+      getPosition() { return {tx:player.tx,ty:player.ty}; },
+      restorePosition(position) {
+        if (!position || !Number.isFinite(position.tx) || !Number.isFinite(position.ty) ||
+            !canWalkTile(position.tx,position.ty)) return false;
+        player.tx=position.tx; player.ty=position.ty; player.target=null; player.pendingAction=null;
+        renderFrame(); return true;
+      },
       getEstates() { return estates; },
     };
   }

@@ -1079,6 +1079,7 @@
       { id: 'riffbox', label: 'RiffBox Cinema', active: true },
       { id: 'has-hall', label: 'HAS Observatory', active: true },
       { id: 'steward-estate', label: "Steward's Estate", active: true },
+      { id: 'frontier', label: 'Frontier Landing', active: true },
       ...residents.map((r) => ({
         id: r.id,
         label: r.status === 'active' ? `${r.name} (${r.house_name})` : r.house_name,
@@ -1257,6 +1258,9 @@
             fastTravelIdx = (fastTravelIdx + dir + fastTravelStops.length) % fastTravelStops.length;
             islandController.fastTravelTo(fastTravelStops[fastTravelIdx].id);
           },
+          onPositionChanged: (position) => {
+            try { localStorage.setItem('abbey.position.v1', JSON.stringify(position)); } catch { /* local storage optional */ }
+          },
           onBuildsChanged: (builds) => {
             try { localStorage.setItem(STEWARD_DRAFT_KEY, JSON.stringify(builds)); } catch { /* ignore */ }
             if (stewardStatus) stewardStatus.textContent = `Draft saved locally (${builds.placements.length} Steward placements).`;
@@ -1276,6 +1280,8 @@
         const visitTarget = params.get('visit');
         if (visitTarget) {
           islandController.fastTravelTo(visitTarget);
+        } else {
+          try { islandController.restorePosition(JSON.parse(localStorage.getItem('abbey.position.v1'))); } catch { /* ignore invalid historic position */ }
         }
         if (params.get('view') === 'directory') {
           setCourtyardView('directory');
