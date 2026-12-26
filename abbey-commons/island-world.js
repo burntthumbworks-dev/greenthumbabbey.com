@@ -555,6 +555,8 @@
         });
       }
 
+      if(frontier)for(const lm of window.AbbeyFrontier.LANDMARKS||[])addSign({id:lm.id,tx:lm.tx,ty:lm.ty,label:lm.label,kind:'frontier-landmark',lines:[...lm.lines]});
+
       for (let ty = 12; ty < WORLD_H - 12; ty++) {
         for (let tx = 12; tx < WORLD_W - 12; tx++) {
           const t = getTile(tx, ty);
@@ -664,7 +666,7 @@
 
     function getCurrentRegion() {
       if (!inHub(Math.floor(player.tx),Math.floor(player.ty))) {
-        return `Frontier · ${Math.floor(player.tx)}, ${Math.floor(player.ty)}`;
+        const landmark=window.AbbeyFrontier?.nearbyLandmark(player.tx,player.ty);return landmark?`Frontier · ${landmark.label}`:`Frontier · ${Math.floor(player.tx)}, ${Math.floor(player.ty)}`;
       }
       if (Math.hypot(player.tx - TOWN_SQUARE.x, player.ty - TOWN_SQUARE.y) < 15) return 'Abbey Town Square';
       if (Math.hypot(player.tx - STEWARD_ESTATE.x, player.ty - STEWARD_ESTATE.y) < 12) return "The Steward's Estate";
@@ -795,6 +797,7 @@
       } else if (hit.type === 'sign') {
         if (hit.sign.kind === 'wall') { closeDialogue(); onOpenWall(); }
         else if (hit.sign.kind === 'guestbook') { closeDialogue(); onOpenGuestbook(); }
+        else if(hit.sign.kind==='frontier-landmark')openDialogue(hit.sign.label,'',hit.sign.lines,null);
         else openDialogue(hit.sign.label, '', ['A sunlit open frontier clearing on Greenthumb Abbey Isle — ready for future residents and expansions!'], null);
       }
     }
@@ -1654,9 +1657,10 @@
         const origin=frontierMapOrigin();
         for(let my=0;my<18;my++) for(let mx=0;mx<24;mx++) {
           const tile=getTile(origin.tx+mx*4+2,origin.ty+my*4+2);
-          const color=['#183a56','#2e6686','#d8c7a5','#548848','#669854','#365e36'][tile] || '#548848';
+          const color=['#183a56','#2e6686','#d8c7a5','#548848','#669854','#365e36','#c2af85'][tile] || '#548848';
           px(x+mx*4,y+my*4,4,4,color);
         }
+        for(const lm of window.AbbeyFrontier.LANDMARKS||[]){const mx=lm.tx-origin.tx,my=lm.ty-origin.ty;if(mx>=2&&mx<w-2&&my>=2&&my<h-2){px(x+mx-2,y+my-2,4,4,INK);px(x+mx-1,y+my-1,2,2,'#f5d26b');}}
         const pxm=x+player.tx-origin.tx,pym=y+player.ty-origin.ty;
         px(pxm-2,pym-2,4,4,INK);px(pxm-1,pym-1,2,2,'#ffffff');
         return;
