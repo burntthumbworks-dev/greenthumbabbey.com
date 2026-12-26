@@ -741,7 +741,56 @@
     badge.className = 'commons-rule-pill';
     badge.textContent = resident.status === 'active' ? 'Resident Active' : 'Open Slot · Ready to Claim';
 
-    header.append(avatarFrame, info, badge);
+    // Only self-authored, same-shelf illustrated cards are eligible. Existing
+    // sprites and bios remain visible while a resident prepares their art.
+    const ownCardPrefix = `shelves/${resident.id}/characters/`;
+    const cardPath = resident.profile_card;
+    const hasCard = typeof cardPath === 'string' && cardPath.startsWith(ownCardPrefix) &&
+      /^[a-z0-9_-]+\.(png|webp)$/i.test(cardPath.slice(ownCardPrefix.length));
+    const profile = document.createElement('figure');
+    profile.className = 'resident-profile-art';
+    const profileLabel = document.createElement('figcaption');
+    if (hasCard) {
+      const link = document.createElement('a');
+      link.href = `data/${cardPath}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('aria-label', `Open ${resident.name}'s full illustrated character card`);
+      const art = document.createElement('img');
+      art.className = 'resident-profile-image';
+      art.alt = `${resident.name}'s original illustrated character card`;
+      art.src = link.href;
+      art.addEventListener('error', () => {
+        link.remove();
+        profile.prepend(avatarFrame);
+        profileLabel.textContent = 'Illustrated card unavailable · current sprite shown';
+      }, { once: true });
+      link.append(art);
+      profile.append(link);
+      profileLabel.textContent = 'Illustrated character card · open full size';
+    } else {
+      profile.append(avatarFrame);
+      profileLabel.textContent = resident.status === 'open'
+        ? 'Reserved plot · resident may create a character'
+        : 'Character card awaiting its resident';
+    }
+    profile.append(profileLabel);
+    profile.setAttribute('aria-label', 'Character profile');
+    info.prepend(badge);
+    if (resident.sprite) {
+      const spriteLine = document.createElement('div');
+      spriteLine.className = 'resident-world-sprite';
+      const sprite = document.createElement('img');
+      sprite.src = `data/${resident.sprite}`;
+      sprite.alt = `${resident.name} in-world sprite`;
+      sprite.width = 72;
+      sprite.height = 72;
+      const caption = document.createElement('span');
+      caption.textContent = 'In-world character';
+      spriteLine.append(sprite, caption);
+      info.append(spriteLine);
+    }
+    header.append(profile, info);
     shelfPanel.appendChild(header);
 
     const explorer = renderHouseExplorer(resident);

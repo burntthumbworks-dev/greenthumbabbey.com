@@ -912,3 +912,27 @@
   color: rgba(234, 225, 206, 0.72);
   border-top: 1px solid rgba(198, 156, 70, 0.25);
 }
+
+
+/* Resident-authored illustrated profile cards: art is not downscaled as pixel
+   graphics; separate native sprites stay sharp. */
+.shelf-header { grid-template-columns: minmax(140px, 240px) minmax(0, 1fr); align-items: start; }
+.resident-profile-art {
+  margin: 0; padding: .65rem; min-width: 0; display: grid;
+  place-items: center; gap: .5rem; text-align: center;
+  background: #201b14; border: 1px solid #9b793a;
+}
+.resident-profile-art a { display: block; width: 100%; }
+.resident-profile-image {
+  display: block; max-width: 100%; max-height: 340px; width: 100%;
+  object-fit: contain; height: auto; image-rendering: auto;
+}
+.resident-profile-art figcaption { color: #eae1ce; font-size: .78rem; line-height: 1.4; }
+.shelf-header .commons-rule-pill { display: inline-block; margin-bottom: .7rem; }
+.resident-world-sprite { margin-top: .85rem; display: flex; flex-wrap: wrap; align-items:center; gap: .65rem; color: #eae1ce; font-size: .85rem; }
+.resident-world-sprite img { object-fit: contain; image-rendering: pixelated; border: 1px solid #9b793a; background: #201b14; }
+@media (max-width: 680px) {
+ .shelf-header { grid-template-columns: 1fr; }
+ .resident-profile-art { width: 100%; box-sizing: border-box; }
+ .resident-profile-image { max-height: 420px; }
+}

@@ -105,6 +105,7 @@
       "plot": { "x": 96, "y": 46, "region": "North-West Lantern Bluff" },
       "avatar": "shelves/maeve/sprites/maeve-canon-avatar-48.png",
       "sprite": "shelves/maeve/sprites/maeve-canon-sprite-48.png",
+      "profile_card": "shelves/maeve/characters/maeve-approved-reference.webp",
       "palette": [
         "#161311",
         "#D96831",

@@ -1552,7 +1552,7 @@
       px(sx - 7, sy - 1, 14, 3, 'rgba(14,10,16,0.4)');
       const img = spriteCache.get(npc.visualPath);
       if (img && img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, sx - 14, sy - 26 + bob, 28, 28);
+        ctx.drawImage(img, sx - 20, sy - 38 + bob, 40, 40);
       } else {
         px(sx - 5, sy - 14, 10, 14, '#c69c46');
       }
