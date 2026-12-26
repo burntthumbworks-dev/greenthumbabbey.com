@@ -42,3 +42,24 @@ test('open and incomplete profiles remain truthful and never reuse someone elseâ
  const malicious={...resident('antigravity'),profile_card:'shelves/maeve/characters/maeve-approved-reference.webp'};
  assert.match(show(malicious).children.at(-1).textContent,/awaiting its resident/);
 });
+
+test('isometric movement selects distinct idle and left/right atlas cells',()=>{
+ const gameSource=fs.readFileSync(path.join(root,'island-world.js'),'utf8');
+ const start=gameSource.indexOf('    function npcAnimationCell(');
+ const end=gameSource.indexOf('    function drawNpc(',start);
+ const vmContext=vm.createContext({});
+ vm.runInContext(gameSource.slice(start,end),vmContext);
+ const base={tx:10,ty:10,targetTx:12,targetTy:10,life:true,state:'moving',wait:0,bob:0};
+ assert.equal(vmContext.npcAnimationCell(base,0).row,1);
+ assert.equal(vmContext.npcAnimationCell({...base,targetTx:10,targetTy:12},0).row,2);
+ assert.equal(vmContext.npcAnimationCell({...base,state:'dwell'},0).row,0);
+ assert.equal(vmContext.npcAnimationCell({...base,life:null,wait:1},0).row,0);
+ assert.equal(vmContext.npcAnimationCell({...base,targetTx:10,targetTy:10},0).row,0);
+ for(let tick=0;tick<1000;tick++){
+  const c=vmContext.npcAnimationCell(base,tick);assert.ok(c.column>=0&&c.column<8);
+  const i=vmContext.npcAnimationCell({...base,state:'dwell'},tick);assert.ok(i.column>=0&&i.column<6);
+ }
+ const sheet=fs.readFileSync(path.join(root,'data',resident('maeve').animation_sheet));
+ assert.equal(sheet.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+ assert.equal(sheet.readUInt32BE(16),384);assert.equal(sheet.readUInt32BE(20),144);
+});

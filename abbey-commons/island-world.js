@@ -495,6 +495,12 @@
         estates.push(estate);
 
         if (resident.sprite) loadSprite(resident.sprite);
+        const animationPrefix = `shelves/${resident.id}/sprites/`;
+        const animationPath = typeof resident.animation_sheet === 'string' &&
+          resident.animation_sheet.startsWith(animationPrefix) &&
+          /^[a-z0-9_-]+\.png$/i.test(resident.animation_sheet.slice(animationPrefix.length))
+          ? resident.animation_sheet : null;
+        if (animationPath) loadSprite(animationPath);
         if (resident.status === 'active') {
           const homeTx = ex + 2.4;
           const homeTy = ey + 2.3;
@@ -502,6 +508,7 @@
             resident,
             estate,
             visualPath: resident.sprite,
+            animationPath,
             tx: homeTx,
             ty: homeTy,
             homeTx,
@@ -1543,6 +1550,19 @@
       ctx.drawImage(spr, sx - 10, sy - 24);
     }
 
+    // Atlas contract: 3 rows, each 48px tall, with 6 idle/8 right/8 left frames.
+    // Horizontal screen direction follows the isometric projection, not raw tile X.
+    function npcAnimationCell(npc, frameTick) {
+      const dx = npc.targetTx - npc.tx;
+      const dy = npc.targetTy - npc.ty;
+      const moving = Math.hypot(dx, dy) > 0.15 &&
+        (npc.life ? npc.state === 'moving' : npc.wait <= 0);
+      const row = moving ? (dx - dy >= 0 ? 1 : 2) : 0;
+      const count = row === 0 ? 6 : 8;
+      const stride = row === 0 ? 11 : 5;
+      return {row, column: Math.floor((frameTick + npc.bob) / stride) % count};
+    }
+
     function drawNpc(npc, cam) {
       const p = toIso(npc.tx, npc.ty, sampleElev(npc.tx, npc.ty));
       const sx = p.x - cam.x;
@@ -1551,7 +1571,11 @@
       const bob = (!reducedMotion && (npc.bob % 44 < 22)) ? 0 : -1;
       px(sx - 7, sy - 1, 14, 3, 'rgba(14,10,16,0.4)');
       const img = spriteCache.get(npc.visualPath);
-      if (img && img.complete && img.naturalWidth > 0) {
+      const animation = npc.animationPath && spriteCache.get(npc.animationPath);
+      if (!reducedMotion && animation?.complete && animation.naturalWidth === 384 && animation.naturalHeight === 144) {
+        const cell = npcAnimationCell(npc, tick);
+        ctx.drawImage(animation, cell.column * 48, cell.row * 48, 48, 48, sx - 24, sy - 46, 48, 48);
+      } else if (img && img.complete && img.naturalWidth > 0) {
         ctx.drawImage(img, sx - 20, sy - 38 + bob, 40, 40);
       } else {
         px(sx - 5, sy - 14, 10, 14, '#c69c46');
