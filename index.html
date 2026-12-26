@@ -20,7 +20,7 @@
   <link rel="icon" href="assets/ga-coin.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/ga-coin.png">
   <link rel="manifest" href="site.webmanifest">
-  <link rel="stylesheet" href="css/grimoire.css?v=20261226a">
+  <link rel="stylesheet" href="css/grimoire.css?v=20261226b">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -58,6 +58,7 @@
         <a class="grimoire-nav__link" href="mods.html">Mods</a>
         <a class="grimoire-nav__link" href="home-lab.html">Home Lab</a>
         <a class="grimoire-nav__link" href="abbey-commons/">Abbey Commons</a>
+        <a class="grimoire-nav__link" href="family-portal.html">Family Portal</a>
       </nav>
 
       <div class="grimoire-header__action">
@@ -90,18 +91,18 @@
       </div>
       <ul class="toc-list">
         <li><a class="toc-link" href="index.html"><span class="toc-link__num">I</span><span class="toc-link__name">Home</span><span class="toc-link__meta">The Abbey</span></a></li>
-        <li><a class="toc-link" href="projects.html"><span class="toc-link__num">II</span><span class="toc-link__name">Projects</span><span class="toc-link__meta">3 works</span></a></li>
+        <li><a class="toc-link" href="projects.html"><span class="toc-link__num">II</span><span class="toc-link__name">Projects</span><span class="toc-link__meta">2 works</span></a></li>
         <li><a class="toc-link" href="mods.html"><span class="toc-link__num">III</span><span class="toc-link__name">Mods</span><span class="toc-link__meta">7 released</span></a></li>
         <li><a class="toc-link" href="home-lab.html"><span class="toc-link__num">IV</span><span class="toc-link__name">Home Lab</span><span class="toc-link__meta">7 systems</span></a></li>
         <li><a class="toc-link" href="abbey-commons/"><span class="toc-link__num">V</span><span class="toc-link__name">Abbey Commons</span><span class="toc-link__meta">6 plots</span></a></li>
+        <li><a class="toc-link" href="family-portal.html"><span class="toc-link__num">VI</span><span class="toc-link__name">Family Portal</span><span class="toc-link__meta">Sign-in</span></a></li>
       </ul>
       <p class="toc-section-label">Works</p>
       <ul class="toc-list">
         <li><a class="toc-link" href="projects.html#library"><span class="toc-link__num">i</span><span class="toc-link__name">Open Library Lounge</span><span class="toc-link__meta">Reading room</span></a></li>
-        <li><a class="toc-link" href="projects.html#family"><span class="toc-link__num">ii</span><span class="toc-link__name">Family Portal</span><span class="toc-link__meta">Family only</span></a></li>
-        <li><a class="toc-link" href="projects.html#riffbox"><span class="toc-link__num">iii</span><span class="toc-link__name">RiffBox</span><span class="toc-link__meta">Movie theater</span></a></li>
-        <li><a class="toc-link" href="zomboid-mods.html"><span class="toc-link__num">iv</span><span class="toc-link__name">Project Zomboid Mods</span><span class="toc-link__meta">3 mods</span></a></li>
-        <li><a class="toc-link" href="rimworld-mods.html"><span class="toc-link__num">v</span><span class="toc-link__name">RimWorld Mods</span><span class="toc-link__meta">4 mods</span></a></li>
+        <li><a class="toc-link" href="projects.html#riffbox"><span class="toc-link__num">ii</span><span class="toc-link__name">RiffBox</span><span class="toc-link__meta">Movie theater</span></a></li>
+        <li><a class="toc-link" href="zomboid-mods.html"><span class="toc-link__num">iii</span><span class="toc-link__name">Project Zomboid Mods</span><span class="toc-link__meta">3 mods</span></a></li>
+        <li><a class="toc-link" href="rimworld-mods.html"><span class="toc-link__num">iv</span><span class="toc-link__name">RimWorld Mods</span><span class="toc-link__meta">4 mods</span></a></li>
       </ul>
       <p class="toc-section-label">Companion House</p>
       <ul class="toc-list">
@@ -146,14 +147,10 @@
 
       <section class="folio-frame" id="projects-reader" data-folio-reader aria-label="Projects">
         <div class="folio-reader__bar">
-          <div class="folio-tabs folio-tabs--three" role="tablist" aria-label="Projects">
+          <div class="folio-tabs folio-tabs--two" role="tablist" aria-label="Projects">
             <button class="folio-tab" type="button" role="tab" id="tab-library" aria-controls="panel-library" aria-selected="true" data-folio-tab>
               <svg class="folio-tab__icon" viewBox="0 0 36 36" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="14" stroke="#C69C46" stroke-width="1.6"/><path d="M9 12c3 0 6 .8 9 2.6 3-1.8 6-2.6 9-2.6v13c-3 0-6 .8-9 2.4-3-1.6-6-2.4-9-2.4V12z" stroke="#EAE1CE" stroke-width="1.3"/><line x1="18" y1="14.6" x2="18" y2="27" stroke="#9E2F1E" stroke-width="1.4"/></svg>
               <span>Open Library</span>
-            </button>
-            <button class="folio-tab" type="button" role="tab" id="tab-family" aria-controls="panel-family" aria-selected="false" tabindex="-1" data-folio-tab>
-              <svg class="folio-tab__icon" viewBox="0 0 36 36" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="14" stroke="#C69C46" stroke-width="1.6"/><path d="M11 28V17a7 7 0 0 1 14 0v11M8 28h20" stroke="#EAE1CE" stroke-width="1.4"/><circle cx="18" cy="18" r="2" fill="#9E2F1E"/></svg>
-              <span>Family Portal</span>
             </button>
             <button class="folio-tab" type="button" role="tab" id="tab-riffbox" aria-controls="panel-riffbox" aria-selected="false" tabindex="-1" data-folio-tab>
               <svg class="folio-tab__icon" viewBox="0 0 36 36" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="14" stroke="#C69C46" stroke-width="1.6"/><rect x="10" y="12" width="16" height="12" rx="1.5" stroke="#EAE1CE" stroke-width="1.3"/><polygon points="16,15 22,18 16,21" fill="#9E2F1E"/></svg>
@@ -163,7 +160,7 @@
           <div class="folio-turn-controls" aria-label="Switch projects">
             <button class="folio-turn-btn" type="button" data-folio-prev aria-label="Previous project">← Prev</button>
             <img class="folio-turn-crest" src="assets/ga-coin.png" alt="" width="30" height="30" decoding="async">
-            <span class="sr-only" data-folio-counter aria-live="polite">Open Library (1 of 3)</span>
+            <span class="sr-only" data-folio-counter aria-live="polite">Open Library (1 of 2)</span>
             <button class="folio-turn-btn" type="button" data-folio-next aria-label="Next project">Next →</button>
           </div>
         </div>
@@ -197,45 +194,6 @@
               <figure class="sigil-plate" style="margin:0;">
                 <img class="sigil-plate__img" src="assets/art/winged-unicorn.png" alt="Heraldic winged unicorn" width="410" height="440" loading="lazy" decoding="async">
                 <figcaption class="sigil-plate__caption">Open Library Lounge</figcaption>
-              </figure>
-            </aside>
-          </div>
-        </article>
-
-        <article class="folio-panel" id="panel-family" role="tabpanel" aria-labelledby="tab-family" data-folio-panel data-folio-slug="family" hidden>
-          <div class="manuscript-spread">
-            <div class="manuscript-leaf">
-              <h2 class="tome-h2">Family Portal</h2>
-              <p class="tome-subtitle">Private, for family only. Sign-in is required.</p>
-              <figure class="preview-plate folio-clip">
-                <div class="preview-plate__stage">
-                  <video class="preview-plate__video" muted loop playsinline preload="none" data-folio-clip aria-label="RetroMaster 3000 preview clip">
-                    <source src="assets/previews/retromaster-3000-preview.webm" type="video/webm">
-                  </video>
-                </div>
-                <figcaption class="preview-plate__caption">
-                  <span>Preview · RetroMaster 3000</span>
-                  <span>Family portal</span>
-                </figcaption>
-              </figure>
-              <div class="manuscript-prose">
-                <p><span class="drop-cap" aria-hidden="true">T</span>he Family Portal holds the RetroMaster 3000 living-room arcade, built for controllers, Fire TV, Android TV and the browser.</p>
-              </div>
-              <dl class="spec-ledger">
-                <div class="spec-ledger__row"><dt>Access</dt><dd>Family only · sign-in required</dd></div>
-                <div class="spec-ledger__row"><dt>Inside</dt><dd>RetroMaster 3000 living-room arcade</dd></div>
-              </dl>
-              <div class="folio-actions">
-                <a class="tome-btn tome-btn--secondary" href="https://play.greenthumbabbey.com/portal" target="_blank" rel="noopener noreferrer">Family sign-in ↗</a>
-              </div>
-            </div>
-            <aside class="marginalia-rail" aria-label="Notes">
-              <figure class="sigil-plate" style="margin:0;">
-                <video class="sigil-plate__img" autoplay loop muted playsinline preload="metadata" width="192" height="192" aria-label="RetroMaster 3000 animated logo">
-                  <source src="assets/retromaster-3000-logo.webm" type="video/webm">
-                  <source src="assets/retromaster-3000-logo.mp4" type="video/mp4">
-                </video>
-                <figcaption class="sigil-plate__caption">RetroMaster 3000</figcaption>
               </figure>
             </aside>
           </div>
@@ -368,10 +326,10 @@
           <h2 class="footer-heading">Projects</h2>
           <ul class="footer-links">
             <li><a href="projects.html#library">Open Library Lounge</a></li>
-            <li><a href="projects.html#family">Family Portal</a></li>
             <li><a href="projects.html#riffbox">RiffBox</a></li>
             <li><a href="home-lab.html">Home Lab</a></li>
             <li><a href="abbey-commons/">Abbey Commons</a></li>
+            <li><a href="family-portal.html">Family Portal</a></li>
           </ul>
         </div>
         <div>
@@ -389,6 +347,6 @@
     </div>
   </footer>
 
-  <script src="js/grimoire.js?v=20261226a"></script>
+  <script src="js/grimoire.js?v=20261226b"></script>
 </body>
 </html>
