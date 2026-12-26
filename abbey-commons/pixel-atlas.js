@@ -499,5 +499,5 @@
     return { tiles, trees, steward };
   }
 
-  window.AbbeyPixelAtlas = { createSeasonAtlas };
+  window.AbbeyPixelAtlas = { createSeasonAtlas, createStewardFrames: bakeStewardFrames };
 })();

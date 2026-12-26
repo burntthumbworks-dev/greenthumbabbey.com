@@ -10,6 +10,7 @@
   {id:'bathroom',name:'Bathroom',desc:'Clean stone tiles, brass fixtures and a little space for plants.',items:[['tub',0,0],['mirror',3,0],['shelf',5,0],['plant',5,2]]}
  ];
  const item=(kind,x,y)=>({kind,x,y});
+ const ENTRY={x:2,y:4}, STEPS=[[1,0],[-1,0],[0,1],[0,-1]];
  const defaultState=()=>({schema_version:1,rooms:Object.fromEntries(ROOMS.map(r=>[r.id,r.items.map(([kind,x,y])=>item(kind,x,y))]))});
  function validCell(x,y){return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<W&&y>=0&&y<H;}
  function validate(data){
@@ -30,6 +31,19 @@
   if(!validCell(x,y)||!ROOMS.some(r=>r.id===id)||(kind!==null&&!KINDS.includes(kind)))return false;
   data.rooms[id]=data.rooms[id].filter(p=>p.x!==x||p.y!==y);
   if(kind)data.rooms[id].push(item(kind,x,y));return true;
+ }
+ function walkable(data,id,x,y){return validCell(x,y)&&Array.isArray(data.rooms[id])&&!data.rooms[id].some(p=>p.x===x&&p.y===y&&p.kind!=='rug');}
+ function spawn(data,id){
+  if(walkable(data,id,ENTRY.x,ENTRY.y))return {...ENTRY};
+  const candidates=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(walkable(data,id,x,y))candidates.push({x,y});
+  return candidates.sort((a,b)=>Math.abs(a.x-ENTRY.x)+Math.abs(a.y-ENTRY.y)-Math.abs(b.x-ENTRY.x)-Math.abs(b.y-ENTRY.y))[0]||null;
+ }
+ function pathTo(data,id,from,to){
+  if(!from||!walkable(data,id,from.x,from.y)||!walkable(data,id,to.x,to.y))return null;
+  const queue=[{pos:from,path:[]}],seen=new Set([from.x+','+from.y]);
+  for(let i=0;i<queue.length;i++){const {pos,path}=queue[i];if(pos.x===to.x&&pos.y===to.y)return path;
+   for(const [dx,dy] of STEPS){const n={x:pos.x+dx,y:pos.y+dy},key=n.x+','+n.y;if(!seen.has(key)&&walkable(data,id,n.x,n.y)){seen.add(key);queue.push({pos:n,path:[...path,n]});}}
+  }return null;
  }
  function pixelIcon(kind,doc){
   const canvas=doc.createElement('canvas');canvas.width=24;canvas.height=24;canvas.className='home-furniture-icon';canvas.setAttribute('aria-hidden','true');
@@ -59,11 +73,16 @@
   const node=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
   const button=(text,click,cls='commons-btn commons-btn--quiet')=>{const n=node('button',cls,text);n.type='button';n.addEventListener('click',click);return n;};
   let state=defaultState(), room='living', cursor={x:2,y:3}, palette='plant',lastPad=0,live=true;
+  let mode='walk', player=null, dir='down', stride=0, routeToken=0,timer=null;
+  const frames=root.AbbeyPixelAtlas?.createStewardFrames?.();
   try { const saved=validate(JSON.parse(storage?.getItem(KEY)));if(saved)state=saved; } catch {/* default on invalid/blocked storage */}
+  player=spawn(state,room);if(!player)mode='decorate';
   const wrap=node('section','steward-home');wrap.setAttribute('aria-label','Steward cottage');
-  const head=node('div','steward-home-head');const title=node('h3','shelf-title',"The Steward's Cottage");const exit=button('Return to island',()=>{live=false;onClose();});head.append(title,exit);
-  const intro=node('p','shelf-bio','Your four-room cottage. Arrange furniture in your local browser draft; these changes do not publish to the live world.');
+  const head=node('div','steward-home-head');const title=node('h3','shelf-title',"The Steward's Cottage");const exit=button('Return to island',()=>{stopRoute();live=false;onClose();});head.append(title,exit);
+  const intro=node('p','shelf-bio','Walk around your cottage, or switch to Decorate to arrange furniture. Room changes stay in this browser until you export them. Controller: stick moves, Y switches mode, A places, X removes, bumpers change room and triggers change furniture.');
   const tabs=node('div','room-tabs');tabs.setAttribute('aria-label','Select room');
+  const modes=node('div','room-tabs');modes.setAttribute('aria-label','Cottage mode');
+  const walkBtn=button('Walk',()=>setMode('walk'),'room-tab');const editBtn=button('Decorate',()=>setMode('decorate'),'room-tab');modes.append(walkBtn,editBtn);
   const roomHeading=node('h4','shelf-items-head'); const roomDesc=node('p','courtyard-hint');
   const layout=node('div','steward-home-layout');const grid=node('div','steward-room-grid');grid.setAttribute('role','group');grid.setAttribute('aria-label','Room furnishing grid');
   const tools=node('div','steward-room-tools');const select=node('select','steward-furniture-select');select.setAttribute('aria-label','Furniture type');
@@ -74,48 +93,59 @@
     try {if(!storage)throw new Error('unavailable');storage.setItem(KEY,JSON.stringify(state));status.textContent='Room draft saved in this browser.';}
     catch {status.textContent='Browser storage unavailable; export your draft to retain it.';}
   }
+  function stopRoute(){routeToken++;if(timer!==null){clearTimeout(timer);timer=null;}}
+  function setMode(value){stopRoute();if(value==='walk'&&!player)player=spawn(state,room);if(value==='walk'&&!player){status.textContent='Clear a tile in Decorate mode before walking.';return;}mode=value;render(true);}
+  function go(x,y){
+   stopRoute();const route=pathTo(state,room,player,{x,y});if(!route){status.textContent='That tile is blocked or unreachable.';return;}
+   const token=routeToken;function step(){if(!live||token!==routeToken||mode!=='walk')return;const n=route.shift();if(!n){stride=0;render(true);return;}
+    if(!walkable(state,room,n.x,n.y))return;const dx=n.x-player.x,dy=n.y-player.y;dir=dx<0?'left':dx>0?'right':dy<0?'up':'down';player=n;stride=stride%2+1;render(true);timer=setTimeout(step,125);}
+   step();
+  }
   function render(focus=false){
     const current=ROOMS.find(r=>r.id===room);roomHeading.textContent=current.name;roomDesc.textContent=current.desc;
+    walkBtn.setAttribute('aria-pressed',String(mode==='walk'));editBtn.setAttribute('aria-pressed',String(mode==='decorate'));
     for(const t of tabs.children)t.setAttribute('aria-pressed',String(t.dataset.roomId===room));
     grid.className='steward-room-grid steward-room-grid--'+room;grid.replaceChildren();
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){
       const furniture=state.rooms[room].find(p=>p.x===x&&p.y===y);
-      const cell=button('',()=>{cursor={x,y};render(true);},'steward-room-cell');
+      const cell=button('',()=>{if(mode==='walk')go(x,y);else{cursor={x,y};render(true);}},'steward-room-cell');
       cell.dataset.x=String(x);cell.dataset.y=String(y);
       cell.setAttribute('aria-label',`Tile ${x+1}, ${y+1}${furniture?' — '+furniture.kind:' — empty'}`);
-      const selected=cursor.x===x&&cursor.y===y;cell.setAttribute('aria-pressed',String(selected));
+      const atPlayer=player?.x===x&&player?.y===y;const selected=mode==='walk'?atPlayer:cursor.x===x&&cursor.y===y;cell.setAttribute('aria-pressed',String(selected));
       cell.tabIndex=selected?0:-1;
       if(furniture){cell.append(pixelIcon(furniture.kind,doc),node('span','steward-furniture-name',furniture.kind));}
-      if(selected){const marker=node('span','steward-player-marker','♟');marker.setAttribute('aria-hidden','true');cell.append(marker);}
+      if(atPlayer){cell.setAttribute('aria-label',`Tile ${x+1}, ${y+1}${furniture?' — '+furniture.kind:' — empty'} — Steward`);const marker=node('span','steward-player-marker');marker.setAttribute('aria-hidden','true');if(frames){const avatar=node('canvas','steward-room-avatar');avatar.width=20;avatar.height=28;avatar.getContext('2d').drawImage(frames[dir][stride],0,0);marker.append(avatar);}else marker.textContent='♟';cell.append(marker);}
       grid.append(cell);if(selected&&focus)cell.focus();
     }
   }
-  function pickRoom(id){room=id;cursor={x:2,y:3};render(false);}
+  function pickRoom(id){stopRoute();room=id;cursor={x:2,y:3};player=spawn(state,room);stride=0;if(!player)mode='decorate';render(false);}
   for(const r of ROOMS){const b=button(r.name,()=>pickRoom(r.id),'room-tab');b.dataset.roomId=r.id;tabs.append(b);}
-  function move(dx,dy){cursor={x:Math.max(0,Math.min(W-1,cursor.x+dx)),y:Math.max(0,Math.min(H-1,cursor.y+dy))};render(true);}
-  function place(kind){if(change(state,room,cursor.x,cursor.y,kind)){save();render(true);}}
+  function move(dx,dy){if(mode==='walk'){if(player)go(player.x+dx,player.y+dy);return;}cursor={x:Math.max(0,Math.min(W-1,cursor.x+dx)),y:Math.max(0,Math.min(H-1,cursor.y+dy))};render(true);}
+  function place(kind){if(mode!=='decorate'){status.textContent='Switch to Decorate to place or remove furniture.';return;}if(kind&&kind!=='rug'&&((player?.x===cursor.x&&player?.y===cursor.y)||(cursor.x===ENTRY.x&&cursor.y===ENTRY.y))){status.textContent='Keep the Steward and doorway clear.';return;}if(change(state,room,cursor.x,cursor.y,kind)){if(!player)player=spawn(state,room);save();render(true);}}
   grid.addEventListener('keydown',e=>{
     let dx=0,dy=0;
-    if(e.key==='ArrowLeft')dx=-1;else if(e.key==='ArrowRight')dx=1;else if(e.key==='ArrowUp')dy=-1;else if(e.key==='ArrowDown')dy=1;else return;
+    if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')dx=-1;else if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')dx=1;else if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')dy=-1;else if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')dy=1;else return;
     e.preventDefault();e.stopPropagation();move(dx,dy);
   });
   const file=node('input','');file.type='file';file.accept='application/json,.json';file.hidden=true;
   file.addEventListener('change',async()=>{
-    try{const selected=file.files[0];if(!selected||selected.size>16384)throw new Error('too large');const candidate=validate(JSON.parse(await selected.text()));if(!candidate)throw new Error('invalid');state=candidate;save();render();}
+    try{const selected=file.files[0];if(!selected||selected.size>16384)throw new Error('too large');const candidate=validate(JSON.parse(await selected.text()));if(!candidate)throw new Error('invalid');stopRoute();state=candidate;player=spawn(state,room);if(!player)mode='decorate';save();render();}
     catch{status.textContent='Import rejected. Your existing room draft is unchanged.';}
     finally{file.value='';}
   });
   tools.append(node('label','courtyard-hint','Furniture'),select,button('Place on selected tile',()=>place(palette),'commons-btn commons-btn--primary'),button('Remove from selected tile',()=>place(null)),button('Export cottage JSON',()=>{
     const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)+'\n'],{type:'application/json'}));const a=node('a');a.href=url;a.download='abbey-steward-cottage.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }),button('Import cottage JSON',()=>file.click()),file,status);
-  layout.append(grid,tools);wrap.append(head,intro,tabs,roomHeading,roomDesc,layout);container.replaceChildren(wrap);render();
-  return {close(){live=false;},isOpen:()=>live,pad(input){
-    if(!live)return;if(input.cancel){live=false;onClose();return;}
+  layout.append(grid,tools);wrap.append(head,intro,tabs,modes,roomHeading,roomDesc,layout);container.replaceChildren(wrap);render();
+  return {close(){stopRoute();live=false;},isOpen:()=>live,pad(input){
+    if(!live)return;if(input.cancel){stopRoute();live=false;onClose();return;}
     if(input.prev||input.next){const i=ROOMS.findIndex(r=>r.id===room);pickRoom(ROOMS[(i+(input.next?1:-1)+ROOMS.length)%ROOMS.length].id);}
-    if(input.accept)place(palette);
+    if(input.toggle)setMode(mode==='walk'?'decorate':'walk');
+    if(input.palettePrev||input.paletteNext){const i=KINDS.indexOf(palette);palette=KINDS[(i+(input.paletteNext?1:-1)+KINDS.length)%KINDS.length];select.value=palette;}
+    if(input.accept&&mode==='decorate')place(palette);if(input.remove&&mode==='decorate')place(null);
     if(Date.now()-lastPad>150&&(Math.abs(input.sx)>.5||Math.abs(input.sy)>.5)){lastPad=Date.now();if(Math.abs(input.sx)>Math.abs(input.sy))move(Math.sign(input.sx),0);else move(0,Math.sign(input.sy));}
   }};
  }
- const api={W,H,KINDS,ROOMS,defaultState,validate,change,mount};
+ const api={W,H,KINDS,ROOMS,defaultState,validate,change,walkable,spawn,pathTo,mount};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.AbbeyStewardHome=api;
 })(globalThis);

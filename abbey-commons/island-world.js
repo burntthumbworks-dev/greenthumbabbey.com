@@ -981,7 +981,7 @@
 
       const pressed = (b) => Boolean(pad.buttons[b]?.pressed);
       const just = (b) => pressed(b) && !prevPadButtons[b];
-      if(onHomeGamepad({sx,sy,accept:just(0),cancel:just(1),prev:just(4),next:just(5)})){
+      if(onHomeGamepad({sx,sy,accept:just(0),cancel:just(1),remove:just(2),toggle:just(3),prev:just(4),next:just(5),palettePrev:just(6),paletteNext:just(7)})){
         prevPadButtons=pad.buttons.map(b=>Boolean(b?.pressed));
         return {sx:0,sy:0,sprint:false};
       }

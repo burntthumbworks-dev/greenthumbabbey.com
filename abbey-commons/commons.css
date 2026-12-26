@@ -953,3 +953,6 @@
 .steward-room-tools{display:grid;gap:.6rem}
 .steward-furniture-select{background:#211b15;color:#fff3d3;padding:.55rem;border:1px solid #c69c46;max-width:100%}
 @media(max-width:680px){.steward-home-layout{grid-template-columns:1fr}.steward-room-tools{grid-template-columns:1fr 1fr}.steward-room-tools label,.steward-room-tools select,.steward-room-tools [role=status]{grid-column:1/-1}.steward-room-cell{min-height:42px}.steward-furniture-name{font-size:.55rem}}
+
+.steward-room-avatar{width:clamp(22px,4vw,46px);height:auto;image-rendering:pixelated;display:block}
+.steward-player-marker{pointer-events:none;z-index:2;right:50%;transform:translateX(50%);bottom:1px}
