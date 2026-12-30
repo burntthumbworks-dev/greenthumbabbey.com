@@ -964,3 +964,17 @@ body.abbey-scenic .island-viewport .island-dialogue{max-width:min(720px,90vw)}
 .quiet .walk-head{position:absolute;right:8px;top:8px;opacity:.45}
 .quiet .walk-scene{width:min(100%,159dvh);margin:0}
 @media(max-width:600px){.walk-room{padding:6px;font-size:14px}.walk-head h2{font-size:19px}.walk-room button{padding:4px 7px}.walk-prompt{display:none}.walk-pad{gap:2px}.walk-bar{justify-content:center}.walk-scene{width:100%}}
+
+#sail{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+#sail button{background:#193530;color:#fae0ac;text-align:left;border:1px solid #b18548;padding:10px 14px;cursor:pointer;font:600 18px Georgia,serif;border-radius:6px}
+#sail button:hover,#sail button:focus-visible{background:#305447;outline:2px solid #eaba77}
+#sail small{display:block;font:14px/1.5 Georgia,serif;color:#e4e4cf}
+@media(max-width:740px){#sail{grid-template-columns:repeat(2,1fr)}#sail button{padding:8px;font-size:16px}#sail small{font-size:12px}}
+
+.voyages{margin:0 0 14px;background:#1e2421;color:#ead9af;border:1px solid #72583a;border-radius:6px;padding:10px 14px}
+.voyages summary{cursor:pointer;font-weight:bold}
+.voyages button{min-height:44px;border:1px solid #c29954;color:#fbe7bd;background:#303833;cursor:pointer;padding:6px 14px;font:inherit;border-radius:5px;margin:2px}
+.voyages button:disabled{opacity:.55;cursor:default}
+.voyages button:focus-visible,.voyages button:hover{outline:2px solid #ffd888}
+
+@media(max-width:640px){.island-hud-top{left:3px;top:3px;max-width:43%}.island-region-pill{font-size:11px;line-height:1.2;padding:3px 5px}}

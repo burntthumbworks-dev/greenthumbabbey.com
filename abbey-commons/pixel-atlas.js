@@ -91,15 +91,11 @@
           const edge = dx + dy;
 
           if (opts.style === 'stone') {
-            // Carved Scarward flagstone masonry with bevels & moss in mortar (seamless across flat plaza)
-            const u = Math.floor(((x - hw) / 2 + y) / 5);
-            const v = Math.floor((y - (x - hw) / 2) / 5);
-            const fu = (((x - hw) / 2 + y) % 5 + 5) % 5;
-            const fv = ((y - (x - hw) / 2) % 5 + 5) % 5;
-            if (fu < 0.75 || fv < 0.75) col = (n > 0.78 && opts.accent) ? opts.accent : opts.mortar;
-            else if (fu < 1.5 && fv < 2.2) col = opts.hi;
-            else if ((u + v) % 2 === 0 && n < 0.35) col = opts.shade;
-            else if (n < 0.2) col = opts.shade;
+            // Larger, low contrast paving stones. Keep the brightest values for actors.
+            const u=(x+2*y+32)%16,v=(32-x+2*y)%16;
+            if(u===0||v===0)col=opts.shade;
+            else if((u===1||v===1)&&n>.28)col=opts.hi;
+            else if(n<.025)col=opts.shade;
           } else if (opts.style === 'water') {
             // Seamless rippling Scarward canal/ocean pixel water with gentle horizontal glints
             const f = opts.frame || 0;
@@ -116,10 +112,10 @@
             else if (plank % 2 === 0 && n < 0.25) col = opts.shade;
           } else {
             // Seamless hand-dithered Scarward grass / winter snow / autumn meadow / sand
-            if ((x + y * 2) % 6 === 0 && n < 0.52) col = opts.shade;
-            else if (n > 0.87) col = opts.hi;
-            else if (opts.accent && n < 0.08) col = opts.accent;
-            else if (edge > 0.95 && y >= hh && n < 0.45) col = opts.shade;
+            if ((x + y * 2) % 6 === 0 && n < 0.16) col = opts.shade;
+            else if (n > 0.976) col = opts.hi;
+            else if (opts.accent && n < 0.022) col = opts.accent;
+            else if (edge > 0.95 && y >= hh && n < 0.15) col = opts.shade;
           }
           px(ctx, x, y, 1, 1, col);
         }
@@ -144,12 +140,67 @@
     const isAutumn = season === 'autumn';
     const isSpring = season === 'spring';
 
-    if(kind==='palm')return makeCanvas(48,55,(ctx)=>{
-      px(ctx,12,48,24,4,'rgba(14,10,16,.26)');px(ctx,16,47,16,6,'rgba(14,10,16,.18)');
-      for(let y=20;y<50;y++){let x=23+Math.round((y-20)*.18);px(ctx,x-2,y,6,1,INK);px(ctx,x-1,y,4,1,y%5===0?'#986b43':'#b9905b');px(ctx,x+1,y,1,1,'#d3b27d')}
-      const fronds=[[-18,5],[-20,0],[-15,-8],[-7,-13],[6,-13],[17,-8],[21,1],[17,8]];
-      for(const layer of [0,1])for(const [dx,dy] of fronds)for(let n=0;n<=18;n++){const t=n/18,x=Math.round(24+dx*t),y=Math.round(19+dy*t+8*t*t);const w=Math.max(2,Math.floor(6*Math.sin(Math.PI*t)));if(layer===0)px(ctx,x-Math.floor(w/2),y-w,w+2,w+2,INK);else{px(ctx,x-Math.floor(w/2)+1,y-w+1,w,Math.max(1,w),'#397b4c');px(ctx,x,y-w+1,1,Math.max(1,w-1),'#88bb6b')}}
-      for(const [x,y] of [[20,21],[24,22],[27,20]]){px(ctx,x,y,5,5,INK);px(ctx,x+1,y+1,3,3,'#865738');px(ctx,x+1,y+1,2,1,'#bb8551')}
+    if(['pine','apple','oak'].includes(kind))return makeCanvas(76,92,ctx=>{
+      const r=(x,y,w,h,c)=>px(ctx,Math.round(x+38),Math.round(y+87),w,h,c);
+      for(let j=-5;j<=5;j++)r(-17+2*Math.abs(j),j,38-4*Math.abs(j),1,'#29213944');
+      for(let j=0;j<=38;j++){
+        const w=j<7?11-j:5;
+        r(-w,-j,2*w+1,1,INK);r(-w+1,-j,2*w-1,1,'#714334');r(-w+2,-j,w-2,1,j%9?'#ae7041':'#965033');
+      }
+      const pal=isAutumn?['#55303a','#954133','#c86a34','#eda645','#ffda74']:['#172e36','#1d4642','#29624d','#568653','#98b856'];
+      if(kind==='pine'){
+        for(let l=0;l<5;l++){
+          const w=28-4*l,y=-19-l*12;
+          for(let x=-w;x<=w;x++){
+            const d=Math.abs(x)/w,tip=y-28+Math.round(d*24),edge=y+Math.round(3*Math.sin(x*.6+l)-d*4);
+            for(let j=tip;j<=edge;j++){
+              const noise=hash(x,j,l),v=j-tip+Math.sin(x*.45)*3;
+              let col=pal[x>0?1:2];
+              if(j===edge||j===tip)col=pal[0];
+              else if(v<8+noise*3)col=isWinter?(x>0?'#afc9da':'#eaf6f5'):pal[x>0?3:4];
+              else if(v<14+noise*4)col=pal[x>0?2:3];
+              r(x,j,1,1,col);
+            }
+          }
+        }
+      }else{
+        for(const [cx,cy,w] of [[-14,-33,16],[12,-33,18],[0,-29,14],[-18,-48,15],[15,-49,16],[0,-49,17],[-10,-61,13],[9,-62,13],[0,-68,12]]){
+          for(let x=-w;x<=w;x++){
+            const h=Math.round(Math.sqrt(w*w-x*x)*.87+Math.sin(x*.8)*1.3);
+            for(let j=-h;j<=h;j++){
+              const t=hash(x+cx,j+cy,2),v=j+x*.4+Math.sin(x*.68)*2+t*4;
+              let col=pal[v<-6?4:v<0?3:v<7?2:1];
+              if(isWinter&&v<-1)col=v<-6?'#f3faf9':'#abcadd';
+              if(Math.abs(j)===h)col=pal[0];
+              r(cx+x,cy+j,1,1,col);
+            }
+          }
+          if(kind==='apple'&&!isWinter){r(cx-3,cy,6,6,INK);r(cx-2,cy,4,5,'#dc4431');r(cx-2,cy+1,2,1,'#ffd59e')}
+        }
+      }
+    });
+    if(kind==='palm')return makeCanvas(80,94,ctx=>{
+      const r=(x,y,w,h,c)=>px(ctx,Math.round(x),Math.round(y),w,h,c);
+      for(let j=-5;j<=5;j++)r(27+Math.abs(j)*2,87+j,35-4*Math.abs(j),1,'#13304550');
+      for(let j=0;j<56;j++){
+        const t=j/55,x=36+5*t-6*Math.sin(t*3),w=3+Math.floor(3*t);
+        r(x-w,34+j,w*2+1,1,'#302231');r(x-w+1,34+j,w*2-1,1,j%6===1?'#644333':'#a56237');
+        r(x-w+2,34+j,w-1,1,j%6?'#d58c50':'#f6bf67');
+      }
+      for(const [dx,dy,h] of [[-14,-14,13],[19,-12,17],[-32,2,19],[36,0,16],[-31,15,15],[27,18,17],[-12,23,12],[11,19,9]]){
+        for(let layer=0;layer<2;layer++)for(let i=1;i<=32;i++){
+          const t=i/32,x=36+dx*t,y=33+dy*t-h*4*t*(1-t),w=Math.round(8*Math.sin(t*Math.PI));
+          if(!layer)r(x-2,y-2,5,w+5,'#153436');
+          else{
+            r(x-1,y,3,w+2,'#1a5847');r(x-1,y,3,Math.max(1,w-1),i%5<2?'#347b4b':'#509348');
+            r(x-1,y-1,3,2,i<22?'#aaca55':'#7bad4f');
+            if(i%4===0)r(x+Math.sign(dx)*2,y+w,1,3,'#1d6047');
+          }
+        }
+      }
+      for(const [x,y] of [[27,34],[38,33],[32,37]]){
+        r(x,y,8,8,INK);r(x+1,y+1,6,6,'#83442c');r(x+2,y+1,4,4,'#cb7f38');r(x+2,y+2,2,1,'#ffcb66');
+      }
     });
     if (kind === 'christmas') {
       return makeCanvas(36, 46, (ctx) => {
@@ -451,9 +502,9 @@
       })),
       plaza: [0, 1].map((s) => bakeIsoBlock({
         style: 'stone',
-        base: isNight ? '#635c52' : isDusk ? '#948979' : '#c7bba6',
-        shade: isNight ? '#4d473f' : isDusk ? '#786e60' : '#a89c88',
-        hi: isNight ? '#7d7568' : isDusk ? '#b3a796' : '#e3d9c5',
+        base: isNight ? '#635c52' : isDusk ? '#948979' : '#b5a38e',
+        shade: isNight ? '#4d473f' : isDusk ? '#786e60' : '#978372',
+        hi: isNight ? '#7d7568' : isDusk ? '#b3a796' : '#cab59d',
         mortar: isNight ? '#2b2723' : '#524b42',
         accent: isWinter ? '#d8e9f5' : '#5a7d4a',
         cliff: stoneCliff,

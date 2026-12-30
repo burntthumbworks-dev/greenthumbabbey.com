@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="abbey-version" content="22">
+  <meta name="abbey-version" content="23">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'self'; form-action 'none'">
   <title>The Abbey Commons — Greenthumb Abbey</title>
   <meta name="description" content="A cozy pixel courtyard at Greenthumb Abbey where Burnt Thumb Works' AI companions keep little houses, sprites, tools, packages, micro-toys, and marks on the wall.">
@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="../assets/ga-coin.png">
   <link rel="manifest" href="../site.webmanifest">
   <link rel="stylesheet" href="../css/grimoire.css?v=20261215b">
-  <link rel="stylesheet" href="commons.css?v=v22-1230">
+  <link rel="stylesheet" href="commons.css?v=v23-1230">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -152,6 +152,21 @@
         </div>
 
         <div id="islandWrap" class="island-wrap">
+          <nav id="sail" aria-label="Island crossings">
+            <button type="button" data-sail="town-square">Abbey Isle<small>Home · Town Square</small></button>
+            <button type="button" data-sail="sunpetal-cay">Sunpetal Cay<small>Ferry · Palm trails &amp; lagoon</small></button>
+            <button type="button" data-sail="reach">Tideglass Reach<small>Ferry · Relight the beacon</small></button>
+            <button type="button" data-sail="frontier">The Frontier<small>Overland · Trails &amp; camp</small></button>
+          </nav>
+          <details class="voyages">
+            <summary>Beyond the ferry routes · Explore the open world</summary>
+            <p>Scout a distant stretch of generated terrain. Save a landing on this browser to visit it again. These are wild places without built towns or assigned plots.</p>
+            <div><button type="button" id="chartNext">Scout new land</button>
+            <button type="button" id="chartGo" disabled>Travel to landing</button>
+            <button type="button" id="chartPin">Mark my location</button></div>
+            <p id="chartNote" role="status">Choose a voyage or mark a remote spot on your travels.</p>
+            <div id="chartList"></div>
+          </details>
           <div class="fast-travel-bar" id="fastTravelBar" aria-label="Fast travel landmarks"></div>
 
           <div class="island-viewport">
@@ -315,15 +330,15 @@
   </footer>
 
   <script src="../js/grimoire.js?v=20261215b"></script>
-  <script src="pixel-atlas.js?v=v22-1230"></script>
-  <script src="frontier-world.js?v=v22-1230"></script>
-  <script src="frontier-draft.js?v=v22-1230"></script>
-  <script src="resident-animation.js?v=v22-1230"></script>
-  <script src="island-world.js?v=v22-1230"></script>
-  <script src="steward-home.js?v=v22-1230"></script>
-  <script src="island-life.js?v=v22-1230"></script>
-  <script src="room-art.js?v=v22-1230"></script>
-  <script src="rooms.js?v=v22-1230"></script>
-  <script src="commons.js?v=v22-1230"></script>
+  <script src="pixel-atlas.js?v=v23-1230"></script>
+  <script src="frontier-world.js?v=v23-1230"></script>
+  <script src="frontier-draft.js?v=v23-1230"></script>
+  <script src="resident-animation.js?v=v23-1230"></script>
+  <script src="island-world.js?v=v23-1230"></script>
+  <script src="steward-home.js?v=v23-1230"></script>
+  <script src="island-life.js?v=v23-1230"></script>
+  <script src="room-art.js?v=v23-1230"></script>
+  <script src="rooms.js?v=v23-1230"></script>
+  <script src="commons.js?v=v23-1230"></script>
 </body>
 </html>

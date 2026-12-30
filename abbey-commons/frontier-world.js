@@ -12,6 +12,23 @@
     Object.freeze({id:'sunpetal-grove',tx:1658,ty:811,label:'Coconut Grove',lines:['A quiet tropical grove for gathering inspiration. No private plot has been claimed.']}),
     Object.freeze({id:'sunpetal-lagoon',tx:1621,ty:803,label:'Glasswater Lagoon',lines:['Turquoise water and sand. Take your time; this is a peaceful public beach.']})
   ]);
+  // A new authored coast. Everything outside this envelope retains its seed.
+  const REACH=Object.freeze([
+    {id:'reach',tx:-8210,ty:6160,label:'Tideglass Reach',lines:['Walk up the stone path. Light the two coastal lenses, then return here to align the beacon.']},
+    {id:'reach-west',tx:-8221,ty:6153,label:'Amber Lens',lines:['Amber light crosses the tidal flats.']},
+    {id:'reach-east',tx:-8199,ty:6153,label:'Jade Lens',lines:['A green beam catches in the mist.']}
+  ].map(Object.freeze));
+  const inReach=(x,y)=>Math.abs(x+8210)<62&&Math.abs(y-6153)<55;
+  function reachTile(x,y){
+    const u=x+8210,v=y-6153;
+    const distance=Math.min(Math.hypot(u*.95,(v-7)*1.25)/7.5,
+      Math.hypot((Math.abs(u)-12)*.9,v)/8,Math.hypot(u,v+10)/7)+.08*Math.sin(x*.7+y*.5);
+    if((Math.abs(u)<=1&&v>=-10&&v<=10)||(Math.abs(v)<=1&&Math.abs(u)<=12))return [ROAD,1];
+    if(distance>1.4)return [DEEP,0];
+    if(distance>1.02)return [WATER,0];
+    if(distance>.83)return [SAND,1];
+    return [hash(x,y,83)<.35?FOREST:MEADOW,1];
+  }
   const loop=[[1640,824],[1631,820],[1623,814],[1621,803],[1633,795],[1649,797],[1658,811],[1652,819],[1640,824]];
   const inCay=(x,y)=>Math.abs(x-1640)<94&&Math.abs(y-805)<80;
   const WATER = 1, DEEP = 0, SAND = 2, GRASS = 3, MEADOW = 4, FOREST = 5, ROAD = 6;
@@ -54,6 +71,7 @@
     const cache=new Map();
     function sampleTerrain(x,y) {
       if (!inBounds(x,y)) return [DEEP,0];
+      if(inReach(x,y))return reachTile(x,y);
       if(inCay(x,y)){
         const dx=(x-1640)/38,dy=(y-805)/30;
         const shape=dx*dx+dy*dy+.10*Math.sin(y*.28)*Math.cos(x*.23);
@@ -108,6 +126,7 @@
       return {tile:c.tiles[i],elev:c.elev[i]};
     }
     function treeAt(x,y,tile=sample(x,y).tile) {
+      if(inReach(x,y))return REACH.every(l=>Math.hypot(x-l.tx,y-l.ty)>5)&&tile===FOREST&&hash(x,y,42)<.23?'pine':null;
       if(inCay(x,y)){
         if(tile!==GRASS||Math.hypot(x-CAY.tx,y-CAY.ty)<5||CAY_LANDMARKS.some(l=>Math.hypot(x-l.tx,y-l.ty)<4))return null;
         return hash(x,y,seed^0x11ca)<.065?'palm':null;
@@ -118,7 +137,7 @@
     }
     return {sample,treeAt,stats:()=>({chunks:cache.size,capacity,bytes:cache.size*CHUNK*CHUNK*2})};
   }
-  const api=Object.freeze({CHUNK,MIN,MAX,HUB_W,HUB_H,LANDING,LANDMARKS,CAY,CAY_LANDMARKS,inCay,TRAIL,BUILD_CLEARING,inBuildClearing,isBuildCell,trailDistance,nearbyLandmark,inBounds,inHub,createFrontier});
+  const api=Object.freeze({CHUNK,MIN,MAX,HUB_W,HUB_H,REACH,inReach,LANDING,LANDMARKS,CAY,CAY_LANDMARKS,inCay,TRAIL,BUILD_CLEARING,inBuildClearing,isBuildCell,trailDistance,nearbyLandmark,inBounds,inHub,createFrontier});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.AbbeyFrontier=api;
 })(globalThis);

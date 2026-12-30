@@ -1102,7 +1102,59 @@
       })),
       { id: 'harbor', label: 'South Harbor Pier', active: false },
     ];
+    stops.push(...(window.AbbeyFrontier?.REACH||[]).map(l=>({id:l.id,label:'Sail · '+l.label,active:true})));
     fastTravelStops = stops;
+    const key='abbey.chart.v1', find=id=>document.getElementById(id);
+    let log={},next=null,marks=[];
+    try{log=JSON.parse(localStorage.getItem(key))||{}}catch{}
+    let serial=Number.isSafeInteger(log.serial)&&log.serial>=0?log.serial:0;
+    if(Array.isArray(log.marks))marks=log.marks.slice(0,24).filter(m=>m&&window.AbbeyFrontier.inBounds(m.tx,m.ty));
+    function saveChart(){
+      try{localStorage.setItem(key,JSON.stringify({serial,marks}))}
+      catch{find('chartNote').textContent+=' · Session only'}
+    }
+    function visit(pt){
+      if(!frontierDraftBar?.hidden)setFrontierDraftOpen(false);
+      if(!islandController.sailTo(pt.tx,pt.ty)){find('chartNote').textContent='That landing is no longer clear.';return}
+      setCourtyardView('island');islandCanvas.focus();islandCanvas.scrollIntoView({block:'center'});
+      find('chartNote').textContent='Landed at '+pt.tx+', '+pt.ty+'. Mark this spot to return later.';
+    }
+    function showMarks(){
+      find('chartList').replaceChildren();
+      for(const m of marks){
+        const b=document.createElement('button');b.type='button';b.textContent='Return · '+m.tx+', '+m.ty;b.onclick=()=>visit(m);
+        find('chartList').append(b);
+      }
+    }
+    showMarks();
+    find('chartNext').onclick=()=>{
+      next=null;
+      // Survey at most eight small patches, never enumerate the world.
+      for(let i=0;i<8&&!next;i++){
+        serial=(serial+1)%100000000;
+        const x=((serial*40503+281)%65280)-32640,y=((serial*27641+21975)%65280)-32640;
+        for(let j=0;j<24&&!next;j++){
+          const tx=x+j%6,ty=y+Math.floor(j/6);
+          const a=islandController.chartLanding(tx,ty);
+          if(a&&[[1,0],[-1,0],[0,1],[0,-1]].every(([u,v])=>islandController.chartLanding(tx+u,ty+v)))next=a;
+        }
+      }
+      find('chartGo').disabled=!next;
+      find('chartNote').textContent=next?next.terrain+' · '+next.tx+', '+next.ty+' · '+Math.round(Math.hypot(next.tx-120,next.ty-90)).toLocaleString()+' tiles from town':'Open sea. Scout again.';
+      saveChart();
+    };
+    find('chartGo').onclick=()=>{if(next)visit(next)};
+    find('chartPin').onclick=()=>{
+      const here=islandController.getPosition(),tx=Math.floor(here.tx),ty=Math.floor(here.ty);
+      if(!islandController.chartLanding(tx,ty)){find('chartNote').textContent='Use the local stops near the Abbey. Mark a distant landing instead.';return}
+      if(marks.some(m=>m.tx===tx&&m.ty===ty)){find('chartNote').textContent='Already marked.';return}
+      if(marks.length>=24){find('chartNote').textContent='All 24 marks are in use.';return}
+      marks.push({tx,ty});showMarks();find('chartNote').textContent='Marked '+tx+', '+ty+'.';saveChart();
+    };
+    document.querySelectorAll('[data-sail]').forEach(b=>b.onclick=()=>{
+      const index=stops.findIndex(stop=>stop.id===b.dataset.sail);
+      if(index>=0){fastTravelBar.children[index].click();islandCanvas.scrollIntoView({block:'center'})}
+    });
 
     for (const [idxStop, stop] of stops.entries()) {
       const btn = document.createElement('button');
