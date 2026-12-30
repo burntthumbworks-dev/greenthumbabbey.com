@@ -1020,7 +1020,14 @@
           ...estates.map(estate=>[estate,{type:'house',estate}])
         ]){
           const p=toIso(site.tx-.5,site.ty-(action.venue?1:1.5),site.elev??(site.id==='has-hall'?3:2));
-          if(Math.abs(isoX-p.x)<(action.estate?53:36)&&isoY>=p.y-(action.estate?90:54)&&isoY<=p.y+9){
+          const dx=isoX-p.x,dy=isoY-p.y;
+          // Match the stepped eaves, cupola and the two sloping foundations.
+          // Open paving on either side of the door must stay walkable.
+          const hit=site.id==='town-hall'
+            ? (Math.abs(dx)<=16 && dy>=-116 && dy<=-59) ||
+              (Math.abs(dx)<=59 && dy>=-77+Math.abs(dx+7)*.56 && dy<=20-Math.floor(Math.abs(dx-8)/2))
+            : Math.abs(dx)<(action.estate?53:36)&&dy>=-(action.estate?90:54)&&dy<=9;
+          if(hit){
             walkTo(site.doorTx,site.doorTy,action);return;
           }
         }
@@ -1658,36 +1665,96 @@
       const baseY = sy + 2;
 
       if (venue.id === 'town-hall') {
-        const hw = 32;
-        const bh = 24;
-        drawPixelIsoWall(sx - hw, baseY - bh - 16, hw, bh, 1, '#ebe0cc', '#d4c5aa', '#faf4e6', '#5e4b3a', true);
-        drawPixelIsoWall(sx, baseY - bh, hw, bh, -1, '#bfb39c', '#a39782', '#d4c8b2', '#45392c', true);
-        drawPixelIsoRoof(sx, baseY - bh - 34, hw + 3, 18, '#2e4e6e', '#223b54', '#1d334a', '#142436', isWinter);
-
-        // Clock tower
-        const ty = baseY - bh - 50;
-        px(sx - 7, ty, 14, 18, INK);
-        px(sx - 6, ty + 1, 6, 16, '#ebe0cc');
-        px(sx, ty + 1, 6, 16, '#bfb39c');
-        // Golden pyramid spire
-        for (let r = 0; r < 8; r++) {
-          px(sx - r, ty - 8 + r, r * 2 + 1, 1, r % 2 ? '#c69c46' : '#f2c96b');
+        // Four by three tile footprint, measured from the centres of the blocked cells.
+        // The front corner is half a tile right and 2.5 half-tiles down.
+        const at = (x,y,w,h,c) => px(sx+x,sy+y,w,h,c);
+        const gold = '#e4a746', brass = '#98502b', light = '#fff2ae';
+        const timber = '#66382c', ivory = '#fff0cf', slate = '#213353';
+        const glass = isDusk ? '#ffaf44' : '#83c9d0';
+        for (let x=-56; x<56; x++) {
+          const sun=x<8, d=Math.abs(x-8), floor=20-Math.floor(d/2);
+          const u=sun?x+56:x-8;
+          at(x,floor-35,1,36,INK);
+          at(x,floor-33,1,32,sun?'#ebc993':'#ad8064');
+          for(let h=4;h<31;h+=5){
+            const joint=(u+h*4)%9;
+            at(x,floor-h,1,1,sun?'#d5ac81':'#926756');
+            if(joint===0) at(x,floor-h-4,1,4,sun?'#dbb586':'#996e5b');
+            else if(joint<5) at(x,floor-h-4,1,1,sun?'#f7dca8':'#be9175');
+          }
+          if(u%16<3) at(x,floor-32,1,30,u%16===0?timber:sun?ivory:'#d7aa7e');
+          at(x,floor-4,1,4,sun?'#876150':'#594450');
+          at(x,floor-5,1,1,sun?ivory:'#c29a81');
+          at(x,floor-33,1,3,timber);
+          at(x,floor-30,1,1,gold);
         }
-        // Live real-time pixel clock face
-        px(sx - 5, ty + 4, 5, 5, '#fffdf5');
-        px(sx - 3, ty + 5, 1, 2, INK);
-        px(sx - 3, ty + 6, 2, 1, INK);
-
-        // Arched grand door + glowing window
-        px(sx - 14, baseY - 14, 8, 12, INK);
-        px(sx - 13, baseY - 13, 6, 11, '#7a4b2c');
-        px(sx + 8, baseY - 12, 12, 8, INK);
-        px(sx + 9, baseY - 11, 10, 6, '#ffd770');
-        if (calendar.holiday === 'Christmas') {
-          px(sx - 12, baseY - 17, 4, 4, '#2d703f');
-          px(sx - 11, baseY - 16, 2, 2, '#e84a3c');
+        // Leaded arched lights and recessed oak doors.
+        for(const x of [-48,-32,-16,0,16,32,48]){
+          const door=x===-16, r=door?7:5;
+          const y=20-Math.abs(x-8)/2-(door?0:8);
+          for(let k=-r;k<=r;k++){
+            const h=(door?19:11)+Math.round(Math.sqrt(r*r-k*k));
+            at(x+k,y-h,1,h,INK);
+            if(Math.abs(k)<r) at(x+k,y-h+1,1,h-2,gold);
+            if(Math.abs(k)<r-1) at(x+k,y-h+3,1,h-4,door?(k%3?'#a75331':timber):glass);
+          }
+          at(x,y-(door?22:14),1,door?22:14,INK);
+          at(x-r+1,y-(door?17:9),r*2-1,1,timber);
+          at(x-r-1,y,r*2+3,2,INK);
+          at(x-r,y,2*r+1,1,isWinter?'#edfaff':ivory);
+          for(const k of [-2,2]){
+            if(door) at(x+k,y-8,2,2,light);
+            else at(x+k,y-12,1,3,light);
+          }
         }
-        drawPixelLabel(sx, ty - 20, 'ABBEY TOWN HALL');
+        // Blue slate roof, copper trim and snow retained on individual courses.
+        for(let x=-59;x<=59;x++){
+          const d=Math.abs(x-8), edge=-15-Math.floor(d/2);
+          const top=-77+Math.round(Math.abs(x+7)*(x<-7?29/52:37/66));
+          const sun=x<8;
+          at(x,top,1,edge-top+4,INK);
+          at(x,edge+1,1,1,sun?gold:brass);
+          at(x,edge,1,1,slate);
+          for(let h=1;h<edge-top;h++){
+            const row=(edge-top-h)%5, seam=(x+120+Math.floor(h/5)*3)%8;
+            let c=sun?'#39658a':'#243f62';
+            if(row===0||seam===0)c=sun?'#244463':'#172942';
+            else if(row===1&&seam<6)c=sun?'#6794af':'#406582';
+            if(isWinter && h<5+(x*x%7)/2)c=h<4?'#ffffff':'#bad8ed';
+            at(x,top+h,1,1,c);
+          }
+        }
+        // Clock cupola, gilded bell cap and a split pennant.
+        at(-15,-91,30,31,INK);
+        at(-14,-89,20,27,ivory);
+        at(6,-89,8,27,'#bf8559');
+        for(const x of [-13,4,12]) at(x,-89,2,27,timber);
+        for(const y of [-90,-65]){
+          at(-16,y,32,4,INK);at(-15,y+1,30,2,gold);at(-15,y+1,20,1,light);
+        }
+        for(let r=0;r<=15;r++){
+          const w=Math.floor(r*r/17)+3;
+          at(-w,-106+r,2*w+1,1,INK);
+          at(-w+1,-106+r,w,1,gold);at(1,-106+r,w-1,1,brass);
+          at(1-w,-106+r,2,1,light);
+        }
+        at(0,-115,1,9,INK);at(1,-114,10,5,'#aa3741');
+        at(1,-114,11,1,'#ff7951');at(1,-110,11,1,timber);
+        at(-1,-117,3,3,gold);
+        for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++){
+          const d=x*x+y*y;
+          if(d<=68) at(x-4,y-77,1,1,d>51?INK:d>37?gold:isDusk?light:ivory);
+        }
+        for(const [x,y] of [[0,5],[0,-5],[5,0],[-5,0]])at(x-4,y-77,1,1,brass);
+        const now=new Date();
+        for(const [t,len] of [[now.getMinutes()/60,5],[(now.getHours()+now.getMinutes()/60)/12,3]]){
+          for(let i=0;i<=len;i++)at(-4+Math.sin(t*2*Math.PI)*i,-77-Math.cos(t*2*Math.PI)*i,1,1,INK);
+        }
+        at(-4,-77,1,1,gold);
+        if(calendar.holiday==='Christmas'){
+          at(-19,-10,7,5,'#276244');at(-17,-8,3,2,'#e84a3c');
+        }
+        if(sy>=134)drawPixelLabel(sx,sy-130,'ABBEY TOWN HALL');
         return;
       }
 
