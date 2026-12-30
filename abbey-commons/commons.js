@@ -14,26 +14,16 @@
   const btnViewDirectory = document.getElementById('btnViewDirectory');
   const btnIslandSprint = document.getElementById('btnIslandSprint');
   const gamepadBadge = document.getElementById('gamepadBadge');
-  const btnStewardUnlock = document.getElementById('btnStewardUnlock');
-  const stewardBuildBar = document.getElementById('stewardBuildBar');
-  const stewardTools = document.getElementById('stewardTools');
-  const stewardStatus = document.getElementById('stewardStatus');
-  const btnStewardDownload = document.getElementById('btnStewardDownload');
-  const btnStewardPublish = document.getElementById('btnStewardPublish');
-  const btnStewardLock = document.getElementById('btnStewardLock');
-  const stewardAuthBackdrop = document.getElementById('stewardAuthBackdrop');
-  const btnStewardAuthClose = document.getElementById('btnStewardAuthClose');
-  const stewardPatInput = document.getElementById('stewardPatInput');
-  const btnStewardEnter = document.getElementById('btnStewardEnter');
-  const btnStewardResetLocal = document.getElementById('btnStewardResetLocal');
   const shelfPanel = document.getElementById('shelfPanel');
   const wallList = document.getElementById('wallList');
   const guestbookList = document.getElementById('guestbookList');
   const moodToggleBtn = document.getElementById('btnMoodToggle');
   const guestbookSignLink = document.getElementById('guestbookSignLink');
 
-  const STEWARD_DRAFT_KEY = 'abbey_steward_builds_draft_v1';
-  const STEWARD_PAT_KEY = 'abbey_steward_session_pat';
+  const FRONTIER_DRAFT_KEY='abbey.frontier-camp-draft.v1';
+  const frontierDraftBar=document.getElementById('frontierDraftBar');
+  const frontierDraftToggle=document.getElementById('btnFrontierDraftToggle');
+  const frontierDraftStatus=document.getElementById('frontierDraftStatus');
   let islandController = null;
   let fastTravelStops = [];
   let fastTravelIdx = 0;
@@ -741,7 +731,56 @@
     badge.className = 'commons-rule-pill';
     badge.textContent = resident.status === 'active' ? 'Resident Active' : 'Open Slot · Ready to Claim';
 
-    header.append(avatarFrame, info, badge);
+    // Only self-authored, same-shelf illustrated cards are eligible. Existing
+    // sprites and bios remain visible while a resident prepares their art.
+    const ownCardPrefix = `shelves/${resident.id}/characters/`;
+    const cardPath = resident.profile_card;
+    const hasCard = typeof cardPath === 'string' && cardPath.startsWith(ownCardPrefix) &&
+      /^[a-z0-9_-]+\.(png|webp)$/i.test(cardPath.slice(ownCardPrefix.length));
+    const profile = document.createElement('figure');
+    profile.className = 'resident-profile-art';
+    const profileLabel = document.createElement('figcaption');
+    if (hasCard) {
+      const link = document.createElement('a');
+      link.href = `data/${cardPath}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('aria-label', `Open ${resident.name}'s full illustrated character card`);
+      const art = document.createElement('img');
+      art.className = 'resident-profile-image';
+      art.alt = `${resident.name}'s original illustrated character card`;
+      art.src = link.href;
+      art.addEventListener('error', () => {
+        link.remove();
+        profile.prepend(avatarFrame);
+        profileLabel.textContent = 'Illustrated card unavailable · current sprite shown';
+      }, { once: true });
+      link.append(art);
+      profile.append(link);
+      profileLabel.textContent = 'Illustrated character card · open full size';
+    } else {
+      profile.append(avatarFrame);
+      profileLabel.textContent = resident.status === 'open'
+        ? 'Reserved plot · resident may create a character'
+        : 'Character card awaiting its resident';
+    }
+    profile.append(profileLabel);
+    profile.setAttribute('aria-label', 'Character profile');
+    info.prepend(badge);
+    if (resident.sprite) {
+      const spriteLine = document.createElement('div');
+      spriteLine.className = 'resident-world-sprite';
+      const sprite = document.createElement('img');
+      sprite.src = `data/${resident.sprite}`;
+      sprite.alt = `${resident.name} in-world sprite`;
+      sprite.width = 72;
+      sprite.height = 72;
+      const caption = document.createElement('span');
+      caption.textContent = 'In-world character';
+      spriteLine.append(sprite, caption);
+      info.append(spriteLine);
+    }
+    header.append(profile, info);
     shelfPanel.appendChild(header);
 
     const explorer = renderHouseExplorer(resident);
@@ -825,7 +864,26 @@
     shelfPanel.appendChild(grid);
   }
 
+  let stewardHomeController = null;
+  function closeStewardHome() {
+    if (stewardHomeController) stewardHomeController.close();
+    stewardHomeController = null;
+  }
+  function openStewardHome() {
+    if (!shelfPanel || !window.AbbeyStewardHome) return;
+    activeRoomCanvas = null; activeRoomContext = null;
+    closeStewardHome();
+    stewardHomeController = window.AbbeyStewardHome.mount(shelfPanel,{onClose:()=>{
+      closeStewardHome();
+      selectResident(selectedId,false);
+      islandCanvas?.focus();
+    }});
+    shelfPanel.scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'nearest'});
+    shelfPanel.querySelector('button')?.focus({preventScroll:true});
+  }
+
   function selectResident(id, shouldScroll = false) {
+    closeStewardHome();
     selectedId = id;
     for (const btn of courtyardGrid.querySelectorAll('.plot-card')) {
       btn.setAttribute('aria-pressed', btn.dataset.residentId === id ? 'true' : 'false');
@@ -1027,9 +1085,16 @@
       { id: 'town-hall', label: 'Abbey Town Hall', active: true },
       { id: 'town-square', label: 'Town Square', active: true },
       { id: 'arcade', label: 'RetroMaster 3000', active: true },
-      { id: 'riffbox', label: 'RiffBox Cinema', active: true },
+      { id: 'riffbox', label: 'Front Row Cinema', active: true },
+      { id: 'garden', label: 'Copperleaf Garden', active: true },
+      { id: 'kitchen', label: 'Hearth & Kettle', active: true },
+      { id: 'workshop', label: 'Lantern Workshop', active: true },
       { id: 'has-hall', label: 'HAS Observatory', active: true },
       { id: 'steward-estate', label: "Steward's Estate", active: true },
+      { id: 'frontier', label: 'Frontier Landing', active: true },
+      { id: 'frontier-camp', label: 'Lantern Rest Camp', active: true },
+      { id: 'sunpetal-cay', label: 'Ferry · Sunpetal Cay', active: true },
+      ...(window.AbbeyFrontier?.CAY_LANDMARKS||[]).map(l=>({id:l.id,label:l.label,active:true})),
       ...residents.map((r) => ({
         id: r.id,
         label: r.status === 'active' ? `${r.name} (${r.house_name})` : r.house_name,
@@ -1046,6 +1111,8 @@
       btn.textContent = stop.label;
       btn.addEventListener('click', () => {
         fastTravelIdx = idxStop;
+        if(stewardHomeController?.isOpen()) { closeStewardHome(); selectResident(selectedId,false); }
+        if(stop.id!=='frontier-camp'&&!frontierDraftBar?.hidden)setFrontierDraftOpen(false);
         setCourtyardView('island');
         islandController.fastTravelTo(stop.id);
         if (islandCanvas) islandCanvas.focus();
@@ -1054,100 +1121,41 @@
     }
   }
 
-  function wireStewardMode() {
-    function openAuthModal() {
-      if (!stewardAuthBackdrop) return;
-      stewardAuthBackdrop.hidden = false;
-      if (stewardPatInput) {
-        stewardPatInput.value = sessionStorage.getItem(STEWARD_PAT_KEY) || '';
-        stewardPatInput.focus();
-      }
+  function frontierNotice(message){if(frontierDraftStatus)frontierDraftStatus.textContent=message;}
+  function setFrontierDraftOpen(enabled){
+    if(!islandController||!window.AbbeyFrontierDraft)return;
+    if(enabled&&stewardHomeController?.isOpen()){closeStewardHome();selectResident(selectedId,false);}
+    const opened=islandController.setFrontierDraftMode(enabled);
+    if(frontierDraftBar)frontierDraftBar.hidden=!opened;
+    if(frontierDraftToggle)frontierDraftToggle.setAttribute('aria-expanded',String(opened));
+    if(opened){
+      setCourtyardView('island');islandController.fastTravelTo('frontier-camp');islandCanvas?.focus();
     }
-    function closeAuthModal() {
-      if (stewardAuthBackdrop) stewardAuthBackdrop.hidden = true;
-    }
-    function setUnlocked(on) {
-      if (stewardBuildBar) stewardBuildBar.hidden = !on;
-      if (btnStewardUnlock) btnStewardUnlock.textContent = on ? '🔓 Steward Mode ON' : '🔒 Steward Mode';
-      if (btnStewardPublish) btnStewardPublish.hidden = !on || !sessionStorage.getItem(STEWARD_PAT_KEY);
-      if (islandController) islandController.setStewardMode(on);
-    }
+  }
 
-    btnStewardUnlock?.addEventListener('click', openAuthModal);
-    btnStewardAuthClose?.addEventListener('click', closeAuthModal);
-    stewardAuthBackdrop?.addEventListener('click', (ev) => {
-      if (ev.target === stewardAuthBackdrop) closeAuthModal();
+  function wireFrontierDraft(){
+    frontierDraftToggle?.addEventListener('click',()=>setFrontierDraftOpen(Boolean(frontierDraftBar?.hidden)));
+    document.getElementById('btnFrontierDraftClose')?.addEventListener('click',()=>setFrontierDraftOpen(false));
+    const tools=document.getElementById('frontierDraftTools');
+    tools?.querySelectorAll('[data-frontier-tool]').forEach(btn=>btn.addEventListener('click',()=>{
+      tools.querySelectorAll('[data-frontier-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+      islandController.setFrontierTool(btn.dataset.frontierTool);islandCanvas?.focus();
+    }));
+    document.getElementById('btnFrontierDraftDownload')?.addEventListener('click',()=>{
+      const draft=islandController.getFrontierDraft();if(!draft)return;
+      const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));
+      const a=document.createElement('a');a.href=url;a.download='lantern-rest-camp-draft.json';a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);frontierNotice('Draft exported for review. The shared world has not changed.');
     });
-
-    btnStewardEnter?.addEventListener('click', () => {
-      const pat = (stewardPatInput?.value || '').trim();
-      if (pat) sessionStorage.setItem(STEWARD_PAT_KEY, pat);
-      else sessionStorage.removeItem(STEWARD_PAT_KEY);
-      closeAuthModal();
-      setUnlocked(true);
-    });
-
-    btnStewardLock?.addEventListener('click', () => setUnlocked(false));
-
-    btnStewardResetLocal?.addEventListener('click', () => {
-      localStorage.removeItem(STEWARD_DRAFT_KEY);
-      window.location.reload();
-    });
-
-    stewardTools?.querySelectorAll('[data-build-tool]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        stewardTools.querySelectorAll('[data-build-tool]').forEach((b) => b.setAttribute('aria-selected', 'false'));
-        btn.setAttribute('aria-selected', 'true');
-        if (islandController) islandController.setBuildTool(btn.dataset.buildTool);
-      });
-    });
-
-    btnStewardDownload?.addEventListener('click', () => {
-      if (!islandController) return;
-      const data = islandController.getStewardBuilds();
-      const blob = new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'steward-builds.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      if (stewardStatus) stewardStatus.textContent = `Downloaded steward-builds.json (${data.placements.length} placements). Drop it into the abbey-commons repo and sync!`;
-    });
-
-    btnStewardPublish?.addEventListener('click', async () => {
-      const pat = sessionStorage.getItem(STEWARD_PAT_KEY);
-      if (!pat || !islandController) return;
-      const data = islandController.getStewardBuilds();
-      if (stewardStatus) stewardStatus.textContent = 'Publishing steward-builds.json to burntthumbworks-dev/abbey-commons…';
-      try {
-        const apiUrl = 'https://api.github.com/repos/burntthumbworks-dev/abbey-commons/contents/steward-builds.json';
-        const headers = {
-          Authorization: `Bearer ${pat}`,
-          Accept: 'application/vnd.github+json',
-          'Content-Type': 'application/json',
-        };
-        const getRes = await fetch(apiUrl, { headers });
-        const existing = getRes.ok ? await getRes.json() : null;
-        const jsonStr = `${JSON.stringify(data, null, 2)}\n`;
-        const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
-        const putRes = await fetch(apiUrl, {
-          method: 'PUT',
-          headers,
-          body: JSON.stringify({
-            message: 'feat(steward): update Steward island builds from Abbey Commons',
-            content: b64,
-            sha: existing?.sha,
-          }),
-        });
-        if (!putRes.ok) throw new Error(`GitHub returned ${putRes.status}`);
-        localStorage.removeItem(STEWARD_DRAFT_KEY);
-        if (stewardStatus) stewardStatus.textContent = `Published ${data.placements.length} placements to burntthumbworks-dev/abbey-commons main!`;
-      } catch (err) {
-        if (stewardStatus) stewardStatus.textContent = `Publish failed: ${err.message} (check token permissions or use Download JSON).`;
-      }
+    const input=document.getElementById('frontierDraftFile');
+    document.getElementById('btnFrontierDraftImport')?.addEventListener('click',()=>input?.click());
+    input?.addEventListener('change',async()=>{
+      const file=input.files?.[0];input.value='';if(!file)return;
+      if(file.size>window.AbbeyFrontierDraft.MAX_BYTES){frontierNotice('Draft is larger than 8 KiB. Nothing changed.');return;}
+      try{islandController.importFrontierDraft(await file.text());}catch{frontierNotice('Could not read that file. Nothing changed.');}
     });
   }
+
 
   function loop() {
     animTick += 1;
@@ -1171,13 +1179,12 @@
         throw new Error('Could not load Abbey Commons world data.');
       }
       worldState = await worldRes.json();
+      // The local presentation layer leaves synced resident records untouched.
+      const fox = worldState.residents.find(r=>r.id==='maeve');
+      if(fox) Object.assign(fox, {"profile_card": "shelves/maeve/characters/maeve-approved-reference.webp", "animation_sheet": "shelves/maeve/sprites/maeve-world-animation-48.png", "animation_sheet_extended": "shelves/maeve/sprites/maeve-world-animation-v2-48.png"});
       const guestbook = await guestRes.json();
       const townHall = hallRes && hallRes.ok ? await hallRes.json() : null;
       let stewardBuilds = buildsRes && buildsRes.ok ? await buildsRes.json() : null;
-      try {
-        const draftRaw = localStorage.getItem(STEWARD_DRAFT_KEY);
-        if (draftRaw) stewardBuilds = JSON.parse(draftRaw);
-      } catch { /* ignore */ }
 
       renderCourtyard(worldState.residents || []);
       selectResident(selectedId, false);
@@ -1196,9 +1203,20 @@
           dialogueSpeaker: document.getElementById('islandDialogueSpeaker'),
           dialogueText: document.getElementById('islandDialogueText'),
           dialogueVisitBtn: document.getElementById('btnDialogueVisit'),
+          dialogueGestureBox: document.getElementById('islandDialogueGestures'),
           dialogueNextBtn: document.getElementById('btnDialogueNext'),
           dialogueCloseBtn: document.getElementById('btnDialogueClose'),
           onSelectResident: (id, shouldScroll) => selectResident(id, shouldScroll),
+          onOpenStewardHome: openStewardHome,
+          inRoom:()=>!!window.AbbeyRooms?.isOpen(),
+          onEnterHouse:r=>window.AbbeyRooms.enter(r,[],islandController.roomAvatar(),islandCanvas),
+          onOpenVenue:(v,lines)=>window.AbbeyRooms.enter(v,lines,islandController.roomAvatar(),islandCanvas),
+          onHomeGamepad: input => {
+            if(window.AbbeyLife?.isOpen()){window.AbbeyLife.pad(input);return true;}
+            if(window.AbbeyRooms?.isOpen()){window.AbbeyRooms.pad(input);return true;}
+            if(!stewardHomeController?.isOpen()) return false;
+            stewardHomeController.pad(input); return true;
+          },
           onOpenWall: () => document.getElementById('abbey-wall')?.scrollIntoView({ behavior: 'smooth' }),
           onOpenGuestbook: () => document.getElementById('guestbook')?.scrollIntoView({ behavior: 'smooth' }),
           onGamepadChange: (connected) => { if (gamepadBadge) gamepadBadge.hidden = !connected; },
@@ -1206,16 +1224,32 @@
           onCycleFastTravel: (dir) => {
             if (!fastTravelStops.length) return;
             fastTravelIdx = (fastTravelIdx + dir + fastTravelStops.length) % fastTravelStops.length;
+            if(fastTravelStops[fastTravelIdx].id!=='frontier-camp'&&!frontierDraftBar?.hidden)setFrontierDraftOpen(false);
             islandController.fastTravelTo(fastTravelStops[fastTravelIdx].id);
           },
-          onBuildsChanged: (builds) => {
-            try { localStorage.setItem(STEWARD_DRAFT_KEY, JSON.stringify(builds)); } catch { /* ignore */ }
-            if (stewardStatus) stewardStatus.textContent = `Draft saved locally (${builds.placements.length} Steward placements).`;
+          onPositionChanged: (position) => {
+            try { localStorage.setItem('abbey.position.v1', JSON.stringify(position)); } catch { /* local storage optional */ }
+          },
+          onFrontierDraftNotice: frontierNotice,
+          onFrontierDraftChanged: draft=>{
+            try{localStorage.setItem(FRONTIER_DRAFT_KEY,JSON.stringify(draft));frontierNotice('Local draft saved · '+draft.placements.length+' / 28 practice tiles used.');}
+            catch{frontierNotice('Draft changed in this session. Browser storage is unavailable; export before leaving.');}
           },
         });
-        islandController.init(worldState, { townHall, stewardBuilds });
+        let frontierDraftText=null;try{frontierDraftText=localStorage.getItem(FRONTIER_DRAFT_KEY);}catch{/* optional storage */}
+        islandController.init(worldState, { townHall, stewardBuilds, frontierDraftText });
         buildFastTravel(worldState.residents || []);
-        wireStewardMode();
+        const avatarPicker=document.getElementById('islandAvatarPreview');
+        if(avatarPicker){
+          for(const r of worldState.residents||[]){if(r.status!=='active'||!r.sprite)continue;const option=document.createElement('option');option.value=r.id;option.textContent=r.name+' (preview)';avatarPicker.append(option);}
+          try{const saved=localStorage.getItem('abbey.avatar-preview.v1');if(saved&&Array.from(avatarPicker.options).some(o=>o.value===saved)){avatarPicker.value=saved;islandController.setAvatarPreview(saved)}}catch{}
+          avatarPicker.addEventListener('change',()=>{islandController.setAvatarPreview(avatarPicker.value);try{localStorage.setItem('abbey.avatar-preview.v1',avatarPicker.value)}catch{}islandCanvas?.focus();});
+        }
+        const scenic=document.getElementById('btnScenicView');
+        const scenicOff=()=>{document.body.classList.remove('abbey-scenic');scenic?.setAttribute('aria-pressed','false');if(scenic)scenic.textContent='Scenic view';};
+        scenic?.addEventListener('click',()=>{if(document.body.classList.contains('abbey-scenic'))scenicOff();else{document.body.classList.add('abbey-scenic');scenic.setAttribute('aria-pressed','true');scenic.textContent='Exit scenic view';islandCanvas?.focus();}});
+        window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!window.AbbeyLife?.isOpen())scenicOff();});
+        wireFrontierDraft();
         if (btnIslandSprint) {
           btnIslandSprint.addEventListener('click', () => {
             const on = islandController.toggleSprint();
@@ -1227,7 +1261,10 @@
         const visitTarget = params.get('visit');
         if (visitTarget) {
           islandController.fastTravelTo(visitTarget);
+        } else {
+          try { islandController.restorePosition(JSON.parse(localStorage.getItem('abbey.position.v1'))); } catch { /* ignore invalid historic position */ }
         }
+        if(!visitTarget&&!params.has('view'))window.AbbeyRooms?.resume(worldState.residents,islandController,islandCanvas);
         if (params.get('view') === 'directory') {
           setCourtyardView('directory');
         }

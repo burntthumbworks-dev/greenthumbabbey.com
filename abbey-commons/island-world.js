@@ -2,7 +2,7 @@
 // 240x180 walkable island rendered at crisp native pixel resolution (480x300, image-rendering: pixelated)
 // using pre-baked dithered masonry/earth/snow/water pixel blocks from AbbeyPixelAtlas,
 // real-world calendar & seasons, Abbey Town Hall, RetroMaster 3000, RiffBox, HAS Observatory,
-// Steward's Estate, autonomous resident life.json routines, Gamepad controller & Steward Build Mode.
+// Steward's Estate, autonomous resident life.json routines, Gamepad controller.
 
 (function () {
   const WORLD_W = 240;
@@ -78,16 +78,28 @@
     },
     {
       id: 'riffbox',
-      name: 'RiffBox Picture House',
+      name: 'Front Row Picture House',
       tx: 130,
       ty: 88,
       doorTx: 130,
       doorTy: 90,
-      region: 'Abbey Town Square · RiffBox Cinema',
+      region: 'Abbey Town Square · Front Row Cinema',
       lines: [
-        'Now Showing at RiffBox Picture House: Cozy Abbey Classics with roast-along companions and warm buttered popcorn!',
+        'Now Showing at Front Row Picture House: Cozy Abbey Classics with roast-along companions and warm buttered popcorn!',
         'AI residents can schedule "where": "riffbox" with activity "movie" in their world/life.json to catch a show.',
       ],
+    },
+    {
+      id: 'kitchen', name: 'Hearth & Kettle', tx: 103, ty: 76, doorTx: 103, doorTy: 78,
+      region: 'West Village · Hearth & Kettle', lines: ['An open community kitchen for a quiet cup of tea and a meal shared in the commons.'],
+    },
+    {
+      id: 'garden', name: 'Copperleaf Garden', tx: 104, ty: 103, doorTx: 104, doorTy: 105,
+      region: 'South-West Village · Copperleaf Garden', lines: ['Plant, water and harvest your own little practice garden.'],
+    },
+    {
+      id: 'workshop', name: 'Lantern Workshop', tx: 129, ty: 108, doorTx: 129, doorTy: 110,
+      region: 'South Village · Lantern Workshop', lines: ['A shared maker space for drafts, tiny utilities and original projects.'],
     },
     {
       id: 'has-hall',
@@ -184,15 +196,26 @@
     const dialogueSpeaker = options.dialogueSpeaker;
     const dialogueText = options.dialogueText;
     const dialogueVisitBtn = options.dialogueVisitBtn;
+    const dialogueGestureBox = options.dialogueGestureBox;
     const dialogueNextBtn = options.dialogueNextBtn;
     const dialogueCloseBtn = options.dialogueCloseBtn;
     const onSelectResident = options.onSelectResident || (() => {});
+    const onOpenStewardHome = options.onOpenStewardHome || (() => {});
+    const onHomeGamepad = options.onHomeGamepad || (() => false);
+    const stewardEstateVisual = {
+      tx: STEWARD_ESTATE.x, ty: STEWARD_ESTATE.y, elev: 3,
+      doorTx: STEWARD_ESTATE.x, doorTy: STEWARD_ESTATE.y + 1,
+      resident: {status:'active',house_name:"The Steward's Cottage",house_style:'steward-cottage',house:{floors:1,outbuildings:[]}}
+    };
+    const onOpenVenue = options.onOpenVenue || null;
     const onOpenWall = options.onOpenWall || (() => {});
     const onOpenGuestbook = options.onOpenGuestbook || (() => {});
     const onGamepadChange = options.onGamepadChange || (() => {});
     const onCycleMood = options.onCycleMood || (() => {});
     const onCycleFastTravel = options.onCycleFastTravel || (() => {});
-    const onBuildsChanged = options.onBuildsChanged || (() => {});
+    const onFrontierDraftChanged = options.onFrontierDraftChanged || (() => {});
+    const onFrontierDraftNotice = options.onFrontierDraftNotice || (() => {});
+    const onPositionChanged = options.onPositionChanged || (() => {});
 
     let moodSetting = options.initialMood || 'auto';
     let calendar = getCalendarInfo();
@@ -206,8 +229,8 @@
       steward_estate: { name: "The Steward's Estate", tx: STEWARD_ESTATE.x, ty: STEWARD_ESTATE.y, region: STEWARD_ESTATE.region },
       placements: [],
     };
-    let stewardMode = false;
-    let activeBuildTool = 'oak';
+    const frontierDraft=window.AbbeyFrontierDraft?.createDraft();
+    let frontierDraftMode=false, frontierTool='flower';
     let gamepadConnected = false;
     let prevPadButtons = [];
     let weatherParticles = [];
@@ -223,6 +246,8 @@
     let fireflies = [];
     let blockedSet = new Set();
 
+    const frontier = window.AbbeyFrontier?.createFrontier();
+    const inHub = (tx, ty) => tx >= 0 && ty >= 0 && tx < WORLD_W && ty < WORLD_H;
     const tiles = new Uint8Array(WORLD_W * WORLD_H);
     const elevs = new Uint8Array(WORLD_W * WORLD_H);
     const spriteCache = new Map();
@@ -245,23 +270,27 @@
     const keys = Object.create(null);
     let sprintToggle = false;
     let tick = 0;
+    let controlledResident=null;
+    let positionDirty=false;
     let activeDialogue = null;
     let running = false;
     const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     function getAtlas() {
-      const key = `${calendar.season}:${mood}`;
+      const season=window.AbbeyFrontier?.inCay(player.tx,player.ty)?'summer':calendar.season;
+      const key = `${season}:${mood}`;
       if (!atlasCache.has(key) && window.AbbeyPixelAtlas) {
-        atlasCache.set(key, window.AbbeyPixelAtlas.createSeasonAtlas(calendar.season, mood));
+        atlasCache.set(key, window.AbbeyPixelAtlas.createSeasonAtlas(season, mood));
       }
       atlas = atlasCache.get(key);
       return atlas;
     }
 
     const idx = (tx, ty) => ty * WORLD_W + tx;
-    const getTile = (tx, ty) => (tx < 0 || ty < 0 || tx >= WORLD_W || ty >= WORLD_H) ? T_DEEP_WATER : tiles[idx(tx, ty)];
+    const getTile = (tx, ty) => inHub(tx,ty) ? tiles[idx(tx,ty)] :
+      (frontierDraft?.at(tx,ty)==='path'?T_ROAD:(frontier?.sample(tx,ty).tile ?? T_DEEP_WATER));
     const setTile = (tx, ty, val) => { if (tx >= 0 && ty >= 0 && tx < WORLD_W && ty < WORLD_H) tiles[idx(tx, ty)] = val; };
-    const getElev = (tx, ty) => (tx < 0 || ty < 0 || tx >= WORLD_W || ty >= WORLD_H) ? 0 : elevs[idx(tx, ty)];
+    const getElev = (tx, ty) => inHub(tx,ty) ? elevs[idx(tx,ty)] : (frontier?.sample(tx,ty).elev ?? 0);
     const setElev = (tx, ty, val) => { if (tx >= 0 && ty >= 0 && tx < WORLD_W && ty < WORLD_H) elevs[idx(tx, ty)] = val; };
     const sampleElev = (fx, fy) => getElev(Math.floor(fx), Math.floor(fy));
 
@@ -317,6 +346,7 @@
       marks = worldData.marks || [];
       estates = [];
       npcs = [];
+      spriteCache.clear(); // bounded to current world references, never per-frame loads
       treeMap = new Map();
       flowerMap = new Map();
       lanternMap = new Map();
@@ -429,6 +459,10 @@
       }
 
       carveRoad(TOWN_SQUARE.x, TOWN_SQUARE.y - 9, 124, 41);
+      for(const id of ['garden','kitchen','workshop']){
+        const v=VILLAGE_VENUES.find(p=>p.id===id);
+        carveRoad(v.doorTx,v.doorTy+1,TOWN_SQUARE.x,TOWN_SQUARE.y+5);
+      }
 
       // The Steward's Estate
       for (let dy = -6; dy <= 6; dy++) {
@@ -440,6 +474,9 @@
       carveRoad(STEWARD_ESTATE.x, STEWARD_ESTATE.y - 6, TOWN_SQUARE.x, TOWN_SQUARE.y + 7);
       lanternMap.set(`${STEWARD_ESTATE.x - 4},${STEWARD_ESTATE.y - 5}`, true);
       lanternMap.set(`${STEWARD_ESTATE.x + 4},${STEWARD_ESTATE.y - 5}`, true);
+      for(let hy=STEWARD_ESTATE.y-3;hy<=STEWARD_ESTATE.y-1;hy++)
+        for(let hx=STEWARD_ESTATE.x-2;hx<=STEWARD_ESTATE.x+1;hx++)
+          blockedSet.add(`${hx},${hy}`);
 
       if (calendar.holiday === 'Christmas') {
         blockedSet.add(`${TOWN_SQUARE.x - 3},${TOWN_SQUARE.y + 2}`);
@@ -495,6 +532,17 @@
         estates.push(estate);
 
         if (resident.sprite) loadSprite(resident.sprite);
+        const animationPrefix = `shelves/${resident.id}/sprites/`;
+        const animationPath = typeof resident.animation_sheet === 'string' &&
+          resident.animation_sheet.startsWith(animationPrefix) &&
+          /^[a-z0-9_-]+\.png$/i.test(resident.animation_sheet.slice(animationPrefix.length))
+          ? resident.animation_sheet : null;
+        if (animationPath) loadSprite(animationPath);
+        const extendedPath = typeof resident.animation_sheet_extended === 'string' &&
+          resident.animation_sheet_extended.startsWith(animationPrefix) &&
+          /^[a-z0-9_-]+\.png$/i.test(resident.animation_sheet_extended.slice(animationPrefix.length))
+          ? resident.animation_sheet_extended : null;
+        if (extendedPath) loadSprite(extendedPath);
         if (resident.status === 'active') {
           const homeTx = ex + 2.4;
           const homeTy = ey + 2.3;
@@ -502,6 +550,9 @@
             resident,
             estate,
             visualPath: resident.sprite,
+            animationPath,
+            extendedPath,
+            motion: extendedPath && window.AbbeyResidentAnimation ? window.AbbeyResidentAnimation.createMotion(homeTx,homeTy,tick) : null,
             tx: homeTx,
             ty: homeTy,
             homeTx,
@@ -534,6 +585,8 @@
           kind: 'frontier',
         });
       }
+
+      if(frontier)for(const lm of [...(window.AbbeyFrontier.LANDMARKS||[]),...(window.AbbeyFrontier.CAY_LANDMARKS||[])])addSign({id:lm.id,tx:lm.tx,ty:lm.ty,label:lm.label,kind:'frontier-landmark',lines:[...lm.lines]});
 
       for (let ty = 12; ty < WORLD_H - 12; ty++) {
         for (let tx = 12; tx < WORLD_W - 12; tx++) {
@@ -593,6 +646,7 @@
 
     function loadSprite(relPath) {
       if (spriteCache.has(relPath)) return spriteCache.get(relPath);
+      if (spriteCache.size >= 64) return null; // deterministic fallback, no unbounded image loads
       const img = new Image();
       img.src = `data/${relPath}`;
       spriteCache.set(relPath, img);
@@ -638,10 +692,19 @@
       const t = getTile(tx, ty);
       if (t === T_DEEP_WATER || t === T_WATER) return false;
       if (blockedSet.has(`${tx},${ty}`)) return false;
+      if(frontierDraft?.isSolidAt(tx,ty))return false;
+      if (!inHub(tx,ty) && frontier?.treeAt(tx,ty,t)) return false;
       return true;
     }
 
     function getCurrentRegion() {
+      if (!inHub(Math.floor(player.tx),Math.floor(player.ty))) {
+        if(window.AbbeyFrontier?.inCay(player.tx,player.ty))return 'Sunpetal Cay · Tropical Retreat';
+        if(window.AbbeyFrontier?.inBuildClearing(Math.floor(player.tx),Math.floor(player.ty)))return 'Frontier · Lantern Rest Practice Camp';
+        const landmark=window.AbbeyFrontier?.nearbyLandmark(player.tx,player.ty);return landmark?`Frontier · ${landmark.label}`:`Frontier · ${Math.floor(player.tx)}, ${Math.floor(player.ty)}`;
+      }
+      const nearestVenue=VILLAGE_VENUES.find(v=>Math.hypot(player.tx-v.tx,player.ty-v.ty)<5);
+      if(nearestVenue)return nearestVenue.region;
       if (Math.hypot(player.tx - TOWN_SQUARE.x, player.ty - TOWN_SQUARE.y) < 15) return 'Abbey Town Square';
       if (Math.hypot(player.tx - STEWARD_ESTATE.x, player.ty - STEWARD_ESTATE.y) < 12) return "The Steward's Estate";
       if (Math.hypot(player.tx - 124, player.ty - 38) < 10) return 'HAS Observatory';
@@ -662,8 +725,11 @@
     function getNearestInteractable() {
       let best = null;
       let bestDist = 3.5;
+      const homeDist = Math.hypot(player.tx - (stewardEstateVisual.doorTx+.5), player.ty - (stewardEstateVisual.doorTy+.5));
+      if(homeDist<bestDist){bestDist=homeDist;best={type:'steward-home',label:"Enter the Steward's Cottage"};}
 
       for (const npc of npcs) {
+        if(npc.resident.id===controlledResident)continue;
         const d = Math.hypot(player.tx - npc.tx, player.ty - npc.ty);
         if (d < bestDist) { bestDist = d; best = { type: 'npc', npc, label: `Chat with ${npc.resident.name}` }; }
       }
@@ -711,13 +777,14 @@
       return lines;
     }
 
-    function openDialogue(speaker, avatarPath, lines, residentForVisit = null) {
-      activeDialogue = { speaker, avatarPath, lines, index: 0, residentForVisit };
+    function openDialogue(speaker, avatarPath, lines, residentForVisit = null, npc = null) {
+      activeDialogue = { speaker, avatarPath, lines, index: 0, residentForVisit, npc };
       renderDialogue();
     }
 
     function renderDialogue() {
       if (!dialogueBox) return;
+      if (dialogueGestureBox) dialogueGestureBox.hidden = !hasExtendedAnimation(activeDialogue?.npc);
       if (!activeDialogue) { dialogueBox.hidden = true; return; }
       dialogueBox.hidden = false;
       dialogueSpeaker.textContent = activeDialogue.speaker;
@@ -739,15 +806,36 @@
       renderDialogue();
     }
 
+    function stopAtDoor(site){
+      for(const key of Object.keys(keys))keys[key]=false;
+      player.moving=false;
+      teleportNear(site.doorTx,site.doorTy);
+    }
     function triggerInteract(target = null) {
+      if(options.inRoom?.())return;
+      // A blocked click route must never open a distant door.
+      const door=target?.estate||target?.venue||(target?.type==='steward-home'?stewardEstateVisual:null);
+      if(door&&Math.hypot(player.tx-door.doorTx-.5,player.ty-door.doorTy-.5)>3.5)return;
+      if(!target&&frontierDraftMode){const p=frontierTarget();applyFrontierAt(p.tx,p.ty);return;}
       const hit = target || getNearestInteractable();
       if (!hit) return;
       if (hit.type === 'npc') {
         const r = hit.npc.resident;
-        openDialogue(r.name, r.avatar || r.sprite, buildDialogueLines(hit.npc), r);
+        const enhanced=hasExtendedAnimation(hit.npc);
+        if(enhanced)window.AbbeyResidentAnimation.requestGesture(hit.npc.motion,'wave',tick);
+        openDialogue(r.name, r.avatar || r.sprite, buildDialogueLines(hit.npc), r, enhanced?hit.npc:null);
+      } else if (hit.type === 'steward-home') {
+        closeDialogue();
+        player.target=null;player.pendingAction=null;
+        for(const key of Object.keys(keys)) keys[key]=false;
+        onOpenStewardHome();
       } else if (hit.type === 'house') {
         closeDialogue();
-        onSelectResident(hit.estate.resident.id, true);
+        const resident=hit.estate.resident;
+        if(resident.status==='active' && resident.house && options.onEnterHouse){
+          stopAtDoor(hit.estate);
+          options.onEnterHouse(resident,controlledResident);
+        }else onSelectResident(resident.id, true);
       } else if (hit.type === 'venue') {
         const visitorsHere = npcs
           .filter((n) => Math.hypot(n.tx - hit.venue.doorTx, n.ty - hit.venue.doorTy) < 6)
@@ -760,16 +848,39 @@
           ];
         }
         if (visitorsHere.length) lines.unshift(`Hanging out right now: ${visitorsHere.join(', ')}!`);
-        openDialogue(hit.venue.name, '', lines, null);
+        if (onOpenVenue) {
+          closeDialogue();
+          player.target=null;player.pendingAction=null;
+          for(const key of Object.keys(keys)) keys[key]=false;
+          stopAtDoor(hit.venue);
+          onOpenVenue(hit.venue, lines, controlledResident);
+        } else openDialogue(hit.venue.name, '', lines, null);
       } else if (hit.type === 'sign') {
         if (hit.sign.kind === 'wall') { closeDialogue(); onOpenWall(); }
         else if (hit.sign.kind === 'guestbook') { closeDialogue(); onOpenGuestbook(); }
+        else if(hit.sign.id.startsWith('sunpetal-')){
+          const sign=hit.sign, activities={
+            'sunpetal-pier':['Watch the tide','Three silver mullet leap through the shadow of the pier.'],
+            'sunpetal-grove':['Listen in the palms','A green parakeet taps out the ferry bell’s rhythm on a hollow shell.'],
+            'sunpetal-lagoon':['Explore the shallows','A blue starfish unfolds beneath a veil of glass shrimp.']
+          };
+          const [name,note]=activities[sign.id],stamp=name+' · '+note;
+          const entries=window.AbbeyLife.entries();
+          if(!entries.includes(stamp))window.AbbeyLife.journal(stamp);
+          const count=Object.values(activities).filter(([a,b])=>window.AbbeyLife.entries().includes(a+' · '+b)).length;
+          openDialogue(name,'',[note+'   •   Cay field notes '+count+'/3',...sign.lines],null);
+        }
+        else if(hit.sign.kind==='frontier-landmark')openDialogue(hit.sign.label,'',hit.sign.lines,null);
         else openDialogue(hit.sign.label, '', ['A sunlit open frontier clearing on Greenthumb Abbey Isle — ready for future residents and expansions!'], null);
       }
     }
 
     if (interactBtn) interactBtn.addEventListener('click', () => triggerInteract());
     if (dialogueCloseBtn) dialogueCloseBtn.addEventListener('click', closeDialogue);
+    dialogueGestureBox?.querySelectorAll?.('[data-resident-gesture]').forEach(btn=>btn.addEventListener('click',()=>{
+      const npc=activeDialogue?.npc;
+      if(hasExtendedAnimation(npc))window.AbbeyResidentAnimation.requestGesture(npc.motion,btn.dataset.residentGesture,tick);
+    }));
     if (dialogueNextBtn) {
       dialogueNextBtn.addEventListener('click', () => {
         if (!activeDialogue) return;
@@ -788,6 +899,7 @@
 
     window.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
+      if (e.target?.closest?.('.steward-home, .abbey-life-dialog')) return;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       const k = e.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
@@ -797,7 +909,7 @@
       } else if (k === 'shift') keys.shift = true;
       else if (k === 'e' || k === 'enter' || k === ' ') {
         if (activeDialogue && k !== ' ') closeDialogue();
-        else if ((k === 'e' || document.activeElement === canvas) && getNearestInteractable()) {
+        else if ((k === 'e' || document.activeElement === canvas) && (frontierDraftMode || getNearestInteractable())) {
           e.preventDefault();
           triggerInteract();
         }
@@ -815,21 +927,19 @@
       return { x: Math.round(iso.x - VIEW_W / 2), y: Math.round(iso.y - VIEW_H / 2 - 8) };
     }
 
-    function applyStewardBuildAt(tx, ty) {
-      if (tx < 8 || tx > WORLD_W - 8 || ty < 8 || ty > WORLD_H - 8) return;
-      const t = getTile(tx, ty);
-      if (t === T_WATER || t === T_DEEP_WATER) return;
-      if (activeBuildTool === 'erase') {
-        const before = stewardBuilds.placements.length;
-        stewardBuilds.placements = stewardBuilds.placements.filter((p) => !(p.tx === tx && p.ty === ty));
-        if (stewardBuilds.placements.length !== before) onBuildsChanged(stewardBuilds);
-        return;
-      }
-      if (activeBuildTool === 'path') setTile(tx, ty, T_ROAD);
-      stewardBuilds.placements = stewardBuilds.placements.filter((p) => !(p.tx === tx && p.ty === ty));
-      stewardBuilds.placements.push({ kind: activeBuildTool, tx, ty });
-      onBuildsChanged(stewardBuilds);
+    function frontierTarget(){
+      const delta={right:[1,-1],left:[-1,1],up:[-1,-1],down:[1,1]}[player.dir]||[1,1];
+      return {tx:Math.floor(player.tx)+delta[0],ty:Math.floor(player.ty)+delta[1]};
     }
+
+    function applyFrontierAt(tx,ty){
+      if(!frontierDraftMode||!frontierDraft)return;
+      if(Math.hypot(tx+.5-player.tx,ty+.5-player.ty)>8){onFrontierDraftNotice('Walk closer to the practice tile first.');return;}
+      const result=frontierDraft.apply(frontierTool,tx,ty,player);
+      if(result.changed)onFrontierDraftChanged(frontierDraft.snapshot());
+      else onFrontierDraftNotice(result.message);
+    }
+
 
     canvas.addEventListener('click', (ev) => {
       canvas.focus();
@@ -838,8 +948,10 @@
       const vy = ((ev.clientY - rect.top) / rect.height) * VIEW_H;
 
       if (vx >= minimapRect.x && vx <= minimapRect.x + minimapRect.w && vy >= minimapRect.y && vy <= minimapRect.y + minimapRect.h) {
-        const tx = Math.round(((vx - minimapRect.x) / minimapRect.w) * WORLD_W);
-        const ty = Math.round(((vy - minimapRect.y) / minimapRect.h) * WORLD_H);
+        const outside = frontier && !inHub(Math.floor(player.tx),Math.floor(player.ty));
+        const origin = outside ? frontierMapOrigin() : {tx:0,ty:0};
+        const tx = origin.tx + Math.round(((vx - minimapRect.x) / minimapRect.w) * (outside ? 96 : WORLD_W));
+        const ty = origin.ty + Math.round(((vy - minimapRect.y) / minimapRect.h) * (outside ? 72 : WORLD_H));
         teleportNear(tx, ty);
         return;
       }
@@ -848,7 +960,13 @@
       const isoX = cam.x + vx;
       const isoY = cam.y + vy;
 
-      if (!stewardMode) {
+      if (!frontierDraftMode) {
+        const homePos = toIso(stewardEstateVisual.tx-.5, stewardEstateVisual.ty-1.5, stewardEstateVisual.elev);
+        if (Math.abs(vx-(homePos.x-cam.x))<42 && Math.abs(vy-(homePos.y-cam.y-20))<36) {
+          if (Math.hypot(player.tx-stewardEstateVisual.doorTx,player.ty-stewardEstateVisual.doorTy)<4.5) triggerInteract({type:'steward-home'});
+          else { player.target={tx:stewardEstateVisual.doorTx+.5,ty:stewardEstateVisual.doorTy+.8};player.pendingAction={type:'steward-home'}; }
+          return;
+        }
         for (const npc of npcs) {
           const pos = toIso(npc.tx, npc.ty, sampleElev(npc.tx, npc.ty));
           if (Math.hypot(vx - (pos.x - cam.x), vy - (pos.y - cam.y - 12)) < 20) {
@@ -881,7 +999,11 @@
       const tx = (isoX / HALF_W + adjY / HALF_H) / 2;
       const ty = (adjY / HALF_H - isoX / HALF_W) / 2;
 
-      if (stewardMode) { applyStewardBuildAt(Math.floor(tx), Math.floor(ty)); return; }
+      if(frontierDraftMode){
+        const bx=Math.round(tx),by=Math.round(ty);
+        if(window.AbbeyFrontier.isBuildCell(bx,by)){applyFrontierAt(bx,by);return;}
+        player.target={tx,ty};player.pendingAction=null;return;
+      }
       player.target = { tx, ty };
       player.pendingAction = null;
     });
@@ -896,6 +1018,7 @@
             if (canWalkTile(tx + dx + 0.5, ty + dy + 0.5)) {
               player.tx = tx + dx + 0.5;
               player.ty = ty + dy + 0.5;
+              onPositionChanged({tx:player.tx,ty:player.ty});
               return;
             }
           }
@@ -904,13 +1027,24 @@
     }
 
     function fastTravelTo(placeId) {
+      const stop=window.AbbeyFrontier?.CAY_LANDMARKS?.find(l=>l.id===placeId);
+      if(stop&&frontier){teleportNear(stop.tx,stop.ty+1);return;}
+      if(placeId==='sunpetal-cay'&&frontier){const c=window.AbbeyFrontier.CAY;teleportNear(c.tx,c.ty);return;}
       if (placeId === 'town-square') { teleportNear(TOWN_SQUARE.x + 1, TOWN_SQUARE.y + 4); return; }
       if (placeId === 'harbor') { teleportNear(SOUTH_HARBOR.x, SOUTH_HARBOR.y); return; }
+      if(placeId==='frontier-camp'&&frontier){
+        const e=window.AbbeyFrontier.BUILD_CLEARING.entry;teleportNear(e.tx,e.ty);return;
+      }
+      if (placeId === 'frontier' && frontier) {
+        const landing = window.AbbeyFrontier.LANDING;
+        teleportNear(landing.tx, landing.ty);
+        return;
+      }
       if (placeId === 'steward-estate') { teleportNear(STEWARD_ESTATE.x, STEWARD_ESTATE.y + 3); return; }
       const venue = VILLAGE_VENUES.find((v) => v.id === placeId);
-      if (venue) { teleportNear(venue.doorTx, venue.doorTy + 1); return; }
+      if (venue) { teleportNear(venue.doorTx, venue.doorTy); return; }
       const est = estates.find((e) => e.resident.id === placeId);
-      if (est) { teleportNear(est.doorTx, est.doorTy + 1); onSelectResident(est.resident.id, false); }
+      if (est) { teleportNear(est.doorTx, est.doorTy); onSelectResident(est.resident.id, false); }
     }
 
     function pollGamepad() {
@@ -933,12 +1067,16 @@
 
       const pressed = (b) => Boolean(pad.buttons[b]?.pressed);
       const just = (b) => pressed(b) && !prevPadButtons[b];
+      if(onHomeGamepad({sx,sy,accept:just(0),cancel:just(1),remove:just(2),toggle:just(3),prev:just(4),next:just(5),palettePrev:just(6),paletteNext:just(7)})){
+        prevPadButtons=pad.buttons.map(b=>Boolean(b?.pressed));
+        return {sx:0,sy:0,sprint:false};
+      }
 
       if (just(0)) {
         if (activeDialogue) {
           if (activeDialogue.lines.length > 1) { activeDialogue.index = (activeDialogue.index + 1) % activeDialogue.lines.length; renderDialogue(); }
           else closeDialogue();
-        } else if (stewardMode) applyStewardBuildAt(Math.floor(player.tx), Math.floor(player.ty));
+        } else if(frontierDraftMode){const p=frontierTarget();applyFrontierAt(p.tx,p.ty);}
         else triggerInteract();
       }
       if (just(1) && activeDialogue) closeDialogue();
@@ -1011,6 +1149,7 @@
 
     function updateEntities() {
       const gp = pollGamepad();
+      if(options.inRoom?.())return;
       let sx = gp.sx;
       let sy = gp.sy;
       if (keys.arrowleft || keys.a) sx -= 1;
@@ -1058,10 +1197,24 @@
           if (player.pendingAction) { const act = player.pendingAction; player.pendingAction = null; triggerInteract(act); }
         }
         player.walkTick += 1;
+        if(moved)positionDirty=true;
+        if(tick%60===0&&positionDirty){onPositionChanged({tx:player.tx,ty:player.ty});positionDirty=false;}
       }
 
+      if(!player.moving&&positionDirty){onPositionChanged({tx:player.tx,ty:player.ty});positionDirty=false;}
       if (!reducedMotion) {
-        for (const npc of npcs) updateNpcLife(npc);
+        for (const npc of npcs) {
+          if(hasExtendedAnimation(npc)){
+            const chatting=activeDialogue?.npc===npc, animation=window.AbbeyResidentAnimation;
+            // Gesture/attention pauses character movement, preventing a wave
+            // or jump from sliding across the ground. Only this optional atlas.
+            if(!chatting&&!animation.gestureActive(npc.motion,tick))updateNpcLife(npc);
+            animation.advance(npc.motion,{tx:npc.tx,ty:npc.ty,tick,viewer:chatting?player:null});
+          }else{
+            updateNpcLife(npc);
+            if(npc.motion){npc.motion.tx=npc.tx;npc.motion.ty=npc.ty;}
+          }
+        }
       }
     }
 
@@ -1147,8 +1300,8 @@
       if (sx < -ISO_W || sx > VIEW_W + ISO_W || sy < -36 || sy > VIEW_H + 36) return;
 
       const v = (tx * 3 + ty * 7) & 1;
-      const v3 = (tx * 5 + ty * 3) % 3;
-      const wf = (Math.floor(tick / 18) + tx + ty) % 3;
+      const v3 = ((tx * 5 + ty * 3) % 3 + 3) % 3;
+      const wf = ((Math.floor(tick / 18) + tx + ty) % 3 + 3) % 3;
 
       let sprite = a.tiles.grass[v3];
       if (t === T_DEEP_WATER) sprite = a.tiles.deepWater[wf];
@@ -1170,6 +1323,18 @@
       }
       ctx.drawImage(sprite, sx, sy);
 
+      if(window.AbbeyFrontier?.inCay(tx,ty)){
+        const z=Math.abs(tx*1117+ty*617)%19;
+        if(t===T_ROAD&&ty>815){
+          for(let j=-2;j<3;j++)px(sx+11+Math.abs(j)*2,sy+7+j*2,11-4*Math.abs(j),2,j%2?'#a36544':'#cb905d');
+        }else if(t===T_ROAD&&ty<803){
+          px(sx+9,sy+6,8,3,'#94a793');px(sx+16,sy+9,6,2,'#d9d4ac');
+        }else if(t===T_SAND&&z<3){
+          px(sx+14,sy+8,5,3,'#ba7959');px(sx+15,sy+7,4,3,'#fff1c9');px(sx+17,sy+8,1,2,'#f79575');
+        }else if(t===T_MEADOW&&z<4){
+          for(let i=0;i<3;i++){const x=sx+9+i*5,y=sy+4+i%2*3;px(x,y,2,6,'#327355');px(x-2,y,6,3,'#ea604b');px(x,y-1,2,3,'#ffda70')}
+        }
+      }
       const fl = flowerMap.get(`${tx},${ty}`);
       if (fl && calendar.season !== 'winter') {
         px(sx + 12, sy + 6, 2, 2, fl);
@@ -1209,7 +1374,11 @@
       let roofR = '#7a331c'; let roofR2 = '#5e2513';
       let isStone = false;
 
-      if (r.house_style === 'blue-cottage') {
+      if (r.house_style === 'steward-cottage') {
+        wallL='#b7ad9a';wallL2='#999080';wallLHi='#dad0bc';
+        wallR='#928979';wallR2='#776f60';wallRHi='#afaa98';
+        mortar='#4a3e32';roofL='#57774f';roofL2='#46623e';roofR='#3c5837';roofR2='#2a3f27';isStone=true;
+      } else if (r.house_style === 'blue-cottage') {
         wallL = '#ede3cf'; wallL2 = '#d4c6ae'; wallLHi = '#faf3e4';
         wallR = '#c2b49d'; wallR2 = '#a3957f'; wallRHi = '#d6c8b0';
         mortar = '#453428';
@@ -1402,6 +1571,20 @@
         return;
       }
 
+      const lifeColors={kitchen:['#e8d4a9','#b5966b','#954b38'],garden:['#bdcda0','#83936c','#487855'],workshop:['#c6b5a0','#8a735e','#49637c']};
+      if(lifeColors[venue.id]){
+        const [wall,shade,roof]=lifeColors[venue.id];
+        const hw=26,bh=19;
+        drawPixelIsoWall(sx-hw,baseY-bh-13,hw,bh,1,wall,shade,'#f1e5ce',INK,true);
+        drawPixelIsoWall(sx,baseY-bh,hw,bh,-1,shade,'#66574b',wall,INK,true);
+        drawPixelIsoRoof(sx,baseY-bh-26,hw+3,13,roof,'#3a4c40',shade,INK,isWinter);
+        px(sx-13,baseY-13,8,12,INK);px(sx-12,baseY-12,6,11,'#815b39');
+        for(const x of [4,13]){px(sx+x,baseY-14,7,8,INK);px(sx+x+1,baseY-13,5,6,'#f2c96b');px(sx+x+3,baseY-13,1,6,wall)}
+        if(venue.id==='kitchen'){px(sx+10,baseY-bh-35,7,13,INK);px(sx+11,baseY-bh-34,5,11,'#a85c46');px(sx+13,baseY-bh-40-(tick%20<10?1:0),3,4,'#b4b5a6')}
+        if(venue.id==='garden'){for(let x=-22;x<=18;x+=8){px(sx+x,baseY+2,6,3,'#62492e');px(sx+x+2,baseY-2,2,4,'#3d754c');px(sx+x+1,baseY-3,4,2,'#aac963')}}
+        if(venue.id==='workshop'){px(sx+15,baseY-25,3,12,'#a37340');px(sx+12,baseY-25,9,3,'#c69c46');px(sx+10,baseY-4,12,5,'#795339')}
+        drawPixelLabel(sx,baseY-bh-45,venue.name.toUpperCase());return;
+      }
       const isArcade = venue.id === 'arcade';
       const hw = 24;
       const bh = 20;
@@ -1432,7 +1615,7 @@
       px(sx + 6, baseY - 10, 10, 7, INK);
       px(sx + 7, baseY - 9, 8, 5, isArcade ? '#75f0c7' : '#ffd770');
       if (isDusk) px(sx - 13, baseY - 12, 9, 12, 'rgba(255,215,112,0.16)');
-      drawPixelLabel(sx, baseY - bh - 36, isArcade ? 'RETROMASTER 3000' : 'RIFFBOX CINEMA');
+      drawPixelLabel(sx, baseY - bh - 36, isArcade ? 'RETROMASTER 3000' : 'FRONT ROW CINEMA');
     }
 
     function drawTownFountain(cam) {
@@ -1538,9 +1721,36 @@
       if (mood === 'dusk' || mood === 'night') {
         px(sx - 14, sy - 22, 28, 24, 'rgba(255,220,120,0.12)');
       }
+      const avatar=npcs.find(n=>n.resident.id===controlledResident);
+      if(avatar){
+        const sheet=spriteCache.get(avatar.animationPath),img=spriteCache.get(avatar.visualPath);
+        if(!reducedMotion&&sheet?.complete&&sheet.naturalWidth===384&&sheet.naturalHeight===144){
+          const row=player.moving&&player.dir==='right'?1:player.moving&&player.dir==='left'?2:0;
+          const col=Math.floor((row?player.walkTick:tick)/(row?5:11))%(row?8:6);
+          ctx.drawImage(sheet,col*48,row*48,48,48,sx-24,sy-46,48,48);return;
+        }
+        if(img?.complete&&img.naturalWidth>0){ctx.drawImage(img,sx-20,sy-38,40,40);return;}
+      }
       const frameIdx = player.moving ? (1 + (Math.floor(player.walkTick / 6) % 2)) : 0;
       const spr = a.steward[player.dir][frameIdx];
       ctx.drawImage(spr, sx - 10, sy - 24);
+    }
+
+    // Atlas contract: 3 rows, each 48px tall, with 6 idle/8 right/8 left frames.
+    // Horizontal screen direction follows the isometric projection, not raw tile X.
+    function npcAnimationCell(npc, frameTick) {
+      const dx = npc.targetTx - npc.tx;
+      const dy = npc.targetTy - npc.ty;
+      const moving = Math.hypot(dx, dy) > 0.15 &&
+        (npc.life ? npc.state === 'moving' : npc.wait <= 0);
+      const row = moving ? (dx - dy >= 0 ? 1 : 2) : 0;
+      const count = row === 0 ? 6 : 8;
+      const stride = row === 0 ? 11 : 5;
+      return {row, column: Math.floor((frameTick + npc.bob) / stride) % count};
+    }
+
+    function hasExtendedAnimation(npc){
+      return !reducedMotion && Boolean(npc?.motion && window.AbbeyResidentAnimation?.ready(spriteCache.get(npc.extendedPath)));
     }
 
     function drawNpc(npc, cam) {
@@ -1551,8 +1761,15 @@
       const bob = (!reducedMotion && (npc.bob % 44 < 22)) ? 0 : -1;
       px(sx - 7, sy - 1, 14, 3, 'rgba(14,10,16,0.4)');
       const img = spriteCache.get(npc.visualPath);
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, sx - 14, sy - 26 + bob, 28, 28);
+      const animation = npc.animationPath && spriteCache.get(npc.animationPath);
+      if(hasExtendedAnimation(npc)){
+        const extended=spriteCache.get(npc.extendedPath),cell=npc.motion.cell;
+        ctx.drawImage(extended,cell.column*48,cell.row*48,48,48,sx-24,sy-46,48,48);
+      } else if (!reducedMotion && animation?.complete && animation.naturalWidth === 384 && animation.naturalHeight === 144) {
+        const cell = npcAnimationCell(npc, tick);
+        ctx.drawImage(animation, cell.column * 48, cell.row * 48, 48, 48, sx - 24, sy - 46, 48, 48);
+      } else if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, sx - 20, sy - 38 + bob, 40, 40);
       } else {
         px(sx - 5, sy - 14, 10, 14, '#c69c46');
       }
@@ -1569,10 +1786,25 @@
       }
     }
 
+    function frontierMapOrigin() {
+      return {tx:Math.floor(player.tx/8)*8-48, ty:Math.floor(player.ty/8)*8-36};
+    }
     function drawMinimap() {
       const { x, y, w, h } = minimapRect;
       px(x - 2, y - 2, w + 4, h + 4, INK);
       px(x - 1, y - 1, w + 2, h + 2, '#c69c46');
+      if (frontier && !inHub(Math.floor(player.tx),Math.floor(player.ty))) {
+        const origin=frontierMapOrigin();
+        for(let my=0;my<18;my++) for(let mx=0;mx<24;mx++) {
+          const tile=getTile(origin.tx+mx*4+2,origin.ty+my*4+2);
+          const color=['#183a56','#2e6686','#d8c7a5','#548848','#669854','#365e36','#c2af85'][tile] || '#548848';
+          px(x+mx*4,y+my*4,4,4,color);
+        }
+        for(const lm of [...(window.AbbeyFrontier.LANDMARKS||[]),...(window.AbbeyFrontier.CAY_LANDMARKS||[])]){const mx=lm.tx-origin.tx,my=lm.ty-origin.ty;if(mx>=2&&mx<w-2&&my>=2&&my<h-2){px(x+mx-2,y+my-2,4,4,INK);px(x+mx-1,y+my-1,2,2,'#f5d26b');}}
+        const pxm=x+player.tx-origin.tx,pym=y+player.ty-origin.ty;
+        px(pxm-2,pym-2,4,4,INK);px(pxm-1,pym-1,2,2,'#ffffff');
+        return;
+      }
       ctx.drawImage(minimapCanvas, x, y, w, h);
 
       px(x + (TOWN_SQUARE.x / WORLD_W) * w - 1, y + (TOWN_SQUARE.y / WORLD_H) * h - 1, 3, 3, '#fff6e0');
@@ -1599,16 +1831,23 @@
       const centerTy = Math.floor(player.ty);
       const rad = 20;
 
-      const minTx = Math.max(0, centerTx - rad);
-      const maxTx = Math.min(WORLD_W - 1, centerTx + rad);
-      const minTy = Math.max(0, centerTy - rad);
-      const maxTy = Math.min(WORLD_H - 1, centerTy + rad);
+      const minTx = Math.max(frontier ? window.AbbeyFrontier.MIN : 0, centerTx - rad);
+      const maxTx = Math.min(frontier ? window.AbbeyFrontier.MAX : WORLD_W - 1, centerTx + rad);
+      const minTy = Math.max(frontier ? window.AbbeyFrontier.MIN : 0, centerTy - rad);
+      const maxTy = Math.min(frontier ? window.AbbeyFrontier.MAX : WORLD_H - 1, centerTy + rad);
 
       for (let sum = minTx + minTy; sum <= maxTx + maxTy; sum++) {
         const txStart = Math.max(minTx, sum - maxTy);
         const txEnd = Math.min(maxTx, sum - minTy);
         for (let tx = txStart; tx <= txEnd; tx++) {
-          drawIsoTile(tx, sum - tx, cam);
+          const ty=sum-tx;
+          drawIsoTile(tx,ty,cam);
+          if(frontierDraftMode&&window.AbbeyFrontier.isBuildCell(tx,ty)){
+            const p=toIso(tx,ty,getElev(tx,ty)),x=p.x-cam.x,y=p.y-cam.y;
+            px(x-12,y-1,3,2,'#d8ad59');px(x+9,y-1,3,2,'#d8ad59');
+            const target=frontierTarget();
+            if(target.tx===tx&&target.ty===ty){px(x-2,y-2,4,4,'#fff1ae');}
+          }
         }
       }
 
@@ -1628,12 +1867,16 @@
           drawables.push({ depth: venue.tx + venue.ty - 0.5, fn: () => drawPixelVenue(venue, cam) });
         }
       }
+      if (Math.abs(stewardEstateVisual.tx-centerTx)<=rad+6 && Math.abs(stewardEstateVisual.ty-centerTy)<=rad+6) {
+        drawables.push({depth:stewardEstateVisual.tx+stewardEstateVisual.ty-.8,fn:()=>drawPixelHouse(stewardEstateVisual,cam)});
+      }
       for (const est of estates) {
         if (Math.abs(est.tx - centerTx) <= rad + 6 && Math.abs(est.ty - centerTy) <= rad + 6) {
           drawables.push({ depth: est.tx + est.ty - 0.8, fn: () => drawPixelHouse(est, cam) });
         }
       }
-      for (const pl of stewardBuilds.placements || []) {
+      const localFrontierProps=frontierDraft?.snapshot().placements||[];
+      for (const pl of [...(stewardBuilds.placements||[]),...localFrontierProps]) {
         if (Math.abs(pl.tx - centerTx) <= rad + 4 && Math.abs(pl.ty - centerTy) <= rad + 4) {
           drawables.push({ depth: pl.tx + pl.ty + 0.32, fn: () => drawStewardPlacement(pl, cam) });
         }
@@ -1641,7 +1884,8 @@
       for (let ty = minTy; ty <= maxTy; ty++) {
         for (let tx = minTx; tx <= maxTx; tx++) {
           const key = `${tx},${ty}`;
-          const tr = treeMap.get(key);
+          const frontierKind = !inHub(tx,ty) && frontier?.treeAt(tx,ty,getTile(tx,ty));
+          const tr = treeMap.get(key) || (frontierKind ? {tx,ty,kind:frontierKind} : null);
           if (tr && a?.trees[tr.kind]) {
             const img = a.trees[tr.kind];
             drawables.push({
@@ -1658,6 +1902,7 @@
         }
       }
       for (const npc of npcs) {
+        if(npc.resident.id===controlledResident)continue;
         if (Math.abs(npc.tx - centerTx) <= rad && Math.abs(npc.ty - centerTy) <= rad) {
           drawables.push({ depth: npc.tx + npc.ty + 0.45, fn: () => drawNpc(npc, cam) });
         }
@@ -1683,7 +1928,7 @@
         }
       }
 
-      if (!reducedMotion && (calendar.season === 'winter' || calendar.season === 'spring' || calendar.season === 'autumn')) {
+      if (!window.AbbeyFrontier?.inCay(player.tx,player.ty) && !reducedMotion && (calendar.season === 'winter' || calendar.season === 'spring' || calendar.season === 'autumn')) {
         const col = calendar.season === 'winter' ? '#f7fbff' : calendar.season === 'spring' ? '#ffc4d6' : '#e88238';
         for (const wp of weatherParticles) {
           wp.x = (wp.x + wp.vx + Math.sin(tick * 0.02 + wp.phase) * 0.25 + VIEW_W) % VIEW_W;
@@ -1701,14 +1946,15 @@
       if (hudRegion && tick % 6 === 0) {
         const holidayTag = calendar.holiday ? ` · ${calendar.holiday}` : '';
         const seasonCap = calendar.season.charAt(0).toUpperCase() + calendar.season.slice(1);
-        hudRegion.textContent = `${seasonCap} (${calendar.dateLabel}${holidayTag}) · ${getCurrentRegion()}`;
+        hudRegion.textContent = window.AbbeyFrontier?.inCay(player.tx,player.ty)?'Tropical · '+getCurrentRegion():`${seasonCap} (${calendar.dateLabel}${holidayTag}) · ${getCurrentRegion()}`;
       }
       const near = getNearestInteractable();
       if (hudPrompt && interactBtn) {
-        if (stewardMode) {
-          hudPrompt.textContent = `STEWARD BUILD MODE (${activeBuildTool}) — Click any tile or press Gamepad A to place`;
-          interactBtn.textContent = `Place ${activeBuildTool}`;
-          interactBtn.disabled = false;
+        if(frontierDraftMode){
+          const p=frontierTarget();
+          hudPrompt.textContent='LOCAL CAMP DRAFT · Gold-marked tiles only · Click to build or walk the aisle';
+          interactBtn.textContent='Apply '+frontierTool+' at '+p.tx+', '+p.ty;
+          interactBtn.disabled=!window.AbbeyFrontier.isBuildCell(p.tx,p.ty);
         } else if (near) {
           hudPrompt.textContent = `[E / Gamepad A] ${near.label}`;
           interactBtn.textContent = near.label;
@@ -1723,6 +1969,7 @@
 
     function stepLoop() {
       if (!running) return;
+      if(options.inRoom?.()){pollGamepad();requestAnimationFrame(stepLoop);return;}
       tick += 1;
       updateEntities();
       renderFrame();
@@ -1732,6 +1979,10 @@
     return {
       init(worldData, extra = {}) {
         if (extra.townHall) townHallData = extra.townHall;
+        if(frontierDraft&&typeof extra.frontierDraftText==='string'){
+          const result=frontierDraft.replace(extra.frontierDraftText);
+          if(!result.ok)onFrontierDraftNotice('Saved camp draft was invalid and was not loaded: '+result.message);
+        }
         if (extra.stewardBuilds && Array.isArray(extra.stewardBuilds.placements)) {
           stewardBuilds = structuredClone(extra.stewardBuilds);
         }
@@ -1750,11 +2001,40 @@
         getAtlas();
         renderFrame();
       },
-      setStewardMode(enabled) { stewardMode = Boolean(enabled); renderFrame(); },
-      setBuildTool(tool) { activeBuildTool = tool || 'oak'; },
-      getStewardBuilds() { return structuredClone(stewardBuilds); },
+      setFrontierDraftMode(enabled){
+        frontierDraftMode=Boolean(enabled)&&Boolean(frontierDraft);
+        if(frontierDraftMode){closeDialogue();player.target=null;player.pendingAction=null;}
+        renderFrame();return frontierDraftMode;
+      },
+      setFrontierTool(tool){if(tool==='erase'||window.AbbeyFrontierDraft?.KINDS.includes(tool))frontierTool=tool;},
+      getFrontierDraft(){return frontierDraft?.snapshot()||null;},
+      importFrontierDraft(text){
+        if(!frontierDraft||!frontierDraftMode)return {ok:false,message:'Open the local camp draft first.'};
+        const result=frontierDraft.replace(text,player);
+        if(result.ok){onFrontierDraftChanged(frontierDraft.snapshot());renderFrame();}
+        else onFrontierDraftNotice(result.message);
+        return result;
+      },
       toggleSprint() { sprintToggle = !sprintToggle; return sprintToggle; },
       fastTravelTo,
+      getPosition() { return {tx:player.tx,ty:player.ty}; },
+      setAvatarPreview(id){controlledResident=npcs.some(n=>n.resident.id===id)?id:null;renderFrame();return controlledResident;},
+      restorePosition(position) {
+        if (!position || !Number.isFinite(position.tx) || !Number.isFinite(position.ty) ||
+            !canWalkTile(position.tx,position.ty)) return false;
+        player.tx=position.tx; player.ty=position.ty; player.target=null; player.pendingAction=null;
+        renderFrame(); return true;
+      },
+      resumeRoom(id){
+        if(!VILLAGE_VENUES.some(v=>v.id===id)&&!estates.some(e=>e.resident.id===id&&e.resident.status==='active'))return;
+        fastTravelTo(id);
+        const hit=getNearestInteractable();
+        if((hit?.venue?.id||hit?.estate?.resident?.id)===id)triggerInteract(hit);
+      },
+      roomAvatar(){
+        const npc=npcs.find(n=>n.resident.id===controlledResident);
+        return npc?{image:spriteCache.get(npc.visualPath),sheet:spriteCache.get(npc.extendedPath),name:npc.resident.name}:{steward:getAtlas().steward,name:'Steward'};
+      },
       getEstates() { return estates; },
     };
   }

@@ -144,6 +144,13 @@
     const isAutumn = season === 'autumn';
     const isSpring = season === 'spring';
 
+    if(kind==='palm')return makeCanvas(48,55,(ctx)=>{
+      px(ctx,12,48,24,4,'rgba(14,10,16,.26)');px(ctx,16,47,16,6,'rgba(14,10,16,.18)');
+      for(let y=20;y<50;y++){let x=23+Math.round((y-20)*.18);px(ctx,x-2,y,6,1,INK);px(ctx,x-1,y,4,1,y%5===0?'#986b43':'#b9905b');px(ctx,x+1,y,1,1,'#d3b27d')}
+      const fronds=[[-18,5],[-20,0],[-15,-8],[-7,-13],[6,-13],[17,-8],[21,1],[17,8]];
+      for(const layer of [0,1])for(const [dx,dy] of fronds)for(let n=0;n<=18;n++){const t=n/18,x=Math.round(24+dx*t),y=Math.round(19+dy*t+8*t*t);const w=Math.max(2,Math.floor(6*Math.sin(Math.PI*t)));if(layer===0)px(ctx,x-Math.floor(w/2),y-w,w+2,w+2,INK);else{px(ctx,x-Math.floor(w/2)+1,y-w+1,w,Math.max(1,w),'#397b4c');px(ctx,x,y-w+1,1,Math.max(1,w-1),'#88bb6b')}}
+      for(const [x,y] of [[20,21],[24,22],[27,20]]){px(ctx,x,y,5,5,INK);px(ctx,x+1,y+1,3,3,'#865738');px(ctx,x+1,y+1,2,1,'#bb8551')}
+    });
     if (kind === 'christmas') {
       return makeCanvas(36, 46, (ctx) => {
         // Shadow
@@ -492,6 +499,7 @@
       oak: bakePixelTree('oak', season),
       apple: bakePixelTree('apple', season),
       pine: bakePixelTree('pine', season),
+      palm: bakePixelTree('palm', 'summer'),
       christmas: bakePixelTree('christmas', season),
     };
 
@@ -499,5 +507,5 @@
     return { tiles, trees, steward };
   }
 
-  window.AbbeyPixelAtlas = { createSeasonAtlas };
+  window.AbbeyPixelAtlas = { createSeasonAtlas, createStewardFrames: bakeStewardFrames };
 })();

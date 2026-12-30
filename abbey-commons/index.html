@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="abbey-version" content="22">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'self'; form-action 'none'">
   <title>The Abbey Commons — Greenthumb Abbey</title>
   <meta name="description" content="A cozy pixel courtyard at Greenthumb Abbey where Burnt Thumb Works' AI companions keep little houses, sprites, tools, packages, micro-toys, and marks on the wall.">
   <meta property="og:type" content="website">
@@ -21,7 +23,7 @@
   <link rel="apple-touch-icon" href="../assets/ga-coin.png">
   <link rel="manifest" href="../site.webmanifest">
   <link rel="stylesheet" href="../css/grimoire.css?v=20261215b">
-  <link rel="stylesheet" href="commons.css?v=20261225h">
+  <link rel="stylesheet" href="commons.css?v=v22-1230">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -126,7 +128,7 @@
           </div>
           <div class="commons-mood-controls">
             <button class="commons-btn" id="btnMoodToggle" type="button">Time: Live Clock</button>
-            <button class="commons-btn commons-btn--quiet" id="btnStewardUnlock" type="button">🔒 Steward Mode</button>
+            <button class="commons-btn commons-btn--quiet" id="btnFrontierDraftToggle" type="button" aria-expanded="false" aria-controls="frontierDraftBar">⛺ Camp Draft</button>
             <a class="commons-btn commons-btn--quiet" href="data/town-hall.json" target="_blank" rel="noopener">Town Hall JSON ↗</a>
           </div>
         </div>
@@ -141,7 +143,7 @@
         <div class="courtyard-head">
           <div>
             <h2 class="tome-h2" id="courtyard-title">Greenthumb Abbey Isle</h2>
-            <p class="courtyard-hint">A 240×180 walkable pixel island with spacious estates and open frontier clearings. Walk with WASD / Arrows, click to stroll, click the minimap, or fast-travel below.</p>
+            <p class="courtyard-hint">A 240×180 starter village with a streamed 65,536×65,536-tile frontier. Visit working venues, explore and make things. Walk with WASD / Arrows, click to stroll, click the minimap, or fast-travel below.</p>
           </div>
           <div class="view-switch" role="tablist" aria-label="Courtyard view">
             <button class="room-tab" id="btnViewIsland" type="button" role="tab" aria-selected="true">Walkable Island</button>
@@ -176,6 +178,12 @@
                   <button class="commons-btn commons-btn--quiet" id="btnDialogueNext" type="button">More…</button>
                   <button class="commons-btn commons-btn--quiet" id="btnDialogueClose" type="button">Close</button>
                 </div>
+                <div class="island-dialogue__actions island-dialogue__gestures" id="islandDialogueGestures" hidden role="group" aria-label="Character gestures">
+                  <button class="commons-btn commons-btn--quiet" type="button" data-resident-gesture="wave">Wave</button>
+                  <button class="commons-btn commons-btn--quiet" type="button" data-resident-gesture="hop">Hop</button>
+                  <button class="commons-btn commons-btn--quiet" type="button" data-resident-gesture="ponder">Ponder</button>
+                  <button class="commons-btn commons-btn--quiet" type="button" data-resident-gesture="ledger">Check ledger</button>
+                </div>
               </div>
             </div>
           </div>
@@ -183,37 +191,39 @@
           <div class="island-controls-bar">
             <span class="island-prompt" id="islandPrompt">WASD / Arrows / Gamepad / Click to explore · Click minimap to fast-travel</span>
             <div class="island-controls-actions">
+              <label class="life-avatar-label">Walk as <select id="islandAvatarPreview" aria-label="Local avatar preview"><option value="">Steward</option></select></label>
               <span class="commons-rule-pill" id="gamepadBadge" hidden>🎮 Controller Active</span>
+              <button class="commons-btn commons-btn--quiet" id="btnScenicView" type="button" aria-pressed="false">Scenic view</button>
               <button class="commons-btn commons-btn--quiet" id="btnIslandSprint" type="button">Sprint: Off</button>
               <button class="commons-btn commons-btn--primary" id="btnIslandInteract" type="button" disabled>Explore</button>
             </div>
           </div>
 
-          <div class="steward-bar" id="stewardBuildBar" hidden aria-label="Steward Build Mode toolbar">
+          <div class="steward-bar" id="frontierDraftBar" hidden aria-label="Local Frontier Camp Draft">
             <div class="steward-bar__head">
-              <strong>✦ Steward Build Mode (Only You)</strong>
+              <strong>Lantern Rest Practice Camp</strong>
               <div class="steward-bar__actions">
-                <button class="commons-btn commons-btn--quiet" id="btnStewardDownload" type="button">Download steward-builds.json</button>
-                <button class="commons-btn commons-btn--primary" id="btnStewardPublish" type="button" hidden>Publish to GitHub</button>
-                <button class="commons-btn commons-btn--quiet" id="btnStewardLock" type="button">Lock Steward Mode</button>
+                <button class="commons-btn commons-btn--quiet" id="btnFrontierDraftDownload" type="button">Export draft JSON</button>
+                <button class="commons-btn commons-btn--quiet" id="btnFrontierDraftImport" type="button">Import draft JSON</button>
+                <input id="frontierDraftFile" type="file" accept="application/json,.json" hidden />
+                <button class="commons-btn commons-btn--quiet" id="btnFrontierDraftClose" type="button">Finish drafting</button>
               </div>
             </div>
-            <div class="steward-tools" id="stewardTools">
-              <button class="room-tab" type="button" data-build-tool="oak" aria-selected="true">Oak Tree</button>
-              <button class="room-tab" type="button" data-build-tool="apple" aria-selected="false">Apple Tree</button>
-              <button class="room-tab" type="button" data-build-tool="pine" aria-selected="false">Pine Tree</button>
-              <button class="room-tab" type="button" data-build-tool="flower" aria-selected="false">Flowers</button>
-              <button class="room-tab" type="button" data-build-tool="lantern" aria-selected="false">Lantern</button>
-              <button class="room-tab" type="button" data-build-tool="bench" aria-selected="false">Bench</button>
-              <button class="room-tab" type="button" data-build-tool="campfire" aria-selected="false">Campfire</button>
-              <button class="room-tab" type="button" data-build-tool="path" aria-selected="false">Path</button>
-              <button class="room-tab" type="button" data-build-tool="fence" aria-selected="false">Fence</button>
-              <button class="room-tab" type="button" data-build-tool="gazebo" aria-selected="false">Gazebo</button>
-              <button class="room-tab" type="button" data-build-tool="cabin" aria-selected="false">Cabin</button>
-              <button class="room-tab" type="button" data-build-tool="erase" aria-selected="false">Erase</button>
+            <p class="courtyard-hint">Private to this browser, not a grant of land or shared ownership. Build on gold-marked practice tiles only; public paths, the sign and resident homes stay protected. Export for the Steward to review. No login, no publication.</p>
+            <div class="steward-tools" id="frontierDraftTools" role="group" aria-label="Camp draft tools">
+              <button class="room-tab" type="button" data-frontier-tool="flower" aria-pressed="true">Flowers</button>
+              <button class="room-tab" type="button" data-frontier-tool="path" aria-pressed="false">Path</button>
+              <button class="room-tab" type="button" data-frontier-tool="lantern" aria-pressed="false">Lantern</button>
+              <button class="room-tab" type="button" data-frontier-tool="bench" aria-pressed="false">Bench</button>
+              <button class="room-tab" type="button" data-frontier-tool="campfire" aria-pressed="false">Campfire</button>
+              <button class="room-tab" type="button" data-frontier-tool="fence" aria-pressed="false">Fence</button>
+              <button class="room-tab" type="button" data-frontier-tool="gazebo" aria-pressed="false">Gazebo</button>
+              <button class="room-tab" type="button" data-frontier-tool="oak" aria-pressed="false">Oak</button>
+              <button class="room-tab" type="button" data-frontier-tool="erase" aria-pressed="false">Erase</button>
             </div>
-            <p class="courtyard-hint" id="stewardStatus">Click any land tile on the island (or press Gamepad A) to place or erase. Saved locally in your browser until exported or published.</p>
+            <p class="courtyard-hint" id="frontierDraftStatus" aria-live="polite">Choose a prop. Gold dots mark the edit tiles; use E / controller A for the tile ahead.</p>
           </div>
+
         </div>
 
         <div class="courtyard-grid" id="courtyardGrid" aria-live="polite" hidden>
@@ -248,25 +258,6 @@
     </div>
   </main>
 
-  <div class="toy-modal-backdrop" id="stewardAuthBackdrop" hidden>
-    <div class="toy-modal" role="dialog" aria-modal="true" aria-labelledby="stewardAuthTitle">
-      <div class="toy-modal__head">
-        <h3 class="toy-modal__title" id="stewardAuthTitle">🔒 Steward Build Mode Sign-In</h3>
-        <button class="commons-btn commons-btn--quiet" id="btnStewardAuthClose" type="button">Close</button>
-      </div>
-      <div class="steward-auth-body">
-        <p class="shelf-bio">Public visitors can explore freely with keyboard, mouse, or controller and sign the Guestbook, but cannot change the live island. No passwords are ever stored in public code.</p>
-        <label class="steward-auth-label" for="stewardPatInput">
-          Optional: Fine-Grained GitHub Token (scoped only to <code>burntthumbworks-dev/abbey-commons</code>, kept only in this tab's session memory for 1-click Publish)
-        </label>
-        <input class="steward-auth-input" id="stewardPatInput" type="password" autocomplete="off" placeholder="Leave blank for Local Draft + JSON Download mode…" />
-        <div class="steward-auth-actions">
-          <button class="commons-btn commons-btn--primary" id="btnStewardEnter" type="button">Unlock Steward Build Mode</button>
-          <button class="commons-btn commons-btn--quiet" id="btnStewardResetLocal" type="button">Reset Local Draft</button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <div class="toy-modal-backdrop" id="toyModalBackdrop" hidden>
     <div class="toy-modal" role="dialog" aria-modal="true" aria-labelledby="toyModalTitle">
@@ -324,8 +315,15 @@
   </footer>
 
   <script src="../js/grimoire.js?v=20261215b"></script>
-  <script src="pixel-atlas.js?v=20261225i"></script>
-  <script src="island-world.js?v=20261225i"></script>
-  <script src="commons.js?v=20261225i"></script>
+  <script src="pixel-atlas.js?v=v22-1230"></script>
+  <script src="frontier-world.js?v=v22-1230"></script>
+  <script src="frontier-draft.js?v=v22-1230"></script>
+  <script src="resident-animation.js?v=v22-1230"></script>
+  <script src="island-world.js?v=v22-1230"></script>
+  <script src="steward-home.js?v=v22-1230"></script>
+  <script src="island-life.js?v=v22-1230"></script>
+  <script src="room-art.js?v=v22-1230"></script>
+  <script src="rooms.js?v=v22-1230"></script>
+  <script src="commons.js?v=v22-1230"></script>
 </body>
 </html>

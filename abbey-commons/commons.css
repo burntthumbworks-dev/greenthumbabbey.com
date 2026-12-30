@@ -259,7 +259,7 @@
   align-items: center;
 }
 
-/* Steward Build Mode Toolbar & Sign-In Modal */
+/* Local practice camp toolbar */
 .steward-bar {
   padding: 0.85rem 0.95rem;
   background: #1a1610;
@@ -287,35 +287,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-}
-
-.steward-auth-body {
-  padding: 1rem 1.15rem 1.15rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.steward-auth-label {
-  font-size: 0.86rem;
-  color: #d6cbb8;
-  line-height: 1.45;
-}
-
-.steward-auth-input {
-  width: 100%;
-  padding: 0.55rem 0.7rem;
-  background: #1b1712;
-  border: 1px solid rgba(198, 156, 70, 0.55);
-  color: #eae1ce;
-  font-family: inherit;
-  font-size: 0.9rem;
-}
-
-.steward-auth-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
 }
 
 @media (max-width: 600px) {
@@ -912,3 +883,84 @@
   color: rgba(234, 225, 206, 0.72);
   border-top: 1px solid rgba(198, 156, 70, 0.25);
 }
+
+
+/* Resident-authored illustrated profile cards: art is not downscaled as pixel
+   graphics; separate native sprites stay sharp. */
+.shelf-header { grid-template-columns: minmax(140px, 240px) minmax(0, 1fr); align-items: start; }
+.resident-profile-art {
+  margin: 0; padding: .65rem; min-width: 0; display: grid;
+  place-items: center; gap: .5rem; text-align: center;
+  background: #201b14; border: 1px solid #9b793a;
+}
+.resident-profile-art a { display: block; width: 100%; }
+.resident-profile-image {
+  display: block; max-width: 100%; max-height: 340px; width: 100%;
+  object-fit: contain; height: auto; image-rendering: auto;
+}
+.resident-profile-art figcaption { color: #eae1ce; font-size: .78rem; line-height: 1.4; }
+.shelf-header .commons-rule-pill { display: inline-block; margin-bottom: .7rem; }
+.resident-world-sprite { margin-top: .85rem; display: flex; flex-wrap: wrap; align-items:center; gap: .65rem; color: #eae1ce; font-size: .85rem; }
+.resident-world-sprite img { object-fit: contain; image-rendering: pixelated; border: 1px solid #9b793a; background: #201b14; }
+@media (max-width: 680px) {
+ .shelf-header { grid-template-columns: 1fr; }
+ .resident-profile-art { width: 100%; box-sizing: border-box; }
+ .resident-profile-image { max-height: 420px; }
+}
+
+
+.steward-home {min-width:0;}
+.steward-home-head {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem}
+.steward-home-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,220px);gap:1rem;align-items:start}
+.steward-room-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;background:#35251c;border:2px solid #a88647;max-width:590px}
+.steward-room-grid--bathroom {background:#504b43}
+.steward-room-cell {position:relative;aspect-ratio:1/1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:repeating-linear-gradient(0deg,#6d4b31 0px,#6d4b31 12px,#5a3926 13px,#5a3926 14px);border:2px solid #492e20;color:#fff3d3;cursor:pointer;overflow:hidden;padding:0}
+.steward-room-grid--bathroom .steward-room-cell{background:#777065;border-color:#4b443d}
+.steward-room-cell[aria-pressed=true]{border-color:#ffdf83;box-shadow:inset 0 0 0 2px #c69c46}
+.steward-room-cell:focus-visible{outline:3px solid #fff3c9;outline-offset:1px;z-index:1}
+.home-furniture-icon{width:70%;max-width:54px;image-rendering:pixelated;aspect-ratio:1}
+.steward-furniture-name{font-size:clamp(.5rem,1vw,.7rem);text-shadow:1px 1px #211713;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.steward-player-marker{position:absolute;right:2px;bottom:1px;color:#ffeaa5;text-shadow:1px 1px #18120d;font-size:1rem}
+.steward-room-tools{display:grid;gap:.6rem}
+.steward-furniture-select{background:#211b15;color:#fff3d3;padding:.55rem;border:1px solid #c69c46;max-width:100%}
+@media(max-width:680px){.steward-home-layout{grid-template-columns:1fr}.steward-room-tools{grid-template-columns:1fr 1fr}.steward-room-tools label,.steward-room-tools select,.steward-room-tools [role=status]{grid-column:1/-1}.steward-room-cell{min-height:42px}.steward-furniture-name{font-size:.55rem}}
+
+.steward-room-avatar{width:clamp(22px,4vw,46px);height:auto;image-rendering:pixelated;display:block}
+.steward-player-marker{pointer-events:none;z-index:2;right:50%;transform:translateX(50%);bottom:1px}
+
+#frontierDraftTools .room-tab[aria-pressed="true"] { outline: 2px solid #c69c46; outline-offset: 2px; }
+
+.island-dialogue__gestures { margin-top: .45rem; }
+.island-dialogue__gestures[hidden] { display: none; }
+
+/* Private Abbey life venues — parchment, ink, brass and native pixel interiors. */
+.abbey-life-dialog{box-sizing:border-box;width:min(720px,94vw);max-height:90dvh;overflow:auto;padding:clamp(.75rem,2vw,1.5rem);background:#f4ead7;color:#241e20;border:3px solid #715d46;border-radius:12px;box-shadow:0 10px 60px #180c0e88;font:inherit}
+.abbey-life-dialog::backdrop{background:#171318b8}
+.life-head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:.75rem}.life-head h2{margin:0;font-size:clamp(1.4rem,4vw,2rem);line-height:1.15}
+.life-interior{padding:.5rem;background:#342a2b;color:#f6e8cc;border-radius:8px;border:2px solid #947951}.life-scene{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px}.life-notes{margin:.75rem .35rem .25rem;line-height:1.5;font-size:.94rem}
+.life-stats{border-bottom:1px solid #bca98c;padding:.6rem 0;margin:.25rem 0;font-weight:700}.life-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:start}.life-actions>p,.life-journal,.life-grid,.life-match,.life-field,.life-card{flex:1 0 100%;margin:0;min-width:0}.life-actions>p{line-height:1.45}.life-grid,.life-match{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}.life-match{grid-template-columns:repeat(4,minmax(0,1fr))}.life-match button{min-height:44px;font-size:1.25rem}.life-field{display:grid;gap:.25rem;max-width:100%;font-weight:600}.life-field input{min-width:0;width:100%;box-sizing:border-box;border:1px solid #8c795d;background:#fffaf0;color:#241e20;padding:.65rem;border-radius:4px;font:inherit}
+.abbey-life-dialog button{background:#493e35;color:#fff1d4;border:1px solid #9c8159;min-height:44px;white-space:normal}.abbey-life-dialog button:focus-visible{outline:3px solid #36658c;outline-offset:2px}.abbey-life-dialog button:disabled{opacity:.65;background:#667959}.life-card{padding:.75rem;background:#e4d6bc;border:1px solid #b69f78;border-radius:6px}.life-card h3{margin:0}.life-card p{margin:.35rem 0 .6rem;line-height:1.45}.life-feedback{min-height:1.5rem;margin:.9rem 0 0;color:#365a40;font-weight:bold}.life-journal{padding-left:1.4rem;line-height:1.6;overflow-wrap:anywhere}
+@media(max-width:480px){.life-head{flex-wrap:wrap}.life-head button{flex:1}.life-actions>.commons-btn{flex:1}.life-grid button{min-height:52px}}
+.life-avatar-label{display:flex;gap:.3rem;align-items:center;font-size:.875rem}.life-avatar-label select{max-width:10rem;font:inherit;background:#f4ead7;color:#332622;border:1px solid #9f8864;border-radius:4px;padding:.35rem}
+/* Scenic recording view stays local and does not broadcast or expose studio records. */
+body.abbey-scenic .island-viewport{position:fixed;z-index:900;inset:0;background:#171318;display:grid;place-items:center;margin:0;border:0;border-radius:0}
+body.abbey-scenic .island-viewport .island-canvas{width:min(100vw,160vh);height:auto;max-height:100vh;object-fit:contain;aspect-ratio:8/5}
+body.abbey-scenic #btnScenicView{position:fixed;z-index:901;right:1rem;bottom:1rem;background:#282220;color:#f4ead7;opacity:.85}
+body.abbey-scenic .island-viewport .island-dialogue{max-width:min(720px,90vw)}
+.walk-room{box-sizing:border-box;background:#221d29;color:#ffe9be;width:min(940px,98vw);max-width:98vw;max-height:97dvh;padding:12px;border:2px solid #ac7952;border-radius:14px;overflow:auto;font:16px/1.35 Georgia,serif}
+.walk-room::backdrop{background:#110f18df}
+.walk-room button{color:#ffedcf;background:#443343;border:1px solid #996e58;border-radius:7px;font:inherit;padding:5px 11px;min-height:44px;min-width:44px;touch-action:manipulation;cursor:pointer}
+.walk-room button:is(:hover,:focus-visible),.walk-room .walk-use{background:#ffcd80;color:#241826}
+.walk-head,.walk-bar,.walk-actions,.walk-extra,.walk-pad{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.walk-head>div,.walk-prompt{flex:1}
+.walk-head h2{font: bold 24px Georgia;color:#ffedcf;margin:0}
+.walk-scene{display:block;width:min(100%,95dvh);height:auto;image-rendering:pixelated;margin:10px auto;outline-offset:2px}
+.walk-actions,.walk-extra{justify-content:center;margin:8px auto}
+.walk-sub,.walk-help,.walk-prompt{font-size:14px;color:#dfb78b}
+.walk-help,.walk-status,.walk-prompt{text-align:center}
+.walk-status{margin:6px;color:#fff1d4}
+.walk-room.quiet{width:100vw;max-width:100vw;padding:0}
+.walk-room.quiet>*:not(.walk-head,.walk-scene),.walk-room.quiet .walk-head>*:not(:nth-child(2)){display:none}
+.quiet .walk-head{position:absolute;right:8px;top:8px;opacity:.45}
+.quiet .walk-scene{width:min(100%,159dvh);margin:0}
+@media(max-width:600px){.walk-room{padding:6px;font-size:14px}.walk-head h2{font-size:19px}.walk-room button{padding:4px 7px}.walk-prompt{display:none}.walk-pad{gap:2px}.walk-bar{justify-content:center}.walk-scene{width:100%}}
