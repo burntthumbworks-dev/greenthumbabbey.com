@@ -937,6 +937,15 @@
       if (k === 'shift') keys.shift = false;
     });
 
+    // Use the same projection for pointer priority and roof transparency.
+    // The two front walks remain on top of the hall in the normal depth sort.
+    function behindHall(p,site) {
+      if(player.ty>=site.ty+1 || player.tx>=site.tx+2)return false;
+      const feet=toIso(player.tx-.5,player.ty-.5,sampleElev(player.tx,player.ty));
+      const x=feet.x-p.x, y=feet.y-p.y;
+      return y < 0 && ((Math.abs(x)<=72 && y>=-85) || (Math.abs(x)<=30 && y>=-126));
+    }
+
     function getCamera() {
       const iso = toIso(player.tx-.5, player.ty-.5, sampleElev(player.tx, player.ty));
       return { x: Math.round(iso.x - VIEW_W / 2), y: Math.round(iso.y - VIEW_H / 2 - 8) };
@@ -1020,10 +1029,13 @@
           ...estates.map(estate=>[estate,{type:'house',estate}])
         ]){
           const p=toIso(site.tx-.5,site.ty-(action.venue?1:1.5),site.elev??(site.id==='has-hall'?3:2));
+          // Let taps reach the paving behind the cutaway. The explicit
+          // interaction button and the front entrance are still available.
+          if((site.id==='town-hall'||site.id==='riffbox') && behindHall(p,site) && isoY<p.y)continue;
           const dx=isoX-p.x,dy=isoY-p.y;
           // Match the stepped eaves, cupola and the two sloping foundations.
           // Open paving on either side of the door must stay walkable.
-          const hit=site.id==='town-hall'
+          const hit=site.id==='riffbox' ? onCinema(dx,dy) : site.id==='town-hall'
             ? (Math.abs(dx)<=16 && dy>=-116 && dy<=-59) ||
               (Math.abs(dx)<=59 && dy>=-77+Math.abs(dx+7)*.56 && dy<=20-Math.floor(Math.abs(dx-8)/2))
             : Math.abs(dx)<(action.estate?53:36)&&dy>=-(action.estate?90:54)&&dy<=9;
@@ -1653,6 +1665,140 @@
       }
     }
 
+    // The same stepped silhouette defines the roof pixels and pointer boundary.
+    const cinemaRoof=x=>-78+Math.floor(Math.abs(x+8)/2);
+    const cinemaFloor=x=>20-Math.floor(Math.abs(x-8)/2);
+    function onCinema(x,y){
+      return (Math.abs(x)<=56 && y>=cinemaRoof(x) && y<=cinemaFloor(x)) ||
+        (x>=-31 && x<=-9 && y>=-90 && y<=-41);
+    }
+
+    let cinemaLayer, cinemaKey;
+    function drawCinema(sx,sy,winter,dusk,behind){
+      const key=Number(winter)*2+Number(dusk);
+      if(!cinemaLayer || cinemaKey!==key){
+        cinemaLayer=document.createElement('canvas');
+        cinemaLayer.width=121;cinemaLayer.height=118;
+        const c=cinemaLayer.getContext('2d');
+        function rect(x,y,w,h,color){
+          c.fillStyle=color;c.fillRect(x+60,y+94,w,h);
+        }
+        const wine='#531e36', red='#b53b41', coral='#ec6947', gold='#f2b64c';
+        const cream='#ffedbb', dark='#1c1b32', teal='#236274', ice='#8fddcf';
+        const lamp=dusk?'#fffad9':'#ffc663';
+        // Terracotta brick, gilded belt courses and a snow-catching parapet.
+        for(let x=-56;x<=56;x++){
+          const lit=x<8, base=cinemaFloor(x), top=cinemaRoof(x), u=x+56;
+          rect(x,top,1,base-top+1,INK);
+          if(Math.abs(x)===56)continue;
+          rect(x,top+2,1,base-top-3,lit?red:'#79263a');
+          for(let h=5;h<41;h+=4){
+            rect(x,base-h,1,1,lit?'#89303c':wine);
+            if((u+h)%8===0)rect(x,base-h-3,1,3,lit?'#d85644':'#8e3341');
+          }
+          const eave=base-43;
+          rect(x,top+1,1,eave-top-1,winter?'#adc9dc':'#404560');
+          rect(x,top+1,1,Math.min(3,eave-top-1),winter?'#fff7ea':'#a87052');
+          if(u%16<3){
+            rect(x,eave,1,41,u%16===0?wine:lit?coral:'#ad473c');
+            rect(x,eave+5,1,8,u%16===1?lamp:gold);
+          }
+          for(const h of [3,27,40,43]){
+            rect(x,base-h,1,2,dark);
+            rect(x,base-h,1,1,lit?gold:'#bc7642');
+          }
+          if(winter)rect(x,eave-2,1,2,'#f7fbff');
+          rect(x,base-2,1,2,wine);
+        }
+        // Snow banks against the upwind rim, with a small louvred roof vent.
+        for(let x=-45;x<=45;x++){
+          const top=cinemaRoof(x),ledge=cinemaFloor(x)-46;
+          const drift=3+Math.floor((x+45)%17/4);
+          if(ledge-top>drift+2){
+            rect(x,top+3,1,drift,winter?'#d9eafa':'#565776');
+            rect(x,ledge-2,1,2,winter?'#8ca7c3':'#30324b');
+          }
+        }
+        for(const [x,y] of [[-4,-58],[4,-60],[24,-48],[11,-40],[15,-37],[31,-44]]){
+          rect(x,y,4,1,winter?'#e9f8ff':'#6a677e');
+          rect(x+2,y-1,3,1,winter?'#c4daec':'#565776');
+        }
+        rect(1,-48,21,3,winter?'#8ca7c3':'#30324b');
+        rect(1,-59,16,13,dark);rect(2,-58,9,11,'#98524b');
+        rect(11,-58,5,11,wine);
+        for(const y of [-55,-52,-49])rect(3,y,7,1,gold);
+        rect(0,-60,18,4,dark);rect(1,-60,16,2,winter?'#fff7ea':coral);
+        // Paired double doors with brass bars and a round ticket window.
+        for(const x of [-33,-16]){
+          const y=cinemaFloor(x);
+          rect(x-7,y-21,15,22,dark);
+          for(const k of [-6,1]){
+            rect(x+k,y-20,6,19,gold);
+            rect(x+k+1,y-19,4,17,teal);
+            rect(x+k+1,y-18,4,9,dusk?lamp:ice);
+            rect(x+k+2,y-18,1,7,cream);
+            rect(x+k,y-9,6,2,coral);
+          }
+          rect(x-7,y,15,1,cream);
+        }
+        rect(-54,-29,11,15,dark);rect(-53,-28,9,12,gold);
+        rect(-52,-27,7,10,teal);rect(-51,-26,5,6,lamp);
+        rect(-54,-18,12,2,coral);
+        // Three original one-sheet miniatures: comet, mountain and moon.
+        for(const x of [16,32,48]){
+          const y=cinemaFloor(x)-23;
+          rect(x-6,y,13,18,dark);rect(x-5,y+1,11,16,gold);
+          rect(x-4,y+2,9,14,x===32?teal:wine);
+          rect(x-3,y+3,7,1,cream);
+          if(x===16){
+            for(let j=0;j<6;j++)rect(x-3+j,y+12-j,2,2,coral);
+            rect(x+1,y+5,3,3,lamp);
+          }else if(x===32){
+            for(let j=0;j<5;j++)rect(x-j,y+7+j,j*2+1,1,j<2?cream:ice);
+          }else{
+            rect(x-3,y+6,6,6,cream);rect(x-1,y+5,5,5,wine);
+            rect(x+2,y+10,1,1,lamp);
+          }
+          rect(x-3,y+14,7,1,gold);
+        }
+        // Stepped sunburst finial and a vertical blade above the marquee.
+        for(let k=-3;k<=3;k++){
+          const x=-21+3*k,y=-88+Math.abs(k)*5;
+          rect(x,y,4,-40-y,dark);rect(x+1,y+1,2,-42-y,k%2?coral:gold);
+        }
+        rect(-27,-75,15,26,wine);rect(-26,-74,13,24,teal);
+        for(let i=-5;i<=5;i++){
+          const r=Math.floor(6/(Math.abs(i)+1));
+          rect(-20-r,-63+i,2*r+1,1,Math.abs(i)<2?cream:gold);
+        }
+        // A readable hand-pixelled title at native resolution.
+        rect(-49,-46,57,18,INK);rect(-48,-45,55,16,red);
+        rect(-47,-42,53,10,cream);
+        for(let x=-46;x<7;x+=4){
+          rect(x,-45,2,2,lamp);rect(x,-31,2,2,lamp);
+        }
+        const glyphs={F:[7,4,6,4,4],R:[6,5,6,5,5],O:[7,5,5,5,7],
+          N:[9,13,11,9,9],T:[7,2,2,2,2],W:[17,17,21,21,10]};
+        let pen=-39;
+        for(const ch of 'FRONT ROW'){
+          if(ch===' '){pen+=3;continue}
+          const w=ch==='N'?4:ch==='W'?5:3;
+          glyphs[ch].forEach((bits,row)=>{
+            for(let i=0;i<w;i++)if(bits&(1<<(w-i-1)))rect(pen+i,-40+row,1,1,wine);
+          });
+          pen+=w+1;
+        }
+        cinemaKey=key;
+      }
+      const alpha=ctx.globalAlpha;
+      if(behind)ctx.globalAlpha=.22;
+      ctx.drawImage(cinemaLayer,Math.round(sx)-60,Math.round(sy)-94);
+      ctx.globalAlpha=alpha;
+      if(!behind && sy>=107)drawPixelLabel(sx,sy-103,'FRONT ROW CINEMA');
+    }
+
+    let hallLayer;
+    let hallKey;
     function drawPixelVenue(venue, cam) {
       const vh = venue.id === 'has-hall' ? 3 : 2;
       const p = toIso(venue.tx - 0.5, venue.ty - 1, vh);
@@ -1665,96 +1811,116 @@
       const baseY = sy + 2;
 
       if (venue.id === 'town-hall') {
-        // Four by three tile footprint, measured from the centres of the blocked cells.
-        // The front corner is half a tile right and 2.5 half-tiles down.
-        const at = (x,y,w,h,c) => px(sx+x,sy+y,w,h,c);
-        const gold = '#e4a746', brass = '#98502b', light = '#fff2ae';
-        const timber = '#66382c', ivory = '#fff0cf', slate = '#213353';
-        const glass = isDusk ? '#ffaf44' : '#83c9d0';
-        for (let x=-56; x<56; x++) {
-          const sun=x<8, d=Math.abs(x-8), floor=20-Math.floor(d/2);
-          const u=sun?x+56:x-8;
-          at(x,floor-35,1,36,INK);
-          at(x,floor-33,1,32,sun?'#ebc993':'#ad8064');
-          for(let h=4;h<31;h+=5){
-            const joint=(u+h*4)%9;
-            at(x,floor-h,1,1,sun?'#d5ac81':'#926756');
-            if(joint===0) at(x,floor-h-4,1,4,sun?'#dbb586':'#996e5b');
-            else if(joint<5) at(x,floor-h-4,1,1,sun?'#f7dca8':'#be9175');
-          }
-          if(u%16<3) at(x,floor-32,1,30,u%16===0?timber:sun?ivory:'#d7aa7e');
-          at(x,floor-4,1,4,sun?'#876150':'#594450');
-          at(x,floor-5,1,1,sun?ivory:'#c29a81');
-          at(x,floor-33,1,3,timber);
-          at(x,floor-30,1,1,gold);
-        }
-        // Leaded arched lights and recessed oak doors.
-        for(const x of [-48,-32,-16,0,16,32,48]){
-          const door=x===-16, r=door?7:5;
-          const y=20-Math.abs(x-8)/2-(door?0:8);
-          for(let k=-r;k<=r;k++){
-            const h=(door?19:11)+Math.round(Math.sqrt(r*r-k*k));
-            at(x+k,y-h,1,h,INK);
-            if(Math.abs(k)<r) at(x+k,y-h+1,1,h-2,gold);
-            if(Math.abs(k)<r-1) at(x+k,y-h+3,1,h-4,door?(k%3?'#a75331':timber):glass);
-          }
-          at(x,y-(door?22:14),1,door?22:14,INK);
-          at(x-r+1,y-(door?17:9),r*2-1,1,timber);
-          at(x-r-1,y,r*2+3,2,INK);
-          at(x-r,y,2*r+1,1,isWinter?'#edfaff':ivory);
-          for(const k of [-2,2]){
-            if(door) at(x+k,y-8,2,2,light);
-            else at(x+k,y-12,1,3,light);
-          }
-        }
-        // Blue slate roof, copper trim and snow retained on individual courses.
-        for(let x=-59;x<=59;x++){
-          const d=Math.abs(x-8), edge=-15-Math.floor(d/2);
-          const top=-77+Math.round(Math.abs(x+7)*(x<-7?29/52:37/66));
-          const sun=x<8;
-          at(x,top,1,edge-top+4,INK);
-          at(x,edge+1,1,1,sun?gold:brass);
-          at(x,edge,1,1,slate);
-          for(let h=1;h<edge-top;h++){
-            const row=(edge-top-h)%5, seam=(x+120+Math.floor(h/5)*3)%8;
-            let c=sun?'#39658a':'#243f62';
-            if(row===0||seam===0)c=sun?'#244463':'#172942';
-            else if(row===1&&seam<6)c=sun?'#6794af':'#406582';
-            if(isWinter && h<5+(x*x%7)/2)c=h<4?'#ffffff':'#bad8ed';
-            at(x,top+h,1,1,c);
-          }
-        }
-        // Clock cupola, gilded bell cap and a split pennant.
-        at(-15,-91,30,31,INK);
-        at(-14,-89,20,27,ivory);
-        at(6,-89,8,27,'#bf8559');
-        for(const x of [-13,4,12]) at(x,-89,2,27,timber);
-        for(const y of [-90,-65]){
-          at(-16,y,32,4,INK);at(-15,y+1,30,2,gold);at(-15,y+1,20,1,light);
-        }
-        for(let r=0;r<=15;r++){
-          const w=Math.floor(r*r/17)+3;
-          at(-w,-106+r,2*w+1,1,INK);
-          at(-w+1,-106+r,w,1,gold);at(1,-106+r,w-1,1,brass);
-          at(1-w,-106+r,2,1,light);
-        }
-        at(0,-115,1,9,INK);at(1,-114,10,5,'#aa3741');
-        at(1,-114,11,1,'#ff7951');at(1,-110,11,1,timber);
-        at(-1,-117,3,3,gold);
-        for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++){
-          const d=x*x+y*y;
-          if(d<=68) at(x-4,y-77,1,1,d>51?INK:d>37?gold:isDusk?light:ivory);
-        }
-        for(const [x,y] of [[0,5],[0,-5],[5,0],[-5,0]])at(x-4,y-77,1,1,brass);
+        // Composite once so overlapping stone, roof and window pixels
+        // remain equally translucent. Repaint only when the clock or palette changes.
         const now=new Date();
-        for(const [t,len] of [[now.getMinutes()/60,5],[(now.getHours()+now.getMinutes()/60)/12,3]]){
-          for(let i=0;i<=len;i++)at(-4+Math.sin(t*2*Math.PI)*i,-77-Math.cos(t*2*Math.PI)*i,1,1,INK);
+        const key=[isWinter,isDusk,calendar.holiday,now.getHours(),now.getMinutes()].join('/');
+        if(!hallLayer || hallKey!==key){
+          if(!hallLayer){
+            hallLayer=document.createElement('canvas');
+            hallLayer.height=142;
+          }
+          hallLayer.width=121; // Reset pixels before repainting the minute hand.
+          const brush=hallLayer.getContext('2d');
+          // Four by three tile footprint, measured from the centres of the blocked cells.
+          // The front corner is half a tile right and 2.5 half-tiles down.
+          const at = (x,y,w,h,c) => {
+            brush.fillStyle=c;
+            brush.fillRect(Math.round(60+x),Math.round(118+y),w,h);
+          };
+          const gold = '#e4a746', brass = '#98502b', light = '#fff2ae';
+          const timber = '#66382c', ivory = '#fff0cf', slate = '#213353';
+          const glass = isDusk ? '#ffaf44' : '#83c9d0';
+          for (let x=-56; x<56; x++) {
+            const sun=x<8, d=Math.abs(x-8), floor=20-Math.floor(d/2);
+            const u=sun?x+56:x-8;
+            at(x,floor-35,1,36,INK);
+            at(x,floor-33,1,32,sun?'#ebc993':'#ad8064');
+            for(let h=4;h<31;h+=5){
+              const joint=(u+h*4)%9;
+              at(x,floor-h,1,1,sun?'#d5ac81':'#926756');
+              if(joint===0) at(x,floor-h-4,1,4,sun?'#dbb586':'#996e5b');
+              else if(joint<5) at(x,floor-h-4,1,1,sun?'#f7dca8':'#be9175');
+            }
+            if(u%16<3) at(x,floor-32,1,30,u%16===0?timber:sun?ivory:'#d7aa7e');
+            at(x,floor-4,1,4,sun?'#876150':'#594450');
+            at(x,floor-5,1,1,sun?ivory:'#c29a81');
+            at(x,floor-33,1,3,timber);
+            at(x,floor-30,1,1,gold);
+          }
+          // Leaded arched lights and recessed oak doors.
+          for(const x of [-48,-32,-16,0,16,32,48]){
+            const door=x===-16, r=door?7:5;
+            const y=20-Math.abs(x-8)/2-(door?0:8);
+            for(let k=-r;k<=r;k++){
+              const h=(door?19:11)+Math.round(Math.sqrt(r*r-k*k));
+              at(x+k,y-h,1,h,INK);
+              if(Math.abs(k)<r) at(x+k,y-h+1,1,h-2,gold);
+              if(Math.abs(k)<r-1) at(x+k,y-h+3,1,h-4,door?(k%3?'#a75331':timber):glass);
+            }
+            at(x,y-(door?22:14),1,door?22:14,INK);
+            at(x-r+1,y-(door?17:9),r*2-1,1,timber);
+            at(x-r-1,y,r*2+3,2,INK);
+            at(x-r,y,2*r+1,1,isWinter?'#edfaff':ivory);
+            for(const k of [-2,2]){
+              if(door) at(x+k,y-8,2,2,light);
+              else at(x+k,y-12,1,3,light);
+            }
+          }
+          // Blue slate roof, copper trim and snow retained on individual courses.
+          for(let x=-59;x<=59;x++){
+            const d=Math.abs(x-8), edge=-15-Math.floor(d/2);
+            const top=-77+Math.round(Math.abs(x+7)*(x<-7?29/52:37/66));
+            const sun=x<8;
+            at(x,top,1,edge-top+4,INK);
+            at(x,edge+1,1,1,sun?gold:brass);
+            at(x,edge,1,1,slate);
+            for(let h=1;h<edge-top;h++){
+              const row=(edge-top-h)%5, seam=(x+120+Math.floor(h/5)*3)%8;
+              let c=sun?'#39658a':'#243f62';
+              if(row===0||seam===0)c=sun?'#244463':'#172942';
+              else if(row===1&&seam<6)c=sun?'#6794af':'#406582';
+              if(isWinter && h<5+(x*x%7)/2)c=h<4?'#ffffff':'#bad8ed';
+              at(x,top+h,1,1,c);
+            }
+          }
+          // Clock cupola, gilded bell cap and a split pennant.
+          at(-15,-91,30,31,INK);
+          at(-14,-89,20,27,ivory);
+          at(6,-89,8,27,'#bf8559');
+          for(const x of [-13,4,12]) at(x,-89,2,27,timber);
+          for(const y of [-90,-65]){
+            at(-16,y,32,4,INK);at(-15,y+1,30,2,gold);at(-15,y+1,20,1,light);
+          }
+          for(let r=0;r<=15;r++){
+            const w=Math.floor(r*r/17)+3;
+            at(-w,-106+r,2*w+1,1,INK);
+            at(-w+1,-106+r,w,1,gold);at(1,-106+r,w-1,1,brass);
+            at(1-w,-106+r,2,1,light);
+          }
+          at(0,-115,1,9,INK);at(1,-114,10,5,'#aa3741');
+          at(1,-114,11,1,'#ff7951');at(1,-110,11,1,timber);
+          at(-1,-117,3,3,gold);
+          for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++){
+            const d=x*x+y*y;
+            if(d<=68) at(x-4,y-77,1,1,d>51?INK:d>37?gold:isDusk?light:ivory);
+          }
+          for(const [x,y] of [[0,5],[0,-5],[5,0],[-5,0]])at(x-4,y-77,1,1,brass);
+          for(const [t,len] of [[now.getMinutes()/60,5],[(now.getHours()+now.getMinutes()/60)/12,3]]){
+            for(let i=0;i<=len;i++)at(-4+Math.sin(t*2*Math.PI)*i,-77-Math.cos(t*2*Math.PI)*i,1,1,INK);
+          }
+          at(-4,-77,1,1,gold);
+          if(calendar.holiday==='Christmas'){
+            at(-19,-10,7,5,'#276244');at(-17,-8,3,2,'#e84a3c');
+          }
+          hallKey=key;
         }
-        at(-4,-77,1,1,gold);
-        if(calendar.holiday==='Christmas'){
-          at(-19,-10,7,5,'#276244');at(-17,-8,3,2,'#e84a3c');
-        }
-        if(sy>=134)drawPixelLabel(sx,sy-130,'ABBEY TOWN HALL');
+        const cutaway=behindHall(p,venue);
+        const alpha=ctx.globalAlpha;
+        if(cutaway)ctx.globalAlpha=.22;
+        ctx.drawImage(hallLayer,Math.round(sx)-60,Math.round(sy)-118);
+        ctx.globalAlpha=alpha;
+        if(!cutaway && sy>=134)drawPixelLabel(sx,sy-130,'ABBEY TOWN HALL');
         return;
       }
 
@@ -1787,6 +1953,10 @@
         if(venue.id==='garden'){for(let x=-22;x<=18;x+=8){px(sx+x,baseY+2,6,3,'#62492e');px(sx+x+2,baseY-2,2,4,'#3d754c');px(sx+x+1,baseY-3,4,2,'#aac963')}}
         if(venue.id==='workshop'){px(sx+15,baseY-25,3,12,'#a37340');px(sx+12,baseY-25,9,3,'#c69c46');px(sx+10,baseY-4,12,5,'#795339')}
         drawPixelLabel(sx,baseY-bh-45,venue.name.toUpperCase());return;
+      }
+      if(venue.id==='riffbox'){
+        drawCinema(sx,sy,isWinter,isDusk,behindHall(p,venue));
+        return;
       }
       const isArcade = venue.id === 'arcade';
       const hw = 24;
