@@ -1031,11 +1031,11 @@
           const p=toIso(site.tx-.5,site.ty-(action.venue?1:1.5),site.elev??(site.id==='has-hall'?3:2));
           // Let taps reach the paving behind the cutaway. The explicit
           // interaction button and the front entrance are still available.
-          if((site.id==='town-hall'||site.id==='riffbox') && behindHall(p,site) && isoY<p.y)continue;
+          if((site.id==='town-hall'||site.id==='riffbox'||site.id==='arcade') && behindHall(p,site) && isoY<p.y)continue;
           const dx=isoX-p.x,dy=isoY-p.y;
           // Match the stepped eaves, cupola and the two sloping foundations.
           // Open paving on either side of the door must stay walkable.
-          const hit=site.id==='riffbox' ? onCinema(dx,dy) : site.id==='town-hall'
+          const hit=site.id==='arcade' ? onArcade(dx,dy) : site.id==='riffbox' ? onCinema(dx,dy) : site.id==='town-hall'
             ? (Math.abs(dx)<=16 && dy>=-116 && dy<=-59) ||
               (Math.abs(dx)<=59 && dy>=-77+Math.abs(dx+7)*.56 && dy<=20-Math.floor(Math.abs(dx-8)/2))
             : Math.abs(dx)<(action.estate?53:36)&&dy>=-(action.estate?90:54)&&dy<=9;
@@ -1797,6 +1797,111 @@
       if(!behind && sy>=107)drawPixelLabel(sx,sy-103,'FRONT ROW CINEMA');
     }
 
+    // Four by three tiles, using the same foundation corners as Front Row.
+    const arcadePeak=x=>-87+Math.floor(Math.abs(x+7)*.68);
+    function onArcade(x,y){
+      return (Math.abs(x)<=56 && y>=arcadePeak(x) && y<=cinemaFloor(x)) ||
+        (Math.abs(x+13)<=10 && y>=-99 && y<=-65);
+    }
+
+    let arcadeLayer, arcadePalette;
+    function drawArcade(sx,sy,winter,dusk,behind){
+      const key=Number(winter)*2+Number(dusk);
+      if(!arcadeLayer || arcadePalette!==key){
+        const layer=document.createElement('canvas');
+        layer.width=121;layer.height=126;
+        const brush=layer.getContext('2d');
+        const box=(x,y,w,h,color)=>{
+          brush.fillStyle=color;
+          brush.fillRect(x+60,y+102,w,h);
+        };
+        const navy='#171831', blue='#384c74', gold='#e9a441', honey='#ffda79';
+        const mint=dusk?'#83ffe0':'#55c9c1', ice='#defff4', plum='#53243b';
+        const oak='#ad5732', red='#ef4345', amber=dusk?'#fff1ae':'#ffd079';
+        for(let x=-56;x<=56;x++){
+          const front=x<8, floor=cinemaFloor(x), rim=floor-40, peak=arcadePeak(x);
+          box(x,peak,1,floor-peak+1,INK);
+          if(Math.abs(x)===56)continue;
+          const col=(x+56)%16;
+          box(x,rim,1,39,front?blue:'#273254');
+          for(let y=6;y<38;y+=4)box(x,floor-y,1,1,front?'#304166':'#1e2645');
+          if(col<3)box(x,rim,1,38,col===1?gold:navy);
+          for(const h of [4,30,37]){
+            box(x,floor-h,1,3,navy);
+            box(x,floor-h+1,1,1,front?honey:gold);
+          }
+          // Brass roof tiles with staggered seams and snow on the ridge.
+          for(let y=peak+1;y<rim-1;y++){
+            const row=rim-y, seam=(x+63+Math.floor(row/5)*3)%7;
+            let color=front?'#c5772d':'#99502f';
+            if(row%5===0 || seam===0)color=front?'#955031':'#6a3837';
+            else if(row%5===4)color=front?honey:gold;
+            if(winter && y-peak<5+(x*x%5))color=y-peak<4?'#fffaf0':'#bdd7e6';
+            box(x,y,1,1,color);
+          }
+          box(x,rim-1,1,2,navy);
+          if(col%4===0)box(x,rim,1,1,mint);
+        }
+        // Lit cabinet bays. Each miniature screen has its own game motif.
+        for(const [i,x] of [-47,-31,0,16,32,48].entries()){
+          const y=cinemaFloor(x)-26;
+          box(x-6,y-2,13,23,navy);
+          box(x-5,y-1,11,20,oak);
+          box(x-4,y,9,2,i%2?mint:amber);
+          box(x-4,y+3,9,9,INK);
+          box(x-3,y+4,7,7,'#174454');
+          if(i%3===0){
+            box(x-3,y+5,1,4,mint);box(x+3,y+7,1,3,ice);box(x,y+6,1,1,amber);
+          }else if(i%3===1){
+            for(let k=0;k<3;k++)box(x-k,y+6+k,1+2*k,1,mint);
+            box(x,y+9,1,1,red);box(x,y+4,1,1,ice);
+          }else{
+            for(let j=0;j<3;j++)box(x-3+2*j,y+8-j,3,1,amber);
+            box(x-2,y+6,1,1,mint);
+          }
+          box(x-5,y+12,11,3,plum);box(x-4,y+12,3,1,red);
+          box(x+2,y+12,2,1,amber);box(x-2,y+16,4,1,gold);
+          box(x-6,y+20,13,1,i<3?honey:gold);
+        }
+        // Recessed oak doors and a curved illuminated transom.
+        box(-23,-16,15,25,navy);box(-22,-15,13,22,oak);
+        for(const x of [-21,-15]){
+          box(x,-14,5,18,plum);box(x+1,-13,3,11,mint);
+          box(x+1,-12,1,6,ice);box(x+1,0,3,1,amber);
+        }
+        box(-23,7,15,1,honey);
+        for(let i=-6;i<=6;i++){
+          const h=Math.floor(Math.sqrt(36-i*i));
+          box(-16+i,-17-h,1,h+1,navy);
+          if(h>1)box(-16+i,-16-h,1,h-1,i%3?amber:gold);
+        }
+        // Original joystick crest with a turned metal shaft and cherry ball.
+        box(-29,-71,32,9,navy);box(-27,-70,28,5,blue);
+        box(-25,-71,23,2,mint);box(-20,-75,14,5,INK);
+        box(-16,-88,7,15,navy);box(-15,-86,4,12,'#839abb');
+        box(-15,-86,2,12,ice);box(-3,-74,5,3,red);
+        for(let j=-9;j<=9;j++){
+          const w=Math.floor(Math.sqrt(81-j*j));
+          box(-13-w,-90+j,2*w+1,1,INK);
+          if(w>0)box(-12-w,-90+j,2*w-1,1,j<4?red:'#a52546');
+        }
+        box(-18,-95,4,2,'#ffb770');box(-18,-94,2,3,ice);
+        // Cabinet-style enamel sign, hand-lettered at game resolution.
+        box(-42,-38,47,15,navy);box(-41,-37,45,13,gold);
+        box(-40,-36,43,11,plum);box(-38,-35,39,1,mint);box(-38,-27,39,1,mint);
+        const letters=[[2,5,7,5,5],[6,5,6,5,5],[7,4,4,4,7],[2,5,7,5,5],[6,5,5,5,6],[7,4,6,4,7]];
+        letters.forEach((glyph,i)=>glyph.forEach((bits,row)=>{
+          for(let j=0;j<3;j++)if(bits&(4>>j))box(-33+5*i+j,-33+row,1,1,amber);
+        }));
+        arcadeLayer=layer;arcadePalette=key;
+      }
+      const alpha=ctx.globalAlpha;
+      if(behind)ctx.globalAlpha=.22;
+      ctx.drawImage(arcadeLayer,Math.round(sx)-60,Math.round(sy)-102);
+      ctx.globalAlpha=alpha;
+      if(!behind && sy>=116)drawPixelLabel(sx,sy-113,'RETROMASTER 3000');
+    }
+
     let hallLayer;
     let hallKey;
     function drawPixelVenue(venue, cam) {
@@ -1958,37 +2063,7 @@
         drawCinema(sx,sy,isWinter,isDusk,behindHall(p,venue));
         return;
       }
-      const isArcade = venue.id === 'arcade';
-      const hw = 24;
-      const bh = 20;
-      drawPixelIsoWall(
-        sx - hw, baseY - bh - 12, hw, bh, 1,
-        isArcade ? '#3a506b' : '#94352b',
-        isArcade ? '#2b3d54' : '#73271f',
-        isArcade ? '#4f6c8f' : '#b5463a',
-        INK, false,
-      );
-      drawPixelIsoWall(
-        sx, baseY - bh, hw, bh, -1,
-        isArcade ? '#293a4f' : '#6e251e',
-        isArcade ? '#1d2a3b' : '#521a15',
-        isArcade ? '#384e69' : '#873027',
-        INK, false,
-      );
-      drawPixelIsoRoof(
-        sx, baseY - bh - 24, hw + 2, 12,
-        isArcade ? '#c69c46' : '#cf572b',
-        isArcade ? '#a37e33' : '#a8421d',
-        isArcade ? '#947028' : '#963818',
-        isArcade ? '#75571c' : '#732810',
-        isWinter,
-      );
-      px(sx - 12, baseY - 11, 7, 10, INK);
-      px(sx - 11, baseY - 10, 5, 9, isArcade ? '#32d2e8' : '#f5d26b');
-      px(sx + 6, baseY - 10, 10, 7, INK);
-      px(sx + 7, baseY - 9, 8, 5, isArcade ? '#75f0c7' : '#ffd770');
-      if (isDusk) px(sx - 13, baseY - 12, 9, 12, 'rgba(255,215,112,0.16)');
-      drawPixelLabel(sx, baseY - bh - 36, isArcade ? 'RETROMASTER 3000' : 'FRONT ROW CINEMA');
+      if(venue.id==='arcade')drawArcade(sx,sy,isWinter,isDusk,behindHall(p,venue));
     }
 
     function drawTownFountain(cam) {
